@@ -63,7 +63,7 @@ part("carrier", "paint_dark", bevel(prism(FRAME, "x", -0.52, 0.52), (lambda p, d
 plates = [(-3.02, 2.60), (-0.195, 0.94), (3.72, 3.62)]
 deck = [bevel(box(2.68, long, 0.05, (0, y, 1.408)), (lambda p, d: abs(d.z) > 0.9, 0.05), (lambda p, d: True, 0.006), segs=2) for y, long in plates]
 part("deck", "paint_yellow", deck, [box(0.02, long - 0.12, 0.10, (1.335 * k, y, 1.355)) for k in SIDES for y, long in plates])
-part("grip", "metal_galvanised", [box(0.62, 0.030, 0.006, (0.98 * k, y, 1.435)) for k in SIDES for y in (*np.arange(-4.1, -2.0, 0.22), *np.arange(-0.60, 0.22, 0.22), *np.arange(2.3, 5.4, 0.22)) if k > 0 or abs(y + 2.35) > 0.12], detail=0.5)
+part("grip", "metal_galvanised", [box(0.62, 0.030, 0.006, (0.98 * k, y, 1.435)) for k in SIDES for y in (*np.arange(-4.1, -2.0, 0.30), *np.arange(-0.60, 0.22, 0.30), *np.arange(2.3, 5.4, 0.30)) if k > 0 or abs(y + 2.35) > 0.12], detail=0.5)
 boxes, lids, grips = [], [], []
 for k in SIDES:
     for y, long in ((-1.02, 0.52), (0.55, 1.02)):
@@ -81,7 +81,7 @@ part("tank", "metal_aluminium", pillow(rect(0.44, 0.46, (1.06, 0.80), 0.10, 5), 
 part("ladder", "metal_galvanised", [box(0.03, 0.03, 0.92, (1.37, -0.25 + 0.36 * j, 0.99)) for j in (0, 1)], [box(0.05, 0.36, 0.025, (1.37, -0.07, 0.60 + 0.24 * i)) for i in range(4)], [box(0.05, 0.05, 0.04, (1.345, -0.25 + 0.36 * j, 1.39)) for j in (0, 1)])
 lip = lambda y, r0, r1, a=-2, b=182, n=14: circle(r1, (y, R), n, a, b) + circle(r0, (y, R), n, a, b)[::-1]  # noqa: E731
 part("fenders", "plastic_black", [prism(lip(y, 0.700, 0.716), "x", 0.86 * k, 1.345 * k) for k in SIDES for y in AXLES], [prism(lip(y, 0.690, 0.735), "x", 1.335 * k, 1.355 * k) for k in SIDES for y in AXLES], [box(0.42, 0.05, 0.05, (0.70 * k, y, R + 0.655)) for k in SIDES for y in AXLES], detail=0.7)
-part("axles", "metal_black", [cyl(0.095, 2.48, "x", (0, y, R), 14) for y in AXLES], [cyl(0.235, 0.22, "x", (1.06 * k, y, R + 0.02), 16) for k in SIDES for y in AXLES], [ball(0.27, (0, y, R), 14) for y in AXLES], [tube([(0.55 * k, y + 0.05, R + 0.05), (0.50 * k, y + 0.10, 1.10)], 0.06, 12) for k in SIDES for y in AXLES], tube([(0, AXLES[0], R), (0, AXLES[1], R)], 0.05), tube([(0, AXLES[1], R), (0, AXLES[2], R)], 0.05), tube([(0, AXLES[2], R), (0, AXLES[3], R)], 0.05), detail=0.4)
+part("axles", "metal_black", [cyl(0.095, 2.48, "x", (0, y, R), 14) for y in AXLES], [cyl(0.235, 0.22, "x", (1.06 * k, y, R + 0.02), 16) for k in SIDES for y in AXLES], [ball(0.27, (0, y, R), 10) for y in AXLES], [tube([(0.55 * k, y + 0.05, R + 0.05), (0.50 * k, y + 0.10, 1.10)], 0.06, 8) for k in SIDES for y in AXLES], tube([(0, AXLES[0], R), (0, AXLES[1], R)], 0.05), tube([(0, AXLES[1], R), (0, AXLES[2], R)], 0.05), tube([(0, AXLES[2], R), (0, AXLES[3], R)], 0.05), detail=0.4)
 part("side_tape", "reflect_red", [box(0.004, 0.40, 0.045, (1.3475 * k, y, 1.36)) for k in SIDES for y in (-2.82, -0.20, 2.78, 4.50, 5.20)])
 part("chevron", "stripe_red_white", box(1.40, 0.006, 0.13, (0, 5.552, 0.92)))
 for name, look, x, w in (("tails", "lamp_tail", 1.05, 0.14), ("turn_r", "lamp_amber", 0.91, 0.11), ("reverse", "lamp_white", 0.80, 0.09)):
@@ -154,7 +154,7 @@ part("dash", "plastic_dash", bend(union(pillow(fillet([(-5.93, 1.05), (-5.62, 1.
 part("wheel", "plastic_black", [move(rot(m, 40), 0.70, -5.36, 1.66) for m in (torus(0.215, 0.016, segs=28, sides=7), cyl(0.065, 0.05, "z", (0, 0, -0.005), 16, 0.012), box(0.40, 0.042, 0.018, r=0.006), box(0.042, 0.20, 0.018, (0, -0.10, 0), 0.006))], tube([(0.70, -5.55, 1.42), (0.70, -5.37, 1.65)], 0.032), detail=0.5)
 
 # --- Superstructure
-part("turntable", "metal_worn", turned([(1.31, 0), (1.31, 0.50), (1.37, 0.50), (1.37, 0.70), (1.50, 0.70), (1.505, 0.76), (1.585, 0.76), (1.59, 0.70), (1.63, 0.70), (1.63, 0)], 44, "z", (0, 1.0, 0)), [cyl(0.014, 0.02, "z", (0.73 * cos(a), 1.0 + 0.73 * sin(a), 1.592), 6) for a in range(0, 360, 20)], detail=0.6)
+part("turntable", "metal_worn", turned([(1.31, 0), (1.31, 0.50), (1.37, 0.50), (1.37, 0.70), (1.50, 0.70), (1.505, 0.76), (1.585, 0.76), (1.59, 0.70), (1.63, 0.70), (1.63, 0)], 38, "z", (0, 1.0, 0)), [cyl(0.014, 0.02, "z", (0.73 * cos(a), 1.0 + 0.73 * sin(a), 1.592), 6) for a in range(0, 360, 20)], detail=0.6)
 cheek = fillet([(-0.95, 1.62), (3.95, 1.62), (3.95, 2.20, 0.10), (3.42, 2.98, 0.12), (2.72, 2.98, 0.12), (1.60, 2.20, 0.25), (-0.95, 2.05, 0.10)], segs=4)
 part("side_plates", "paint_yellow", [prism(cheek, "x", 0.56 * k - 0.030, 0.56 * k + 0.030) for k in SIDES], [frame(cheek, offset(cheek, -0.035), "x", 0.56 * k - 0.055, 0.56 * k + 0.055) for k in SIDES], [box(1.06, 4.85, 0.06, (0, 1.48, 1.655)), box(1.06, 0.07, 0.62, (0, 2.60, 1.99)), box(1.06, 0.30, 0.10, (0, 3.93, 1.67)), box(1.06, 0.07, 0.36, (0, 0.55, 1.87))], [cyl(0.17, 0.13, "x", (0.56 * k, *FOOT), 22, 0.01) for k in SIDES], [cyl(0.15, 0.13, "x", (0.56 * k, -0.45, 1.88), 22, 0.01) for k in SIDES], [box(0.36, 0.12, 0.09, (-0.76, y, 1.70)) for y in (1.2, 2.7)], detail=1.2)
 house = bevel(box(0.76, 2.06, 1.00, (-1.01, 1.95, 2.20)), (lambda p, d: p.x < -1.3 and p.z > 2.6, 0.16), (lambda p, d: p.z > 2.6 or abs(d.z) > 0.9, 0.06), segs=5)
@@ -167,7 +167,7 @@ part("weight_rods", "metal_zinc", [cyl(0.030, 0.10, "z", (0.95 * k, 4.38, 2.98),
 part("weight_mark", "stripe_red_white", box(1.60, 0.006, 0.17, (0, 4.902, 2.505)))
 part("weight_words", "paint_decal", [move(rot(letters("60 T", 0.15), z=180), 0, 4.9015, 2.19)])
 part("drum", "metal_worn", cyl(0.235, 0.86, "x", (0, 3.52, 2.13), 34), cyl(0.06, 1.24, "x", (0, 3.52, 2.13), 18), [cyl(0.36, 0.035, "x", (0.43 * k, 3.52, 2.13), 38) for k in SIDES], detail=0.7)
-part("wraps", "metal_zinc", outwards(turned([(-0.41 + 0.82 * i / 24, 0.236 + (0.022 if i % 2 else 0.006)) for i in range(25)] + [(0.41, 0.230), (-0.41, 0.230)], 16, "x", (0, 3.52, 2.13))), detail=0.6)
+part("wraps", "metal_zinc", outwards(turned([(-0.41 + 0.82 * i / 24, 0.236 + (0.022 if i % 2 else 0.006)) for i in range(25)] + [(0.41, 0.230), (-0.41, 0.230)], 14, "x", (0, 3.52, 2.13))), detail=0.6)
 
 # --- Operator's cab, that hangs at the side of the boom
 op_bend = Bend(op_how, x=(0.75, 0.9, 1.08, 1.26, 1.41), y=steps(-1.50, -0.75, 0.19), z=(1.9, 2.3, 2.6, 2.9, 3.1))

@@ -71,7 +71,7 @@ KINDS = {
     "lamp": dict(dust=0.12, grime=0.35),
 }
 DUST, MUD, GREASE = ((0.27, 0.225, 0.165), (0.38, 0.33, 0.26)), ((0.105, 0.072, 0.044), (0.185, 0.135, 0.088)), (0.030, 0.026, 0.022)
-NEAR_LIMIT = 46_000  # vertices of LOD1
+NEAR_LIMIT = 44_000  # vertices of LOD1. The exporter splits some more, and each machine gets a slightly different number.
 # Second colour and width in metres of the diagonal stripes.
 STRIPES = {"red": ((0.85, 0.85, 0.83), 0.14), "orange": ((0.85, 0.85, 0.83), 0.15), "yellow": ((0.02, 0.02, 0.02), 0.12)}
 
@@ -724,7 +724,7 @@ def points_in(o):
 
 
 rest = sum(points_in(o) for o in lods[1] if o is not lighter)
-for _ in range(4):
+for _ in range(6):
     here = points_in(lighter)
     if here + rest <= NEAR_LIMIT:
         break
