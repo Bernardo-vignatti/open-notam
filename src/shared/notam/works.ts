@@ -47,7 +47,7 @@ export function readSites(text: string): Site[] {
 export const SIZE: Record<ObjectKind, { front: number; back: number; side: number }> = {
   'runway-x': { front: 1.25, back: 3.2, side: 2.6 }, barrier: { front: 0.45, back: 0.45, side: 1.55 }, cone: { front: 0.25, back: 0.25, side: 0.25 }, fence: { front: 0.4, back: 0.4, side: 1.8 },
   excavator: { front: 5.9, back: 2.85, side: 1.7 }, roller: { front: 2.55, back: 2.85, side: 1.25 }, 'dump-truck': { front: 3.9, back: 4.4, side: 1.6 }, crane: { front: 12.4, back: 5.7, side: 3.6 },
-  'light-tower': { front: 1.25, back: 2.75, side: 1.6 }, pickup: { front: 3, back: 2.95, side: 1.15 }, workers: { front: 0.75, back: 0.45, side: 1.1 },
+  'light-tower': { front: 1.25, back: 2.75, side: 1.6 }, pickup: { front: 2.85, back: 2.85, side: 1.15 }, workers: { front: 0.75, back: 0.45, side: 1.1 },
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 },

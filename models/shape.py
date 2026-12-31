@@ -526,6 +526,8 @@ FINISHES = {
     "chrome_rod": dict(color=(0.86, 0.86, 0.86), metal=1, rough=0.10),
     "chrome_mirror": dict(color=(0.82, 0.85, 0.87), metal=1, rough=0.04),
     "rubber_tyre": dict(color=(0.115, 0.115, 0.118), rough=0.86),
+    "trim_black": dict(color=(0.085, 0.086, 0.090), rough=0.52),
+    "tyre_road": dict(color=(0.095, 0.095, 0.098), rough=0.84),
     "rubber_seal": dict(color=(0.075, 0.075, 0.08), rough=0.6),
     "plastic_black": dict(color=(0.155, 0.158, 0.165), rough=0.6),
     "plastic_gloss": dict(color=(0.05, 0.05, 0.055), rough=0.18),

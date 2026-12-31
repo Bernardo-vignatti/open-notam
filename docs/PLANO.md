@@ -53,7 +53,7 @@ O programa do Windows que existe hoje continua no repositório só para desenvol
 
 **Dá para fazer agora**
 
-1. Refazer a caminhonete ([o que muda](MODELOS.md#caminhonete-o-que-refazer)).
+1. Aprovar a caminhonete refeita ([como ficou](MODELOS.md#como-a-caminhonete-deixou-de-ser-estranha)).
 2. Fechamentos sem obra: pátio, posição de estacionamento e algo bloqueando.
 3. Modelos dos defeitos no piso: trincas, buraco, remendo, faixa fresada, vala e corte para cabo.
 4. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.

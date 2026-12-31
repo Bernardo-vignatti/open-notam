@@ -56,7 +56,9 @@ KINDS = {
     "metal": dict(wear=0.25, rust=0.45, dust=0.62, grime=1.0, mud=0.8, streak=0.5, grain=0.16),
     "chrome": dict(dust=0.18, grime=0.7, grain=0.02),
     "rubber": dict(dust=0.85, mud=1.0, grain=0.12),
+    "tyre": dict(dust=0.42, mud=0.32, grain=0.10),  # of what stays on the pavement
     "plastic": dict(wear=0.2, dust=0.65, grime=0.8, mud=0.5, streak=0.5, dent=0.0006, grain=0.08),
+    "trim": dict(wear=0.06, dust=0.30, grime=0.5, mud=0.22, streak=0.3, dent=0.0004, grain=0.05),  # bumpers and steps of a car that is washed
     "shell": dict(wear=0.10, dust=0.35, grime=0.35, mud=0.10, streak=0.15, dent=0.0002, grain=0.04),  # hard hats
     "reflect": dict(dust=0.45, grime=0.5, mud=0.3, streak=0.4, grain=0.03),
     "stripe": dict(wear=0.35, dust=0.55, grime=0.6, mud=0.4, streak=0.5, grain=0.04),

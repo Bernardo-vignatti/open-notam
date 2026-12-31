@@ -17,7 +17,7 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 |---|---|---|
 | X iluminado, barreira, cone, cerca, torre de iluminação | 9 | Aprovados. Só a pintura mudou |
 | Caminhão basculante | 9 | Aprovado |
-| Caminhonete | 5 | **Reprovada, vai ser refeita.** A cor e os acessórios ficam; a forma tem cara de sedã com caçamba. [O que muda](#caminhonete-o-que-refazer) |
+| Caminhonete | 9 | Refeita com proporções medidas numa foto. Falta aprovar |
 | Escavadeira | 9 | Refeita do zero. Aprovada |
 | Guindaste | 9 | Refeito do zero. Aprovado |
 | Rolo compactador | 9 | Refeito do zero, com o teto corrigido. Aprovado |
@@ -29,23 +29,19 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 
 **Peso:** cada veículo usa cerca de 66 MB da memória de vídeo com a textura no máximo. O próprio MSFS reduz isso conforme a opção de texturas da pessoa. O número certo só sai na fase 4.
 
-### Caminhonete: o que refazer
+### Como a caminhonete deixou de ser estranha
 
-Comparada lado a lado com a foto de referência, do mesmo ângulo e de perfil:
+Ela foi reprovada três vezes sendo ajustada no olho. Na quarta, as proporções foram medidas numa foto: com a distância entre eixos e o tamanho da roda, dá para calcular onde a câmera estava e a altura de cada linha. Os erros apareceram na hora:
 
-| Parte | Como está | Como deve ficar |
+| | Antes | Medido |
 |---|---|---|
-| Teto | Cúpula redonda, de sedã | Longo e quase reto, caindo só nas pontas |
-| Para-brisa | Deitado demais, avança sobre o capô | Mais em pé, com o capô mais alto e mais curto |
-| Janelas | Pequenas, com moldura amarela grossa. A da frente vira um triângulo | Altas, quase até o teto, com colunas pretas e finas |
-| Laterais | Lisas e altas, com arcos de roda que parecem colados | Vinco na altura das maçanetas e para-lamas que nascem da própria chapa |
-| Altura | Carroceria baixa sobre as rodas | Mais alta do chão, com espaço visível em volta do pneu |
-| Frente | Faróis quadrados e grade estreita | Faróis grandes e inclinados, que dobram para a lateral, e para-choque alto |
-| Xadrez | Quadrados pequenos demais | Quadrados grandes, poucos por porta |
-| Rack e santantônio | Rack em pernas finas sobre a cúpula. Santantônio solto da cabine | Rack rente ao teto. Santantônio encostado na cabine |
-| Rodas | Pneu todo marrom de barro | Borracha escura, com barro só na banda e nos sulcos |
+| Base das janelas e borda da caçamba | 1,13 a 1,17 m | 1,25 m |
+| Capô junto ao para-brisa | 1,13 m | 1,27 m |
+| Altura das janelas laterais | 0,38 m | 0,44 m |
+| Quadrados do xadrez | 11 cm | 20 cm |
+| Roda | 77 cm | 74 cm |
 
-Continua sem marca, sem logo e sem o desenho exclusivo de um fabricante.
+A carroceria era baixa para a roda, e o teto compensava virando uma cúpula. Vale para os próximos veículos: medir antes de modelar. Só as proporções vêm da foto. Faróis, grade, rodas e identificação são desenho próprio, sem marca.
 
 ### O que faz um veículo não parecer de brinquedo
 
@@ -100,12 +96,12 @@ Os nomes entre parênteses são os do arquivo do modelo, `lod0.sculta` ou `model
 - **Topo:** barra, quatro refletores com aletas, suportes e LEDs (`bar`, `floods`, `yokes`, `leds`), luz de obstáculo (`beacon*`), caixa de ligação (`wind`).
 
 ### Caminhonete
-- **Carroceria:** cabine em arco e capô numa chapa só, com vincos e folgas de porta de verdade (`cab`), caçamba separada, a um dedo da cabine (`bed`), vidros curvos com borda preta (`panes`, `seals`, `posts`), estribos (`steps`), retrovisores com seta, maçanetas em rebaixo, tampa do tanque.
-- **Identificação de pátio:** amarela, com xadrez preto nas portas (`checks`), faixas inclinadas na frente (`slashes`) e atrás (`chevron`), número e placa de operações do aeroporto, com o X de pista fechada (`signs`, `words`, `mark`).
-- **Teto:** três giroflex (`beacon`) e a sirene (`siren`) num rack fino (`tray`), antenas.
-- **Frente:** grade com colmeia (`grille*`), quebra-mato (`bull`) que protege o guincho com cabo, guia e gancho (`winch`, `cable`, `fairlead`, `hook`), dois faróis de milha, neblina, protetor inferior e ganchos, limpadores.
+- **Carroceria:** cabine, capô, para-lamas e para-choque numa chapa só, com vinco lateral e as folgas de porta, capô e para-choque (`cab`), caçamba separada, a um dedo da cabine (`bed`), abas nos arcos das rodas (`lips`, `liners`), vidros curvos com molduras pretas (`panes`, `seals`, `frames`), estribos (`steps`), retrovisores com seta, maçanetas em rebaixo, tampa do tanque.
+- **Identificação de pátio:** amarela, com xadrez preto grande nas portas (`checks`), faixas inclinadas que viram a esquina do para-choque (`slashes`) e atrás (`chevron`), número e placa de operações do aeroporto, com o X de pista fechada (`signs`, `words`, `mark`).
+- **Teto:** três giroflex (`beacon`) e a sirene (`siren`) num rack rente ao teto (`tray`), antena.
+- **Frente:** grade com colmeia (`grille*`), quebra-mato (`bull`) que protege o guincho com cabo, guia e gancho (`winch`, `cable`, `fairlead`, `hook`), faróis de neblina (`fogs`), entrada de ar (`intake`), protetor inferior e ganchos, limpadores.
 - **Luzes:** faróis com caixa, refletores, lâmpadas e lente transparente (`lamp_*`, `reflectors`, `bulbs`), setas, lanternas em quatro cores.
-- **Caçamba:** santantônio inclinado, preso na borda (`sport_bar`), caixa de ferramentas, três cones, engate.
+- **Caçamba:** santantônio encostado na cabine, preso na borda (`sport_bar`), caixa de ferramentas, três cones, engate.
 - **Embaixo:** longarinas, eixos, diferencial, feixes de mola, cardã, escapamento, para-barros, caixas de roda.
 - **Dentro:** bancos, encostos, painel com tela, volante, retrovisor, forro.
 - **Rodas:** pneu com blocos, roda de liga com seis raios, porcas, disco e pinça de freio.
