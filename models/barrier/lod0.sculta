@@ -1,0 +1,5 @@
+# PROTOTYPE of a low-profile airfield barrier, 3 m, with two red lamps. The detailed model comes in phase 2.
+body = extrude2d([(-0.45,0),(0.45,0),(0.36,0.5),(-0.36,0.5)], -1.5, 1.5, plane="xz") | rot(0,0,90) | mat("barrier_white", color=(0.86,0.86,0.83), roughness=0.6)
+stripes = union([extrude2d([(-0.46,0.02),(0.46,0.02),(0.37,0.49),(-0.37,0.49)], x-0.25, x+0.25, plane="xz") for x in [-1.0, 0, 1.0]]) | rot(0,0,90) | mat("barrier_orange", color=(0.90,0.28,0.04), roughness=0.55)
+bases = union([cyl(0.09,0.06,segs=16,at=(x,0,0.53)) for x in [-1.1, 1.1]]) | mat("frame_grey", color=(0.30,0.32,0.34), metallic=0.7, roughness=0.5)
+lamps = union([sphere(0.07,segs=16,at=(x,0,0.60)) for x in [-1.1, 1.1]]) | mat("lamp_red", color=(1,0.08,0.05), emissive=(1,0.04,0.02), roughness=0.2)

@@ -31,10 +31,11 @@ describe('the airport, read from the simulator', () => {
     expect(sim.complaints).toEqual([])
   })
   it('joins taxiways to their points and names, and stands to the parking list', async () => {
-    const { taxiways, ...a } = (await link.airport('SBGR'))!
-    expect(taxiways.map((t) => `${t.name} ${t.kind}`)).toEqual(['B taxi', 'B taxi', 'C taxi', 'F taxi', 'C parking'])
-    expect(taxiways[0].to).toEqual(taxiways[1].from)
-    expect(distance(a, taxiways[4].to)).toBeCloseTo(Math.hypot(180, 480), 0)
+    const { taxiways, runways } = (await link.airport('SBGR'))!
+    expect(new Set(taxiways.map((t) => `${t.name} ${t.kind}`))).toEqual(new Set([' runway', 'B taxi', 'C taxi', 'E1 taxi', 'E2 taxi', 'E3 taxi', 'E4 taxi', 'F taxi', 'G taxi', 'H taxi', 'C parking']))
+    const b = taxiways.filter((t) => t.name === 'B')
+    expect(b[0].to).toEqual(b[1].from)
+    expect(distance(taxiways.find((t) => t.kind === 'parking')!.to, alongRunway(runways[1], 50, 380))).toBeLessThan(0.1)
   })
   it('is null when the simulator does not have it', async () => expect(await link.airport('ZZZZ')).toBeNull())
   it('keeps two requests apart', async () => {

@@ -8,24 +8,40 @@ h1 { font-size: 18px }
 header p { color: var(--soft) }
 header p::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--yellow) }
 header p.connected::before { background: var(--ok) }
-form { display: flex; align-items: center; gap: 10px; margin-left: auto }
+header form { display: flex; align-items: center; gap: 10px; margin-left: auto }
 input, button { font: 700 14px 'B612 Mono', monospace; padding: 8px 12px; border-radius: 4px; border: 1px solid var(--line) }
-input { width: 84px; background: var(--ground); color: var(--text) }
+input, textarea { background: var(--ground); color: var(--text); min-width: 0 }
+#icao { width: 84px }
+textarea { font: 400 12px/1.45 'B612 Mono', monospace; padding: 10px; border: 1px solid var(--line); border-radius: 4px; resize: vertical }
+::placeholder { color: var(--soft); opacity: .7 }
 button { background: var(--yellow); border-color: var(--yellow); color: #17191c; cursor: pointer }
 button:disabled { background: none; border-color: var(--line); color: var(--soft); cursor: default }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px }
-main { min-height: 0; display: flex; gap: 20px; padding: 20px }
-main svg { flex: 1; min-width: 0; min-height: 0 }
-aside { width: 230px; overflow: auto }
-h2 { font-size: 16px; font-weight: 400; margin-bottom: 16px }
-h3 { font-size: 13px; color: var(--soft) }
+main { min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) 340px }
+.map { min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 20px }
+.map svg { flex: 1; min-height: 0 }
+h2 { font-size: 16px; font-weight: 400 }
+.placed { font-family: 'B612 Mono', monospace; color: var(--soft) }
+aside { overflow: auto; padding: 20px; background: var(--panel); border-left: 1px solid var(--line) }
+aside form { display: flex; flex-direction: column; gap: 10px }
+details { margin: 16px 0; padding: 12px 0; border-block: 1px solid var(--line); color: var(--soft) }
+summary { cursor: pointer }
+details form { margin-top: 10px; font-size: 13px }
 ul { list-style: none; padding: 0 }
-li { padding: 8px 0; border-bottom: 1px solid var(--line) }
-li b { display: block; font-family: 'B612 Mono', monospace }
+.notam { padding: 10px 0 10px 12px; margin-bottom: 10px; border-left: 4px solid var(--line) }
+.notam.active { border-color: var(--yellow) }
+.notam p:first-child { font-size: 12px; color: var(--soft) }
+.notam b { font-family: 'B612 Mono', monospace; color: var(--text); margin-right: 6px }
+.notam.active span { color: var(--yellow) }
+.text, .hours { font: 13px/1.5 'B612 Mono', monospace; overflow-wrap: anywhere }
+.hours, .note { color: var(--soft); font-size: 12px }
+.notam.over { opacity: .6 }
 .empty { margin: auto; max-width: 40ch; text-align: center; color: var(--soft); font-size: 16px }
 .runway { stroke: #6d737c }
 .taxi { stroke: #3f444c; stroke-linecap: round }
 .taxi.closed { stroke: var(--yellow) }
+.closed-x { stroke: var(--yellow); fill: none }
+.barrier { fill: #ff6a3d }
 main text { fill: var(--text); font-family: 'B612 Mono', monospace; font-weight: 700 }
 footer { padding: 8px 20px; color: var(--soft); font-size: 12px; border-top: 1px solid var(--line) }
 footer span { float: right }

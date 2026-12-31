@@ -18,8 +18,8 @@ Aprovado em 31 de dezembro de 2026.
 
 | Fase | Entrega | Pronta quando |
 |---|---|---|
-| 0. Base | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
-| 1. NOTAM real | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
+| 0. Base ✅ | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
+| 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
 | 2. Modelos 3D | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo e caminhão | Cada um aprovado por imagem |
 | 3. Interface | Identidade visual, lista de NOTAMs, tipos, densidade | Dá para usar sem ler manual |
 | 4. Prova no jogo | Pacote dos modelos e ajuste fino no MSFS | Objetos alinhados e no chão, no MSFS de verdade |
@@ -29,6 +29,17 @@ A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetoo
 
 **Depois da v1.0:** painel dentro do jogo, MSFS 2024, drones, balões e incêndios.
 
+## Como o app decide
+
+- **Na dúvida, não coloca.** Trecho desconhecido, horário que não entende ou fechamento só para algumas aeronaves aparecem na lista com o motivo.
+- **Pista em uso fica livre.** Nenhum objeto entra na faixa de uma pista aberta, diga o NOTAM o que disser.
+- **Pista renumerada.** Se o cenário ainda tem 09R onde o NOTAM diz 10R, o app aceita um número de diferença, desde que só uma pista combine.
+- **Aviso repetido** em português e inglês conta uma vez só.
+
+## A conferir com a chave do AISWEB
+
+Os campos do XML seguem o que o site do próprio DECEA lê. Falta ver uma resposta real.
+
 ## A conferir no MSFS
 
 O simulador falso responde como a documentação do SDK descreve. Falta ver no jogo:
@@ -36,4 +47,5 @@ O simulador falso responde como a documentação do SDK descreve. Falta ver no j
 - se `BIAS_X` é leste e `BIAS_Z` é norte, em metros;
 - o que chega quando o aeroporto não existe;
 - se os objetos ficam no chão, na altura e no rumo certos;
+- se a frente dos modelos aponta para o rumo pedido;
 - se o brilho das lâmpadas agrada de dia e de noite.

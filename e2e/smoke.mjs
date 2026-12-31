@@ -20,7 +20,7 @@ const startSim = () => new Promise((done, fail) => {
 const flags = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...process.argv.slice(2)]
 const app = await electron.launch({
   ...(process.env.APP ? { executablePath: process.env.APP, args: flags } : { executablePath: createRequire(import.meta.url)('electron'), args: ['.', ...flags] }),
-  env: { ...process.env, OPEN_NOTAM_DATA: mkdtempSync(join(tmpdir(), 'open-notam-')), OPEN_NOTAM_SIM: PORT, OPEN_NOTAM_LANGUAGE: process.env.OPEN_NOTAM_LANGUAGE ?? 'en' },
+  env: { ...process.env, OPEN_NOTAM_DATA: mkdtempSync(join(tmpdir(), 'open-notam-')), OPEN_NOTAM_SIM: PORT, OPEN_NOTAM_NOW: '2026-12-31T03:00Z', OPEN_NOTAM_LANGUAGE: process.env.OPEN_NOTAM_LANGUAGE ?? 'en' },
 })
 const watchdog = setTimeout(() => { console.error('Timed out'); app.process().kill('SIGKILL'); process.exit(1) }, 50_000)
 const errors = []
@@ -37,7 +37,7 @@ try {
   }
   const pt = process.env.OPEN_NOTAM_LANGUAGE === 'pt'
   const waiting = p.getByText(pt ? 'Esperando o simulador' : 'Waiting for the simulator'), connected = p.getByText(pt ? 'Conectado ao simulador' : 'Connected to the simulator')
-  const read = p.getByRole('button'), box = p.getByRole('textbox')
+  const read = p.locator('header button'), box = p.locator('#icao')
 
   await waiting.waitFor()
   await box.fill('sbgr')
@@ -51,6 +51,15 @@ try {
   assert.deepEqual(await p.locator('svg text').allTextContents(), ['10L', '28R', '10R', '28L'])
   await shot('02-airport')
 
+  // A real closure pattern: every night from 0200 to 0900 UTC. The app's clock says 0300.
+  await p.locator('textarea').fill('(F6028/26 NOTAMN\nA) SBGR B) 2612240000 C) 2702150900\nD) DLY 0200-0900\nE) RWY 10R/28L CLSD DUE WIP)\n\n(F0002/26 NOTAMN\nA) SBGR B) 2701100000 C) PERM\nE) TWY C CLSD)\n\n(F0003/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) TWY K WEST OF RWY 10L/28R CLSD)')
+  await p.locator('.paste button').click()
+  await p.locator('.notam.active').first().waitFor()
+  assert.equal(await p.locator('svg .closed-x').count(), 2)
+  assert.deepEqual(await p.locator('.notam').evaluateAll((all) => all.map((n) => n.className)), ['notam active', 'notam later', 'notam active'])
+  await p.getByText(pt ? '32 de 32 objetos' : '32 of 32 objects').waitFor()
+  await shot('03-closed')
+
   await box.fill('ZZZZ')
   await box.press('Enter')
   await p.getByText('ZZZZ').waitFor()
@@ -61,7 +70,8 @@ try {
   await connected.waitFor()
   await box.fill('SBGR')
   await box.press('Enter')
-  await p.getByRole('img').waitFor()
+  await p.locator('svg .closed-x').first().waitFor()
+  assert.equal(await p.locator('svg .closed-x').count(), 2, 'The closure comes back with the airport')
   assert.deepEqual(errors, [])
   console.log('The app works')
 } finally {

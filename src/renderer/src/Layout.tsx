@@ -1,9 +1,9 @@
 import { delta, runwayEnds } from '../../shared/geo.ts'
 import { t } from '../../shared/i18n.ts'
-import type { Airport, Point } from '../../shared/types.ts'
+import type { Airport, PlannedObject, Point } from '../../shared/types.ts'
 
 /** The airport from above, north up, in metres. */
-export function Layout({ airport }: { airport: Airport }) {
+export function Layout({ airport, objects }: { airport: Airport; objects: PlannedObject[] }) {
   const at = (p: Point) => { const { east, north } = delta(airport, p); return [east, -north] as const }
   const runways = airport.runways.map((r) => ({ r, ends: runwayEnds(r).map(at) }))
   const all = [...runways.flatMap((x) => x.ends), ...airport.taxiways.flatMap((x) => [at(x.from), at(x.to)])]
@@ -24,6 +24,12 @@ export function Layout({ airport }: { airport: Airport }) {
           })}
         </g>
       ))}
+      {objects.map((o, i) => {
+        const [x, y] = at(o), arm = size * 0.013
+        return o.kind === 'runway-x'
+          ? <path key={i} className="closed-x" d={`M${x - arm} ${y - arm}l${2 * arm} ${2 * arm}M${x + arm} ${y - arm}l${-2 * arm} ${2 * arm}`} strokeWidth={arm * 0.7} />
+          : <circle key={i} className="barrier" cx={x} cy={y} r={size * 0.0035} />
+      })}
     </svg>
   )
 }

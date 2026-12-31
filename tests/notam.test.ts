@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs'
+import { describe, expect, it } from 'vitest'
+import { statusAt } from '../src/shared/notam/active.ts'
+import { readClosures } from '../src/shared/notam/closures.ts'
+import { parseAisweb, parsePasted, parseTime } from '../src/shared/notam/parse.ts'
+import { covers, parseSchedule } from '../src/shared/notam/schedule.ts'
+import type { Closure, Notam } from '../src/shared/types.ts'
+
+const at = (s: string) => Date.parse(`${s}Z`)
+const show = (c: Closure) => [
+  c.kind, c.name, c.between && `${c.between.map((r) => `${r.kind} ${r.name}`.trim()).join(' to ')}`, c.part && `${c.part.which} ${c.part.metres}`, c.taxiable && 'taxiable', c.limited && 'limited',
+].filter(Boolean).join(' | ')
+const read = (text: string) => readClosures(text).map(show)
+
+/** Official notices in force on 31 December 2026, from DECEA's AIP supplements. */
+const official = (JSON.parse(readFileSync('tests/fixtures/decea-supplements.json', 'utf8')) as { sup: string; icao: string; b: string; c: string; d: string; e: string }[])
+  .map((s) => ({ ...s, notam: { id: s.sup, icao: s.icao, from: parseTime(s.b), to: parseTime(s.c), schedule: s.d, text: s.e } satisfies Notam }))
+const sup = (id: string) => official.find((s) => s.sup === id)!.notam
+
+describe('official Brazilian notices', () => {
+  it('say what is closed', () => {
+    expect(Object.fromEntries(official.map((s) => [`${s.sup} ${s.icao}`, read(s.e)]))).toEqual({
+      'N1 SSZR': ['aerodrome'], 'N2 SNPD': ['runway | 09/27'], 'N3 SBSV': ['runway | 10/28'], 'N121 SBSP': ['runway | 17R/35L'], 'N122 SNRU': ['aerodrome'],
+      'N126 SBCF': ['runway | 16/34'], 'N108 SWPI': [], 'N111 SBME': ['runway | 05/23'], 'N112 SBTA': ['runway | 08 | first 100', 'runway | 26 | last 100'],
+      'N114 SBSV': ['runway | 17/35'], 'N116 SBSP': ['taxiway | J'], 'N117 SBFZ': ['runway | 13/31'], 'N100 SBCF': ['taxiway | Q | taxiway J to taxiway F2'],
+      'N76 SBTA': ['stand | 51'], 'N81 SBCI': ['aerodrome | limited'], 'N82 SBAA': ['aerodrome | limited'], 'N63 SBRF': ['runway | 18/36'], 'N70 SBEG': ['aerodrome'],
+      'N57 SBSM': ['runway | 02/20'], 'N35 SSZR': ['aerodrome'], 'N20 SNCP': ['runway | 09/27'], 'N22 SNGI': ['runway | 14/32'],
+    })
+  })
+  it('all have hours the app understands', () => {
+    expect(official.filter((s) => statusAt(s.notam, at('2026-12-31T12:00')) === 'unclear').map((s) => s.sup)).toEqual([])
+  })
+  it.each([
+    // Congonhas, every day 0200-0900 from 24 December.
+    ['N121', '2026-12-24T01:59', 'later'], ['N121', '2026-12-24T02:00', 'active'], ['N121', '2026-12-31T08:59', 'active'], ['N121', '2026-12-31T09:00', 'later'], ['N121', '2027-02-15T09:01', 'over'],
+    // Confins, some days of three months.
+    ['N126', '2027-01-11T05:00', 'active'], ['N126', '2027-01-16T05:00', 'later'], ['N126', '2027-02-15T05:00', 'active'], ['N126', '2027-02-14T05:00', 'later'],
+    // Salvador: weekdays inside ranges of dates, two sets of hours for the same dates, and holidays.
+    ['N3', '2027-01-23T09:30', 'active'], ['N3', '2027-01-24T09:30', 'later'], // Saturday, Sunday
+    ['N3', '2027-02-16T05:30', 'active'], ['N3', '2027-02-17T05:30', 'active'], ['N3', '2027-02-17T09:30', 'later'], ['N3', '2027-02-18T09:30', 'active'],
+    ['N3', '2027-03-26T09:30', 'later'], ['N3', '2027-03-27T09:30', 'active'], ['N3', '2027-05-01T09:30', 'later'], ['N3', '2027-12-25T09:30', 'later'], ['N3', '2027-12-24T09:30', 'active'],
+    // Fortaleza: lone days, a month carried over, and days that only have a number.
+    ['N117', '2026-12-23T09:00', 'active'], ['N117', '2026-12-24T09:00', 'later'], ['N117', '2027-01-08T11:30', 'active'], ['N117', '2027-01-15T10:49', 'active'], ['N117', '2027-01-15T11:30', 'later'],
+    ['N117', '2027-02-24T08:30', 'active'], ['N117', '2027-02-24T13:30', 'later'], ['N117', '2027-02-27T13:30', 'active'], ['N117', '2027-02-28T13:30', 'later'],
+    // Caruaru is closed except for some hours, written in the text. 30 December 2026 is a Wednesday.
+    ['N122', '2026-12-30T13:59', 'active'], ['N122', '2026-12-30T14:00', 'later'], ['N122', '2026-12-31T14:30', 'active'],
+    // Recife, Thursdays.
+    ['N63', '2026-12-31T08:00', 'active'], ['N63', '2027-01-01T08:00', 'later'],
+  ])('%s at %s is %s', (id, when, status) => expect(statusAt(sup(id), at(when))).toBe(status))
+})
+
+describe('closure texts', () => {
+  it.each([
+    ['RWY 10R/28L CLSD', ['runway | 10R/28L']],
+    ['RWY 10R/28L CLSD DUE WIP', ['runway | 10R/28L']],
+    ['RWY 11/29 E RWY 15/33 CLSD DEVIDO SER MAINT', ['runway | 11/29', 'runway | 15/33']],
+    ['TWY A CLSD. RWY 11/29 CLSD', ['taxiway | A', 'runway | 11/29']],
+    ['TWY A, B AND C1 CLSD', ['taxiway | A', 'taxiway | B', 'taxiway | C1']],
+    ['TWY B E C FECHADAS', ['taxiway | B', 'taxiway | C']],
+    ['TWY E CLSD', ['taxiway | E']],
+    ['TWY B BTN TWY B3 AND B5 CLSD', ['taxiway | B | taxiway B3 to taxiway B5']],
+    ['TWY C CLSD BTN TWY B AND RWY 15/33', ['taxiway | C | taxiway B to runway 15/33']],
+    ['TWY C ENTRE O PATIO E A RWY 11/29 FECHADA', ['taxiway | C | apron to runway 11/29']],
+    ['RWY 15/33 CLSD BTN THR 15 AND TWY C', ['runway | 15/33 | threshold 15 to taxiway C']],
+    ['PISTA DE TÁXI ALFA INTERDITADA', ['taxiway | A']],
+    ['RWY 10/28 CLSD PARA POUSO E DECOLAGEM', ['runway | 10/28 | taxiable']],
+    ['RWY 10/28 CLSD FOR MAINT', ['runway | 10/28']],
+    ['RWY 10/28 CLSD PARA OBRAS', ['runway | 10/28']],
+    ['RWY 13L/31R CLSD EXC XNG TWY K', ['runway | 13L/31R | taxiable']],
+    ['OBST NEAR RWY 10/28. TAXILANE T3 CLSD', ['taxiway | T3']],
+    ['AD CLSD', ['aerodrome']],
+    ['RWY 17L/35R CLSD. REST DATA UNCHG.', ['runway | 17L/35R']],
+  ])('%s', (text, closed) => expect(read(text)).toEqual(closed))
+
+  it('closed only for some is not closed', () => {
+    for (const text of ['RWY 15 CLSD FOR LDG', 'TWY A CLSD FOR ACFT WITH WINGSPAN ABV 36M', 'TWY B CLSD TO ACFT CODE E', 'AD CLSD FOR IFR OPS']) expect(readClosures(text).every((c) => c.limited), text).toBe(true)
+  })
+  it('leaves everything else alone', () => {
+    for (const text of ['PAPI RWY 33 INOPERANTE', 'RWY 15/33 LENGTH REDUCED TO 2400M DUE WIP', 'TWY B NOT CLSD', 'ILS RWY 10L U/S', 'CRANE ERECTED 300M FM THR 28. RMK: RWY 10/28 CLSD SOON']) expect(read(text), text).toEqual([])
+  })
+  it('does not close the runway that only says where', () => {
+    expect(read('TWY K WEST OF RWY 04/22 CLSD')).toEqual(['taxiway | K | apron ? to apron ?'])
+  })
+  it('knows when only an unknown part is closed', () => {
+    for (const text of ['TWY L CLSD SOUTH OF TWY B', 'PART OF TWY L CLSD', 'TWY L PARCIALMENTE FECHADA']) expect(read(text), text).toEqual(['taxiway | L | apron ? to apron ?'])
+  })
+  it('never closes a whole taxiway when it cannot tell which stretch', () => {
+    expect(readClosures('TWY A CLSD BTN HANGAR 3 AND TWY B')[0].between?.[0]).toEqual({ kind: 'apron', name: '?' })
+  })
+})
+
+describe('hours', () => {
+  it('may pass midnight, and belong to the day they start', () => {
+    const rules = parseSchedule('FRI 2200-0500')!
+    expect(['2027-01-01T23:00', '2027-01-02T04:59', '2027-01-02T05:00', '2027-01-01T04:00'].map((t) => covers(rules, at(t)))).toEqual([true, true, false, false]) // 1 January is a Friday
+  })
+  it('in Portuguese and with several per day', () => {
+    const rules = parseSchedule('SEG A SEX 0900-1200 1300-1700')!
+    expect(['2027-01-04T11:00', '2027-01-04T12:30', '2027-01-04T16:59', '2027-01-03T11:00'].map((t) => covers(rules, at(t)))).toEqual([true, false, true, false])
+  })
+  it('that are not understood are unclear, not guessed', () => {
+    for (const d of ['SR-SS', 'MON-FRI', '0900-2561', 'DAY AFTER HOLIDAY 0900-1000']) expect(parseSchedule(d), d).toBeNull()
+  })
+  it('are found in the text when item D is empty', () => {
+    const n = { id: '', icao: '', from: null, to: null, schedule: '', text: 'RWY 17L/35R CLSD DLY 0200-0800' }
+    expect([statusAt(n, at('2027-01-01T03:00')), statusAt(n, at('2027-01-01T08:00'))]).toEqual(['active', 'later'])
+  })
+})
+
+describe('reading', () => {
+  it('takes AISWEB items, with permanent and estimated ends', () => {
+    const xml = `<?xml version="1.0"?><aisweb><notam total="3">
+      <item id="1"><id>1</id><n>F6028/26</n><loc>SBSP</loc><b>2612240000</b><c>2702150900</c><d>DLY 0200-0900</d><e><![CDATA[RWY 17R/35L CLSD
+        DUE WIP]]></e></item>
+      <item><n>F0002/26</n><loc>SBSP</loc><b>2612240000</b><c>PERM</c><d/><e>TWY A &amp; B CLSD</e></item>
+      <item><n>F0003/26</n><loc>SBSP</loc><b>2612240000</b><c>2702150900 EST</c><e>TWY C CLSD</e></item></notam></aisweb>`
+    const [a, b, c] = parseAisweb(xml)
+    expect(a).toEqual({ id: 'F6028/26', icao: 'SBSP', from: at('2026-12-24T00:00'), to: at('2027-02-15T09:00'), schedule: 'DLY 0200-0900', text: 'RWY 17R/35L CLSD DUE WIP' })
+    expect(b).toMatchObject({ to: null, schedule: '' })
+    expect(read(b.text)).toEqual(['taxiway | A', 'taxiway | B'])
+    expect(c.to).toBe(at('2027-02-15T09:00'))
+    expect(() => parseAisweb('Erro nos parametros obrigatórios')).toThrow()
+  })
+  it('takes several pasted notices in the ICAO format', () => {
+    const [a, b] = parsePasted(`(A1234/26 NOTAMN
+Q) SBBS/QMRLC/IV/NBO/A/000/999/2326S04628W005
+A) SBGR B) 2612300300 C) 2701150900
+D) DLY 0300-0900
+E) RWY 10R/28L CLSD DUE WIP
+F) SFC G) UNL)
+
+(A1235/26 NOTAMN
+Q) SBBS/QMXLC/IV/M/A/000/999/2326S04628W005
+A) SBGR B) 2612300300 C) PERM
+E) TWY B CLSD (SEE CHART))`)
+    expect(a).toEqual({ id: 'A1234/26', icao: 'SBGR', from: at('2026-12-30T03:00'), to: at('2027-01-15T09:00'), schedule: 'DLY 0300-0900', text: 'RWY 10R/28L CLSD DUE WIP' })
+    expect(b).toMatchObject({ id: 'A1235/26', to: null, text: 'TWY B CLSD (SEE CHART)' })
+  })
+  it('takes a loose sentence for the airport on screen', () => {
+    expect(parsePasted('RWY 10R/28L CLSD', 'SBGR')).toEqual([{ id: '#1', icao: 'SBGR', from: null, to: null, schedule: '', text: 'RWY 10R/28L CLSD' }])
+    expect(parsePasted('  ')).toEqual([])
+  })
+})

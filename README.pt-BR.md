@@ -16,13 +16,13 @@ Uma pista fechada deixa de ser só uma linha no briefing. Gratuito e de código 
 [Read in English](README.md) · [Plano do projeto](docs/PLANO.md)
 
 <p align="center">
-  <img src="docs/airport.png" width="760" alt="Janela do app com as duas pistas e as taxiways de Guarulhos, lidas do simulador">
+  <img src="docs/airport.png" width="760" alt="Janela do app com uma pista fechada num aeroporto de exemplo: um X em cada ponta, barreiras nas taxiways e o aviso ao lado">
 </p>
 
 </div>
 
 > [!IMPORTANT]
-> **Em começo de desenvolvimento.** Ainda não há nada para baixar. Hoje o app conecta ao simulador e lê o layout de um aeroporto. Ele ainda não lê nem coloca NOTAMs.
+> **Em começo de desenvolvimento.** Ainda não há nada para baixar. Hoje o app lê NOTAMs e coloca pistas e taxiways fechadas num simulador falso, com modelos provisórios. Ainda não foi testado no MSFS.
 
 ## Por que existe
 
@@ -34,7 +34,9 @@ O briefing diz que a 10R/28L está fechada para obras. No simulador, a pista est
 |---|---|
 | ✅ **Conexão com o simulador** | Encontra o MSFS, lê pistas e taxiways, coloca e remove objetos. Testado com um simulador falso, ainda não no MSFS. |
 | ✅ **Produção dos modelos** | Do texto ao glTF do MSFS 2020, com o exportador da Asobo. Por enquanto, um protótipo. |
-| 🔜 **NOTAMs reais** | Primeiro o Brasil, pelo AISWEB do DECEA com a sua chave gratuita. Texto colado para o resto do mundo. |
+| ✅ **Pistas e taxiways fechadas** | Pelo texto do aviso, em português ou inglês, no horário dele. Inteiras ou só um trecho. |
+| ✅ **NOTAMs colados** | De qualquer país, no formato da OACI. |
+| 🧪 **Brasil, automático** | Pelo AISWEB do DECEA, com a sua chave gratuita. Ainda não testado com uma chave real. |
 | 🔜 **Modelos 3D detalhados** | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo e caminhão. |
 | 🔜 **Fácil de usar** | Liga e desliga por tipo de objeto, densidade, português e inglês. |
 
@@ -56,24 +58,27 @@ Precisa do Node.js 22.12 ou mais novo. Não precisa do simulador.
 npm install
 npm run sim        # MSFS falso na porta 5010
 npm run dev        # abre o app; use OPEN_NOTAM_SIM=5010 para ligar no MSFS falso
-npm test           # protocolo do SimConnect, layout, geometria e traduções
+npm test           # avisos, horários, posições, protocolo do SimConnect e traduções
 npm run test:e2e   # usa o app inteiro (precisa do Playwright)
 npm run dist       # instalador em dist\
 npm run models     # modelos 3D, veja models/README.md
 ```
 
-A conexão com o simulador fica em `src/main/msfs/`, o simulador falso em `src/sim/`, o que os dois lados usam em `src/shared/` e a interface React em `src/renderer/`. Os textos são escritos em inglês no código e traduzidos em `src/shared/pt.ts`.
+A conexão com o simulador fica em `src/main/msfs/`, o simulador falso em `src/sim/`, o que os dois lados usam em `src/shared/` e a interface React em `src/renderer/`. O que um aviso significa e onde os objetos ficam está em `src/shared/notam/`, testado com avisos oficiais do DECEA. Os textos são escritos em inglês no código e traduzidos em `src/shared/pt.ts`.
 
 ## Limitações conhecidas
 
 - A pista fechada vai estar fechada só para os seus olhos. O ATC e o tráfego do simulador vão continuar usando.
+- Quando o aviso fecha só uma parte e o app não sabe qual, ou o horário não está claro, ele avisa e não coloca nada.
+- Posições e pátios aparecem na lista, mas não no simulador.
+- Você digita o aeroporto. O app ainda não acompanha o avião.
 - Só MSFS 2020, no Windows.
 
 ## Créditos
 
 - [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
 - [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) e o [exportador da Asobo](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) para os modelos 3D.
-- [OurAirports](https://ourairports.com/data/) pelas pistas dos testes (domínio público).
+- [OurAirports](https://ourairports.com/data/) pelas pistas dos testes (domínio público), e [AISWEB do DECEA](https://aisweb.decea.mil.br/) pelos avisos dos testes.
 - Fonte [B612](https://b612-font.com/), criada pela Airbus para telas de cockpit (OFL).
 - Lista completa em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 

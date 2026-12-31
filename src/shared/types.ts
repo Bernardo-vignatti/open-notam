@@ -32,6 +32,56 @@ export interface Placement extends Point {
 
 export type LinkState = 'searching' | 'connected'
 
+/** One notice, with the items of the ICAO format. Times are UTC, in milliseconds. */
+export interface Notam {
+  id: string
+  icao: string
+  from: number | null
+  /** Null when it is permanent. */
+  to: number | null
+  /** Item D, as written. Empty means the whole period. */
+  schedule: string
+  text: string
+}
+
+/** A place a notice refers to: the end of a runway, a runway, a taxiway or the apron. */
+export interface Reference { kind: 'threshold' | 'runway' | 'taxiway' | 'apron'; name: string }
+
+export interface Closure {
+  kind: 'aerodrome' | 'runway' | 'taxiway' | 'stand' | 'apron'
+  /** '10R/28L', 'B', '51'. Empty when the notice does not say. */
+  name: string
+  /** Only the stretch between two places. */
+  between?: [Reference, Reference]
+  /** Only some metres, counted from the start of a runway direction, or up to its end. */
+  part?: { direction: string; which: 'first' | 'last'; metres: number }
+  /** Closed for landing and takeoff only: aircraft may still taxi on it. */
+  taxiable?: boolean
+  /** Closed only for some: a type of aircraft, IFR, landing only... Nothing is placed for these. */
+  limited?: boolean
+  /** The notice it came from. */
+  source?: string
+}
+
+export type ObjectKind = 'runway-x' | 'barrier'
+export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
+
+/** Why something in a notice is not in the simulator, or not all of it. */
+export interface Problem {
+  what: 'no-runway' | 'no-taxiway' | 'unknown-stretch' | 'open-runway' | 'not-shown' | 'only-for-some' | 'too-many' | 'repeated'
+  name: string
+  source?: string
+}
+
+export interface NotamView {
+  notam: Notam
+  /** `unclear`: the hours could not be understood. */
+  status: 'active' | 'later' | 'over' | 'unclear'
+  closures: Closure[]
+  objects: number
+  problems: Problem[]
+}
+
 export interface AppState {
   version: string
   link: LinkState
@@ -39,4 +89,12 @@ export interface AppState {
   airport: Airport | null
   loading: boolean
   error: string
+  notams: NotamView[]
+  /** What should be in the simulator now, and how much of it is. */
+  objects: PlannedObject[]
+  placed: number
+  /** The simulator refused an object: the models are not in the Community folder. */
+  missingModels: boolean
+  /** AISWEB, for airports in Brazil. */
+  aisweb: 'no-key' | 'ready' | 'loading' | 'ok' | 'failed'
 }

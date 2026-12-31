@@ -16,13 +16,13 @@ A closed runway is no longer just a line in the briefing. Free and open source.
 [Leia em português](README.pt-BR.md) · [Plan (pt-BR)](docs/PLANO.md)
 
 <p align="center">
-  <img src="docs/airport.png" width="760" alt="App window with the two runways and the taxiways of Guarulhos, read from the simulator">
+  <img src="docs/airport.png" width="760" alt="App window with a closed runway at an example airport: an X at each end, barriers on the taxiways, and the notice next to it">
 </p>
 
 </div>
 
 > [!IMPORTANT]
-> **Early development.** There is nothing to download yet. Today the app connects to the simulator and reads an airport's layout. It does not read or place NOTAMs yet.
+> **Early development.** There is nothing to download yet. Today the app reads NOTAMs and places closed runways and taxiways in a fake simulator, with prototype models. It has not been tried in MSFS yet.
 
 ## Why it exists
 
@@ -34,7 +34,9 @@ The briefing says 10R/28L is closed for works. In the simulator, the runway is e
 |---|---|
 | ✅ **Simulator link** | Finds MSFS, reads runways and taxiways, places and removes objects. Tested against a fake simulator, not yet in MSFS. |
 | ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. One prototype so far. |
-| 🔜 **Real NOTAMs** | Brazil first, from DECEA's AISWEB with your own free key. Pasted text for the rest of the world. |
+| ✅ **Closed runways and taxiways** | From the text of the notice, in English or Portuguese, during its hours. Whole, or only a stretch. |
+| ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
+| 🧪 **Brazil, automatically** | From DECEA's AISWEB with your own free key. Not tried with a real key yet. |
 | 🔜 **Detailed 3D models** | Lighted X, barrier, cone, fence, crane, excavator, roller and truck. |
 | 🔜 **Easy to use** | Switches for each type of object, density, English and Portuguese. |
 
@@ -56,24 +58,27 @@ Needs Node.js 22.12 or newer. You do not need the simulator.
 npm install
 npm run sim        # fake MSFS on port 5010
 npm run dev        # opens the app; set OPEN_NOTAM_SIM=5010 to use the fake MSFS
-npm test           # SimConnect protocol, airport layout, geometry and translations
+npm test           # notices, hours, placement, SimConnect protocol and translations
 npm run test:e2e   # drives the whole app (needs Playwright)
 npm run dist       # installer in dist\
 npm run models     # 3D models, see models/README.md
 ```
 
-The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, what both sides share in `src/shared/` and the React interface in `src/renderer/`. Texts are written in English in the code and translated in `src/shared/pt.ts`.
+The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, what both sides share in `src/shared/` and the React interface in `src/renderer/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.
 
 ## Known limitations
 
 - A closed runway will be closed to your eyes only. The simulator's ATC and traffic will keep using it.
+- When a notice closes only a part and the app cannot tell which, or its hours are not clear, it says so and places nothing.
+- Stands and aprons are listed, not shown.
+- You type the airport. The app does not follow the aircraft yet.
 - MSFS 2020 on Windows only.
 
 ## Credits
 
 - [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
 - [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) for the 3D models.
-- [OurAirports](https://ourairports.com/data/) for the test runways (public domain).
+- [OurAirports](https://ourairports.com/data/) for the test runways (public domain), and [DECEA's AISWEB](https://aisweb.decea.mil.br/) for the notices in the tests.
 - [B612](https://b612-font.com/) typeface, designed by Airbus for cockpit displays (OFL).
 - Full list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
