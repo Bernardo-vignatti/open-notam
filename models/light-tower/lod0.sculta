@@ -1,0 +1,71 @@
+# texture: 2048
+# Light tower for night works, on a trailer: canopy, telescopic mast and four LED heads. Metres, Z up, lights face -Y.
+# joined: soot exhaust, mast collars, outriggers tips, lead canopy, coil lead, ropes winch
+# --- Chassis
+base = black(box(1.36,2.30,0.10,at=(0,0.05,0.52)) | bevel(vertical,0.03))
+bund = yellow(extrude2d(rect2d(1.44,2.10,r=0.10,segs=4), 0.57, 0.70) | move(0,0.05,0))
+drawbar = black([tube([(0.45*k,1.15,0.52),(0.04*k,2.20,0.50)], r=0.034) for k in [-1,1]] + [box(0.09,0.42,0.09,at=(0,2.34,0.50))])
+coupler = zinc(torus(0.052,0.017,segs=24) | move(0,2.62,0.50) | add(box(0.05,0.10,0.045,at=(0,2.56,0.50))))
+jockey = zinc(cyl(0.028,0.60,segs=16,at=(0.085,2.12,0.55)) | add([cyl(0.021,0.30,segs=16,at=(0.085,2.12,0.24)), box(0.08,0.05,0.10,at=(0.04,2.12,0.55)), tube_x(0.008,0.15,0.12,2.12,0.855)]))
+jockey_wheel = rubber(cyl(0.09,0.05,segs=24,axis=x,at=(0.085,2.12,0.09)))
+# Leaf springs hang from the frame, and the axle is clamped to them
+axle = black(box(1.52,0.07,0.07,at=(0,0.05,0.32)) | add([tube_x(0.024,1.66,0,0.05,0.32)] + [box(0.05,0.55,0.035,at=(0.58*k,0.05,0.44)) for k in [-1,1]] + [box(0.07,0.10,0.085,at=(0.58*k,0.05,0.388)) for k in [-1,1]] + [box(0.05,0.05,0.035,at=(0.58*k,0.05+0.24*j,0.464)) for k in [-1,1] for j in [-1,1]]))
+_ty = rubber(tyre(0.32,0.18,0.19))
+_tr = rubber(tread(0.32,0.19))
+_ri = white(rim(0.18,0.17))
+_nu = zinc(nuts(0.072,0.034,5))
+_w = [(0.86,0.05,0.32),(-0.86,0.05,0.32)]
+_wr = [(0,0,0),(0,0,180)]
+inst(_ty, at=_w, rot=_wr, name="tyre")
+inst(_tr, at=_w, rot=_wr, name="tread")
+inst(_ri, at=_w, rot=_wr, name="rim")
+inst(_nu, at=_w, rot=_wr, name="nut")
+fenders = black([mudguard(0.375,0.23,0.12) | move(0.87*k,0.05,0.32) for k in [-1,1]] + [box(0.12,0.10,0.014,at=(0.765*k,0.05,0.692)) for k in [-1,1]])
+# --- Outriggers with screw jacks
+outriggers = black([box(0.85,0.07,0.07,at=(1.02*k,y,0.52)) for k in [-1,1] for y in [-0.95,1.05]] + [box(0.05,0.11,0.12,at=(0.70*k,y,0.52)) for k in [-1,1] for y in [-0.95,1.05]])
+jacks = zinc([cyl(0.030,0.44,segs=16,at=(1.45*k,y,0.46)) for k in [-1,1] for y in [-0.95,1.05]] + [cyl(0.020,0.34,segs=12,at=(1.45*k,y,0.19)) for k in [-1,1] for y in [-0.95,1.05]] + [tube_y(0.008,0.18,1.45*k,y,0.69) for k in [-1,1] for y in [-0.95,1.05]])
+pads = black([cyl(0.13,0.025,segs=24,at=(1.45*k,y,0.0125)) for k in [-1,1] for y in [-0.95,1.05]])
+tips = [box(0.20,0.0745,0.0745,at=(1.22*k,y,0.52)) for k in [-1,1] for y in [-0.95,1.05]] | mat("stripe_yellow_black", color=(0.93,0.58,0.01), roughness=0.35)
+# --- Canopy: sloped roof, doors, louvres, panel
+_can = extrude2d(fillet2d([(-0.72,0.70),(1.02,0.70),(1.02,1.42),(0.86,1.58),(-0.56,1.58),(-0.72,1.42)],0.05,segs=4), -0.62, 0.62, plane="yz")
+canopy = yellow(_can | bevel(sharp,0.012,segs=2))
+doors = yellow([box(0.016,0.76,0.62,at=(0.622*k,y,1.07)) | bevel(all,0.007) for k in [-1,1] for y in [-0.25,0.57]])
+louvres = black([box(0.020,0.50,0.016,at=(0.632*k,0.57,0.94+i*0.034)) for k in [-1,1] for i in range(9)] + [box(0.80,0.020,0.016,at=(0,1.022,0.90+i*0.036)) for i in range(12)])
+latches = plastic([box(0.02,0.045,0.10,at=(0.634*k,y,1.12)) | bevel(all,0.006) for k in [-1,1] for y in [0.075,0.245]] + [cyl(0.011,0.07,segs=10,at=(0.632*k,y,z)) for k in [-1,1] for y in [-0.62,0.94] for z in [0.84,1.30]])
+stripe = [box(0.006,1.50,0.075,at=(0.6215*k,0.15,0.735)) for k in [-1,1]] | mat("reflect_white", color=(0.92,0.92,0.90), roughness=0.3)
+panel = grey(box(0.42,0.012,0.34,at=(0.38,-0.724,1.15)) | bevel(all,0.005))
+screen = [box(0.13,0.006,0.075,at=(0.29,-0.733,1.24))] | mat("glass_screen", color=(0.02,0.06,0.05), roughness=0.1)
+buttons = plastic([cyl(0.013,0.014,segs=14,axis=y,at=(0.41+0.045*i,-0.735,1.24)) for i in range(3)] + [cyl(0.017,0.02,segs=16,axis=y,at=(0.24+0.07*i,-0.737,1.10)) for i in range(4)])
+stop_btn = cyl(0.026,0.028,segs=20,axis=y,at=(0.535,-0.742,1.09)) | mat("plastic_red", color=(0.70,0.05,0.03), roughness=0.4)
+sockets = [cyl(0.034,0.03,segs=20,axis=y,at=(-0.34+0.11*i,-0.735,0.92)) for i in range(3)] | mat("plastic_blue", color=(0.03,0.12,0.45), roughness=0.4)
+exhaust = rusty(tube([(0.34,0.72,1.55),(0.34,0.72,1.78),(0.38,0.80,1.86)], r=0.028))
+soot = cable(tube([(0.3760,0.7920,1.8520),(0.3805,0.8010,1.8610)], r=0.0224, segs=16))  # the open end of the pipe
+filler = plastic(cyl(0.05,0.035,segs=20,at=(-0.38,0.70,1.595)))
+eye = zinc(torus(0.055,0.013,segs=24) | rot(90,0,0) | move(0,0.15,1.64) | add(box(0.16,0.10,0.02,at=(0,0.15,1.585))))
+# --- Mast: four telescopic sections, pulleys, cables, coiled lead
+_mx = 0
+_my = -0.86
+foot = black([box(0.05,0.30,0.95,at=(0.125*k,-0.80,1.02)) | bevel(all,0.008) for k in [-1,1]] + [box(0.34,0.26,0.05,at=(0,-0.84,0.72))])
+def _sec(s, z0, z1) = box(s,s,z1-z0,at=(_mx,_my,(z0+z1)/2)) | bevel(vertical,s*0.12,segs=2)
+mast = galv([_sec(0.17,0.60,2.65), _sec(0.140,2.55,4.35), _sec(0.112,4.25,6.05), _sec(0.086,5.95,7.55)])
+collars = black([box(s+0.035,s+0.035,0.07,at=(_mx,_my,z)) | bevel(vertical,0.015) for (s,z) in [(0.17,2.64),(0.140,4.34),(0.112,6.04)]] + [box(0.20,0.20,0.08,at=(0,_my,1.35))])
+pulleys = zinc([cyl(0.045,0.022,segs=18,axis=x,at=(0,_my-0.135,z)) for z in [2.70,4.40,6.10]] + [box(0.05,0.09,0.03,at=(0,_my-0.10,z)) for z in [2.68,4.38,6.08]])
+ropes = zinc([tube([(0.02,-1.105,1.36),(0.018,_my-0.182,2.70)], r=0.005), tube([(-0.018,_my-0.182,2.70),(-0.018,_my-0.182,4.40)], r=0.005), tube([(0.018,_my-0.182,4.40),(0.018,_my-0.182,6.10)], r=0.005)])
+winch = zinc(tube_x(0.07,0.13,0,-1.035,1.36,24) | add([tube_x(0.095,0.012,0.07*k,-1.035,1.36,24) for k in [-1,1]] + [box(0.18,0.05,0.16,at=(0,-0.965,1.36))]))
+coil = cable(tube([(0.165+0.040*dcos(i*45), _my+0.040*dsin(i*45), 1.60+i*0.0135) for i in range(180)], r=0.0075, segs=6))
+lead = cable(tube([(0.205,_my,1.60),(0.215,-0.84,1.46),(0.23,-0.78,1.40),(0.25,-0.69,1.38)], r=0.010) | add(tube([(0.137,_my+0.028,4.02),(0.115,_my,4.6),(0.110,_my,6.2),(0.10,_my,7.52)], r=0.008)))
+# --- Head: cross bar and four LED floodlights on yokes
+bar = galv([box(2.10,0.07,0.07,at=(0,_my,7.58)), box(0.18,0.16,0.18,at=(0,_my,7.55))] + [box(0.05,0.05,0.62,at=(0.62*k,_my,7.62)) for k in [-1,1]])
+def _place(m, k, h) = m | rot(24,0,0) | rot(0,0,9*k) | move(0.62*k, _my-0.17, 7.36+h*0.52)
+_hs = [(k,h) for k in [-1,1] for h in [0,1]]
+_box = box(0.74,0.10,0.36) | bevel(all,0.018,segs=2) | cut(box(0.66,0.05,0.28,at=(0,-0.05,0)))
+_fins = [box(0.012,0.075,0.32,at=(-0.32+i*0.04,0.075,0)) for i in range(17)]
+floods = black([_place(add(_box,_fins),k,h) for (k,h) in _hs])
+yokes = galv([_place(union([box(0.012,0.17,0.05,at=(0.384*j,0.075,0)) for j in [-1,1]] + [box(0.78,0.012,0.05,at=(0,0.155,0))]),k,h) for (k,h) in _hs])
+leds = [_place(union([box(0.095,0.010,0.080,at=(-0.265+0.106*i,-0.030,-0.09+0.09*j)) for i in range(6) for j in range(3)]),k,h) for (k,h) in _hs] | mat("lamp_led", color=(0.97,0.98,1), emissive=(0.93,0.97,1), roughness=0.1)
+beacon_foot = plastic(cyl(0.055,0.04,segs=24,at=(0,_my,7.66)))
+beacon = redlamp(revolve([(0,7.68),(0.045,7.68),(0.048,7.72),(0.044,7.78),(0.030,7.81),(0,7.815)], segs=24) | move(0,_my,0))
+wind = plastic(box(0.10,0.06,0.10,at=(0,_my+0.07,7.70)))
+# --- Rear board and lights
+board = box(1.30,0.02,0.15,at=(0,-1.11,0.52)) | mat("stripe_red_white", color=(0.80,0.03,0.02), roughness=0.3)
+tail = taillamp([box(0.10,0.03,0.09,at=(0.60*k,-1.115,0.636)) | bevel(all,0.01) for k in [-1,1]])

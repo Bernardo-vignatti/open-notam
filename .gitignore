@@ -5,3 +5,4 @@ screens/
 .models/
 *.log
 .env
+__pycache__/

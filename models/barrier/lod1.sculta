@@ -1,4 +1,0 @@
-# The same barrier from far away.
-body = box(3,0.8,0.5,at=(0,0,0.25)) | mat("barrier_white", color=(0.86,0.86,0.83), roughness=0.6)
-stripes = union([box(0.5,0.84,0.46,at=(x,0,0.255)) for x in [-1.0, 0, 1.0]]) | mat("barrier_orange", color=(0.90,0.28,0.04), roughness=0.55)
-lamps = union([box(0.13,0.13,0.14,at=(x,0,0.60)) for x in [-1.1, 1.1]]) | mat("lamp_red", color=(1,0.08,0.05), emissive=(1,0.04,0.02), roughness=0.2)

@@ -22,7 +22,7 @@ Uma pista fechada deixa de ser só uma linha no briefing. Gratuito e de código 
 </div>
 
 > [!IMPORTANT]
-> **Em começo de desenvolvimento.** Ainda não há nada para baixar. Hoje o app lê NOTAMs e coloca pistas e taxiways fechadas num simulador falso, com modelos provisórios. Ainda não foi testado no MSFS.
+> **Em começo de desenvolvimento.** Ainda não há nada para baixar. Hoje o app lê NOTAMs e coloca pistas e taxiways fechadas num simulador falso, com os modelos 3D já feitos mas ainda fora do jogo. Ainda não foi testado no MSFS.
 
 ## Por que existe
 
@@ -33,12 +33,13 @@ O briefing diz que a 10R/28L está fechada para obras. No simulador, a pista est
 | | |
 |---|---|
 | ✅ **Conexão com o simulador** | Encontra o MSFS, lê pistas e taxiways, coloca e remove objetos. Testado com um simulador falso, ainda não no MSFS. |
-| ✅ **Produção dos modelos** | Do texto ao glTF do MSFS 2020, com o exportador da Asobo. Por enquanto, um protótipo. |
+| ✅ **Produção dos modelos** | Do texto ao glTF do MSFS 2020, com o exportador da Asobo. |
 | ✅ **Pistas e taxiways fechadas** | Pelo texto do aviso, em português ou inglês, no horário dele. Inteiras ou só um trecho. |
+| ✅ **Obras e guindastes** | Máquinas, cones e trabalhadores no trecho fechado para obras, longe do que está em uso. O guindaste fica na coordenada do aviso. |
+| ✅ **Modelos 3D** | X iluminado, barreira, cone, cerca, escavadeira, rolo, caminhão, guindaste, torre de iluminação, caminhonete e trabalhadores. Ainda não vistos no MSFS. |
 | ✅ **NOTAMs colados** | De qualquer país, no formato da OACI. |
 | 🧪 **Seu plano do SimBrief** | Digite seu nome de usuário, sem chave e sem senha. Os NOTAMs da origem, do destino e das alternativas vêm do seu último plano. Ainda não testado com um plano real. |
 | 🔜 **Qualquer aeroporto, sozinho** | NOTAMs do mundo todo sem você precisar de chave, quando o projeto tiver acesso a uma fonte. |
-| 🔜 **Modelos 3D detalhados** | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo e caminhão. |
 | 🔜 **Fácil de usar** | Liga e desliga por tipo de objeto, densidade, português e inglês. |
 
 ## Como funciona

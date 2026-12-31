@@ -47,6 +47,8 @@ ul { list-style: none; padding: 0 }
 .taxi.closed { stroke: var(--yellow) }
 .closed-x { stroke: var(--yellow); fill: none }
 .barrier { fill: #ff6a3d }
+.works { fill: #ffc21a }
+.crane { fill: none; stroke: #ff6a3d; stroke-width: 12 }
 main text { fill: var(--text); font-family: 'B612 Mono', monospace; font-weight: 700 }
 footer { padding: 8px 20px; color: var(--soft); font-size: 12px; border-top: 1px solid var(--line) }
 footer span { float: right }

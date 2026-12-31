@@ -28,7 +28,7 @@ export function Layout({ airport, objects }: { airport: Airport; objects: Planne
         const [x, y] = at(o), arm = size * 0.013
         return o.kind === 'runway-x'
           ? <path key={i} className="closed-x" d={`M${x - arm} ${y - arm}l${2 * arm} ${2 * arm}M${x + arm} ${y - arm}l${-2 * arm} ${2 * arm}`} strokeWidth={arm * 0.7} />
-          : <circle key={i} className="barrier" cx={x} cy={y} r={size * 0.0035} />
+          : <circle key={i} className={o.kind === 'barrier' || o.kind === 'crane' ? o.kind : 'works'} cx={x} cy={y} r={size * (o.kind === 'crane' ? 0.008 : 0.0035)} />
       })}
     </svg>
   )

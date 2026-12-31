@@ -1,0 +1,5 @@
+base = rubber(box(0.46,0.46,0.055,at=(0,0,0.028)))
+_o = "plastic_orange"
+body = cone(0.150,0.030,0.84,segs=8,z0=0.055) | mat("plastic_orange", color=(0.90,0.20,0.015), roughness=0.5)
+sleeve = reflect([cone(0.120,0.096,0.15,segs=8,z0=0.32), cone(0.080,0.064,0.10,segs=8,z0=0.58)])
+lens = beacon_glass(cyl(0.075,0.05,segs=8,axis=y,at=(0,0,1.075)))

@@ -1,26 +1,53 @@
-// Builds the 3D models: Sculta source, then GLB, then glTF for MSFS 2020, in .models/.
+// Builds the 3D models: Sculta source, checked, painted and exported to glTF for MSFS 2020, in .models/msfs.
+// Usage: npm run models [-- <folder> ...]
 // Needs PYTHON (a Python 3.11 with bpy 4.5) and MSFS_EXPORTER (the addons folder of AsoboStudio/glTF-Blender-IO-MSFS).
-import { execFileSync } from 'node:child_process'
-import { mkdirSync, readdirSync } from 'node:fs'
+import { execFile, execFileSync } from 'node:child_process'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { SIZE } from '../src/shared/notam/works.ts'
 
 const { PYTHON = 'python3.11', MSFS_EXPORTER } = process.env
 if (!MSFS_EXPORTER) throw new Error('Set MSFS_EXPORTER to the addons folder of glTF-Blender-IO-MSFS')
 mkdirSync('.models/glb', { recursive: true })
+const run = promisify(execFile), started = Date.now()
+const sculta = join('node_modules/sculta-3d', JSON.parse(readFileSync('node_modules/sculta-3d/package.json', 'utf8')).bin.sculta)
 const pascal = (s) => s.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('')
+const library = readFileSync('models/lib.sculta', 'utf8')
+const all = readdirSync('models', { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => d.name)
+const wanted = process.argv.length > 2 ? process.argv.slice(2) : all
 
-const glbs = []
-for (const model of readdirSync('models', { withFileTypes: true }).filter((d) => d.isDirectory())) {
-  for (const file of readdirSync(join('models', model.name)).filter((f) => f.endsWith('.sculta'))) {
-    const glb = join('.models/glb', `OpenNOTAM_${pascal(model.name)}_${file.replace('.sculta', '').toUpperCase()}.glb`)
-    const report = execFileSync(process.execPath, ['node_modules/sculta-3d/' + bin(), 'eval', '--scene', '--out', glb, join('models', model.name, file)], { encoding: 'utf8' })
-    if (!report.startsWith('OK') || /WT=(?!ok)/.test(report)) throw new Error(`${file}: ${report}`)
-    glbs.push(glb)
+// LOD1 is made from LOD0. MSFS asks for at most 150 vertices in the last one, which it draws as a dot.
+const LIMITS = [75_000, 40_000, 3_000, 150]
+const table = [], failures = []
+
+async function build(folder) {
+  const name = pascal(folder), source = join('models', folder, 'lod0.sculta')
+  const glbs = ['lod0', 'lod2', 'lod3'].map((lod) => {
+    const input = join('.models/glb', `${folder}-${lod}.sculta`), output = join('.models/glb', `${folder}-${lod}.glb`)
+    writeFileSync(input, library + readFileSync(join('models', folder, `${lod}.sculta`), 'utf8'))
+    const report = execFileSync(process.execPath, [sculta, 'eval', '--scene', '--out', output, input], { encoding: 'utf8' })
+    if (!report.startsWith('OK') || /WT=(?!ok)/.test(report)) throw new Error(`${folder} ${lod}: ${report}`)
+    return output
+  })
+  const python = async (...args) => {
+    try { return (await run(PYTHON, args, { maxBuffer: 1e8 })).stdout } catch (e) { throw new Error(`${folder}\n${`${e.stdout}\n${e.stderr}`.split('\n').filter((l) => l.trim() && !/INFO|WARNING|Fra:/.test(l)).slice(-25).join('\n')}`) }
   }
+  await python('models/check.py', source, glbs[0])
+  const size = /^# texture: (\d+)/m.exec(readFileSync(source, 'utf8'))?.[1] ?? '1024'
+  const model = JSON.parse(/^MODEL (.*)$/m.exec(await python('models/bake.py', MSFS_EXPORTER, '.models/msfs', name, size, ...glbs))[1])
+  model.lods.forEach(({ lod, vertices }) => { if (vertices > LIMITS[lod]) throw new Error(`${name} LOD${lod} has ${vertices} vertices, and the limit is ${LIMITS[lod]}`) })
+  // The app keeps models apart by these sizes.
+  for (const [way, metres] of Object.entries(model.size)) if (metres > SIZE[folder][way] + 0.03) throw new Error(`${name} takes ${metres} m (${way}), and works.ts says ${SIZE[folder][way]}`)
+  table.push({ name, texture: Number(size), 'px/m': model.uv.pixels_per_metre, filled: model.uv.filled, ...Object.fromEntries(model.lods.map((l) => [`lod${l.lod}`, l.vertices])) })
+  console.log(`${name} (${Math.round((Date.now() - started) / 1000)} s)`)
 }
-const log = execFileSync(PYTHON, ['models/to_msfs.py', MSFS_EXPORTER, '.models/msfs', ...glbs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
-const models = log.split('\n').filter((l) => l.startsWith('MODEL ')).map((l) => JSON.parse(l.slice(6)))
-if (models.length !== glbs.length) throw new Error(`${models.length} of ${glbs.length} models came out:\n${log}`)
-console.table(models.map((m) => ({ ...m, materials: m.materials.length })))
 
-function bin() { return JSON.parse(execFileSync(process.execPath, ['-p', 'JSON.stringify(require("./node_modules/sculta-3d/package.json").bin)'], { encoding: 'utf8' })).sculta }
+// Painting uses every core, so only a second one in parallel, to fill the gaps.
+const queue = [...wanted]
+await Promise.all(Array.from({ length: Math.min(2, availableParallelism()) }, async () => {
+  for (let next = queue.shift(); next; next = queue.shift()) await build(next).catch((e) => { failures.push(e); console.error(e.message) })
+}))
+console.table(table.sort((a, b) => a.name.localeCompare(b.name)))
+if (failures.length) process.exit(1)

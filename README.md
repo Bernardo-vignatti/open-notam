@@ -22,7 +22,7 @@ A closed runway is no longer just a line in the briefing. Free and open source.
 </div>
 
 > [!IMPORTANT]
-> **Early development.** There is nothing to download yet. Today the app reads NOTAMs and places closed runways and taxiways in a fake simulator, with prototype models. It has not been tried in MSFS yet.
+> **Early development.** There is nothing to download yet. Today the app reads NOTAMs and places closed runways and taxiways in a fake simulator. The 3D models are made but not in the game. It has not been tried in MSFS yet.
 
 ## Why it exists
 
@@ -33,12 +33,13 @@ The briefing says 10R/28L is closed for works. In the simulator, the runway is e
 | | |
 |---|---|
 | ✅ **Simulator link** | Finds MSFS, reads runways and taxiways, places and removes objects. Tested against a fake simulator, not yet in MSFS. |
-| ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. One prototype so far. |
+| ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. |
 | ✅ **Closed runways and taxiways** | From the text of the notice, in English or Portuguese, during its hours. Whole, or only a stretch. |
+| ✅ **Works and cranes** | Machines, cones and workers on the stretch closed for works, away from what is in use. A crane stands at the position in the notice. |
+| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. Not seen in MSFS yet. |
 | ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
 | 🧪 **Your SimBrief plan** | Type your username, no key and no password. The NOTAMs of your origin, destination and alternates come from your latest plan. Not tried with a real plan yet. |
 | 🔜 **Any airport, by itself** | Worldwide NOTAMs without a key for you, once the project has access to a source. |
-| 🔜 **Detailed 3D models** | Lighted X, barrier, cone, fence, crane, excavator, roller and truck. |
 | 🔜 **Easy to use** | Switches for each type of object, density, English and Portuguese. |
 
 ## How it works

@@ -60,10 +60,17 @@ jobs:
 
   models:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # Painting them takes a while, so only when they change.
+      - uses: actions/cache@v4
+        id: built
+        with:
+          path: .models/msfs
+          key: models-${{ hashFiles('models/**', 'scripts/build-models.mjs', 'src/shared/notam/works.ts', 'package-lock.json') }}
       - uses: actions/checkout@v4
+        if: steps.built.outputs.cache-hit != 'true'
         with:
           repository: AsoboStudio/glTF-Blender-IO-MSFS
           ref: b3c2f174776ad9119999ce5b73106333a24bfeee # v3.3.2
@@ -75,9 +82,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: npm ci
-      - run: pip install bpy==4.5.18
-      - run: npm run models
+      - if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          npm ci
+          pip install bpy==4.5.18
+          npm run models
         env:
           PYTHON: python
           MSFS_EXPORTER: .models/exporter/addons

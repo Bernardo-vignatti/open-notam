@@ -1,0 +1,8 @@
+# The X from far away: plain shapes and the glow of its lamps.
+_c = 0.70710678
+arms = [box(6.5,0.07,0.62) | rot(0,45*k,0) | move(0,-0.60+0.03*k,3.75) for k in [-1,1]] | mat("paint_yellow", color=(0.96,0.66,0.02), roughness=0.42)
+lamps = [cyl(0.15,0.10,segs=6,axis=y,at=(p*_c,-0.70,3.75+p*_c*k)) for p in [-2.72+i*0.68 for i in range(9)] for k in [-1,1] if p<-0.1 or p>0.1] + [cyl(0.15,0.10,segs=6,axis=y,at=(0,-0.70,3.75))] | mat("lamp_warm", color=(1,0.96,0.86), emissive=(1,0.90,0.68), roughness=0.12)
+mast = [box(0.14,0.14,4.6,at=(0,-0.36,2.85)), box(0.06,1.6,0.06,at=(0,0,0)) | rot(-60,0,0) | move(0,0.37,2.0)] | mat("metal_galvanised", color=(0.42,0.44,0.46), roughness=0.45)
+frame = [box(1.38,2.5,0.12,at=(0,0.10,0.56)), box(0.12,1.7,0.09,at=(0,2.1,0.52)), box(2.6,0.08,0.08,at=(0,-0.98,0.56)), box(2.6,0.08,0.08,at=(0,1.12,0.56))] | mat("paint_yellow", color=(0.96,0.66,0.02), roughness=0.42)
+genset = box(1.12,0.74,0.75,at=(0,0.72,1.0)) | mat("paint_white", color=(0.80,0.80,0.78), roughness=0.4)
+wheels = [cyl(0.33,0.19,segs=10,axis=x,at=(0.86*k,0.30,0.33)) for k in [-1,1]] + [box(0.06,0.06,0.55,at=(1.26*k,y,0.27)) for k in [-1,1] for y in [-0.98,1.12]] | mat("rubber_tyre", color=(0.035,0.035,0.036), roughness=0.88)

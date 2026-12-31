@@ -1,0 +1,3 @@
+base = rubber(box(0.46,0.46,0.055,at=(0,0,0.028)))
+body = cone(0.150,0.030,0.95,segs=5,z0=0.055) | mat("plastic_orange", color=(0.90,0.30,0.12), roughness=0.5)
+lens = beacon_glass(box(0.12,0.05,0.12,at=(0,0,1.075)))

@@ -1,12 +1,97 @@
-# PROTOTYPE of the lighted X, to prove the pipeline. The detailed model comes in phase 2.
-# Lighted runway closure marker on a trailer. Metres, Z up, X faces -Y.
-_arm = box(6.4, 0.10, 0.55, at=(0,0,4.0)) | bevel(vertical, 0.04)
-arms = add(_arm | move(0,0,-4.0) | rot(0,45,0), _arm | move(0,0,-4.0) | rot(0,-45,0)) | move(0,-0.35,3.4) | mat("x_yellow", color=(0.95,0.62,0.03), roughness=0.55)
-_pos = [i*0.62 for i in range(-4,5)]
+# texture: 2048
+# Lighted X for a closed runway, on a towed trailer. Metres, Z up, the X faces -Y.
+# joined: soot exhaust, clips wires, mast collar, mast_top collar, pivot_pin foot, pivot_pin mast, rope pulley, stays stay_ends
 _c = 0.70710678
-lamps = union([cyl(0.12, 0.10, segs=16, axis=y, at=(p*_c,-0.44,3.4+p*_c)) for p in _pos] + [cyl(0.12, 0.10, segs=16, axis=y, at=(p*_c,-0.44,3.4-p*_c)) for p in _pos if p != 0]) | mat("lamp", color=(1,0.97,0.88), emissive=(1,0.93,0.75), roughness=0.2)
-frame = union([box(2.6,0.12,0.14,at=(0,-0.75,0.55)), box(2.6,0.12,0.14,at=(0,0.95,0.55)), box(0.12,1.8,0.14,at=(-1.2,0.1,0.55)), box(0.12,1.8,0.14,at=(1.2,0.1,0.55)), box(0.12,1.8,0.14,at=(0,0.1,0.55)), box(0.14,1.6,0.12,at=(0,1.7,0.55)), box(0.16,0.16,5.2,at=(0,-0.18,3.1)), box(3.4,0.10,0.10,at=(0,-0.22,3.4)), box(0.10,0.10,0.5,at=(0,2.4,0.28))]) | mat("frame_grey", color=(0.30,0.32,0.34), metallic=0.7, roughness=0.5)
-_leg = union([box(0.9,0.10,0.10,at=(1.6,0,0.5)), box(0.08,0.08,0.5,at=(2.0,0,0.27)), cyl(0.16,0.05,segs=12,at=(2.0,0,0.025))])
-legs = union([_leg | move(0,-0.75,0), _leg | move(0,0.95,0), _leg | rot(0,0,180) | move(0,-0.75,0), _leg | rot(0,0,180) | move(0,0.95,0)]) | mat("frame_grey", color=(0.30,0.32,0.34), metallic=0.7, roughness=0.5)
-wheels = union([cyl(0.33,0.20,segs=20,axis=x,at=(-1.42,0.3,0.33)), cyl(0.33,0.20,segs=20,axis=x,at=(1.42,0.3,0.33))]) | mat("rubber", color=(0.03,0.03,0.03), roughness=0.9)
-genset = box(1.3,0.8,0.75,at=(0,0.45,1.0)) | bevel(vertical,0.05) | mat("genset_orange", color=(0.85,0.22,0.03), roughness=0.5)
+_zx = 3.75          # centre of the X
+_y = -0.62          # its front face
+def onx(p, k) = (p*_c, _y, _zx + p*_c*k)
+
+# --- The X: two folding box beams with a rolled edge, stiffened at the back
+_beam = box(6.5, 0.05, 0.62) | bevel(all, 0.012, segs=2)
+_lip = [box(6.5, 0.075, 0.03, at=(0,0.02,0.31*k)) for k in [-1,1]] + [box(0.03, 0.075, 0.62, at=(3.25*k,0.02,0)) for k in [-1,1]]
+_ribs = [box(0.04, 0.06, 0.60, at=(-3.0+i*0.6,0.05,0)) for i in range(11)] + [box(6.3,0.06,0.05,at=(0,0.052,0.12*k)) for k in [-1,1]]
+arm_a = yellow(add(_beam, _lip) | rot(0,-45,0) | move(0,_y,_zx))
+arm_b = yellow(add(_beam, _lip) | rot(0,45,0) | move(0,_y+0.055,_zx))
+ribs_a = galv(union(_ribs) | rot(0,-45,0) | move(0,_y,_zx))
+ribs_b = galv(union(_ribs) | rot(0,45,0) | move(0,_y+0.055,_zx))
+# Reflective edge on every arm tip
+tips = reflect([box(0.24,0.006,0.50) | rot(0,-45*k,0) | move(p*_c, _y-0.027+(0 if k==1 else 0.055), _zx+p*_c*k) for k in [-1,1] for p in [-3.09,3.09]])
+hub = galv(extrude2d(regpoly2d(8,0.36,rot=22.5), -0.03, 0.0, plane="xz") | move(0,_y-0.024,_zx))
+_bolt = zinc(bolt(0.016) | rot(90,0,0))
+inst(_bolt, at=[(0.29*dcos(22.5+i*45), _y-0.052, _zx+0.29*dsin(22.5+i*45)) for i in range(8)], name="hub_bolt")
+# Folding hinges and their latches
+hinge = zinc([cyl(0.022,0.60,segs=12,axis=z) | rot(0,45*k,0) | move(p*_c, _y+0.10+(0 if k==1 else 0.05), _zx+p*_c*k) for k in [-1,1] for p in [-1.95,1.95]])
+
+# --- Lamps: spun reflector, gasket ring, visor and domed lens
+_p = [-2.72+i*0.68 for i in range(9)]
+_spots = [(p*_c, _y-0.02, _zx+p*_c) for p in _p if p<-0.1 or p>0.1] + [(p*_c, _y+0.035, _zx-p*_c) for p in _p if p<-0.1 or p>0.1] + [(0, _y-0.052, _zx)]
+_can = black(revolve([(0,0),(0.128,0),(0.136,0.02),(0.136,0.075),(0.150,0.080),(0.150,0.098),(0.122,0.098),(0.118,0.080),(0,0.080)], segs=32) | rot(90,0,0))
+_lens = revolve([(0,0.082),(0.117,0.082),(0.112,0.094),(0.085,0.106),(0.045,0.112),(0,0.114)], segs=32) | rot(90,0,0) | mat("lamp_warm", color=(1,0.96,0.86), emissive=(1,0.90,0.68), roughness=0.12)
+_visor = black(pipe(0.158,0.150,0.15) | cut(box(0.5,0.5,0.5,at=(0,-0.27,0))) | rot(90,0,0) | move(0,-0.15,0))
+inst(_can, at=_spots, name="lamp_can")
+inst(_lens, at=_spots, name="lamp_lens")
+inst(_visor, at=_spots, name="lamp_visor")
+_screw = zinc(cyl(0.008,0.01,segs=8,axis=y))
+inst(_screw, at=[(x+0.142*dcos(30+a*120), y-0.10, z+0.142*dsin(30+a*120)) for (x,y,z) in _spots for a in range(3)], name="lamp_screw")
+# Wiring behind the arms
+wires = cable([tube([(0.06*j,-0.425,_zx+0.06*k),(1.2*_c*j,-0.420,_zx+k*1.2*_c),(1.75*_c*j,-0.425,_zx+k*1.75*_c),(2.4*_c*j,-0.430,_zx+k*2.4*_c)], r=0.011) for j in [-1,1] for k in [-1,1]])
+clips = plastic([box(0.05,0.030,0.035,at=(0.98*j,-0.430,_zx+0.98*k)) for j in [-1,1] for k in [-1,1]] + [box(0.05,0.12 if j==k else 0.066,0.05) | rot(0,-45*j*k,0) | move(2.4*_c*j, -0.483 if j==k else -0.456, _zx+2.4*_c*k) for j in [-1,1] for k in [-1,1]])
+
+# --- Mast: square tube that tilts, with winch, cable and stays
+mast = galv(box(0.14,0.14,3.55,at=(0,-0.36,2.30)) | bevel(vertical,0.018,segs=2))
+mast_top = galv(box(0.10,0.10,1.25,at=(0,-0.36,4.55)) | bevel(vertical,0.014,segs=2))
+collar = yellow([box(0.19,0.19,0.07,at=(0,-0.36,z)) | bevel(vertical,0.02) for z in [0.80,2.4,4.02]])
+cross = galv([box(2.3,0.06,0.06,at=(0,-0.47,_zx+z)) for z in [-1.0,1.0]] + [box(0.06,0.10,0.10,at=(x,-0.52,_zx+z)) for x in [-1.0,1.0] for z in [-1.0,1.0]] + [box(0.16,0.10,0.16,at=(0,-0.45,_zx+z)) for z in [-1.0,0,1.0]])
+_foot = extrude2d([(-0.36,0.0),(0.30,0.0),(0.12,0.62),(-0.12,0.62)], -0.012, 0.012, plane="yz") | move(0,-0.36,0.62)
+foot = yellow([_foot | move(0.095*k,0,0) for k in [-1,1]])
+pivot_pin = zinc(tube_x(0.028,0.30,0,-0.36,1.10) | add([tube_x(0.045,0.02,0.125*k,-0.36,1.10,6) for k in [-1,1]]))
+stays = galv([tube([(0.05*k,-0.36,3.35),(0.66*k,0.22,0.66)], r=0.024) for k in [-1,1]])
+stay_ends = zinc([box(0.10,0.08,0.10,at=(0.66*k,0.22,0.65)) for k in [-1,1]] + [box(0.20,0.06,0.10,at=(0,-0.27,3.35))])
+winch = zinc(tube_x(0.075,0.13,0,-0.20,1.45,24) | add([tube_x(0.10,0.012,0.07*k,-0.20,1.45,24) for k in [-1,1]]))
+crank = black(tube([(0.068,-0.20,1.45),(0.15,-0.20,1.45),(0.17,-0.20,1.28)], r=0.011) | add(tube_x(0.018,0.10,0.21,-0.20,1.28)))
+rope = zinc(tube([(0,-0.122,1.45),(0,-0.182,5.02),(0,-0.196,5.062),(0,-0.24,5.080),(0,-0.284,5.062),(0,-0.297,5.02),(0,-0.298,4.72)], r=0.006))
+pulley = zinc([cyl(0.052,0.026,segs=20,axis=x,at=(0,-0.24,5.02))] + [box(0.010,0.17,0.14,at=(0.022*k,-0.265,5.02)) for k in [-1,1]] + [box(0.05,0.03,0.05,at=(0,-0.300,4.70))])
+
+# --- Trailer: welded frame, drawbar, axle, outriggers
+_rail = extrude2d([(-0.03,-0.06),(0.03,-0.06),(0.03,-0.048),(-0.018,-0.048),(-0.018,0.048),(0.03,0.048),(0.03,0.06),(-0.03,0.06)], -1.15, 1.35, plane="xz")
+rails = yellow(_rail | move(0.66,0,0.56) | add(_rail | mirror(x) | move(-0.66,0,0.56)))
+members = yellow([box(1.29,0.07,0.09,at=(0,y,0.56)) for y in [-1.10,-0.36,0.30,1.30]])
+drawbar = yellow([tube([(0.62*k,1.30,0.56),(0.05*k,2.55,0.52)], r=0.036) for k in [-1,1]] + [box(0.10,0.55,0.09,at=(0,2.72,0.52))])
+coupler = zinc(torus(0.055,0.018,segs=24) | move(0,3.06,0.52) | add(box(0.05,0.12,0.045,at=(0,2.99,0.52))))
+chain = zinc([torus(0.024,0.006,segs=12) | rot(0,90*(i%2),0) | move(0.068+0.004*i, 2.80+0.034*i, 0.49-0.05*dsin(i*22)) for i in range(8)])
+jockey = zinc(cyl(0.028,0.62,segs=16,at=(0.09,2.42,0.55)) | add([cyl(0.022,0.30,segs=16,at=(0.09,2.42,0.22)), box(0.09,0.05,0.10,at=(0.04,2.42,0.56)), tube_x(0.008,0.16,0.13,2.42,0.865)]))
+jockey_wheel = cyl(0.09,0.05,segs=24,axis=x,at=(0.09,2.42,0.09)) | mat("rubber_solid", color=(0.05,0.05,0.05), roughness=0.85)
+# Leaf springs hang from the rails, and the axle is clamped to them
+axle = black(box(1.50,0.07,0.07,at=(0,0.30,0.33)) | add([tube_x(0.024,1.66,0,0.30,0.33)] + [box(0.05,0.62,0.035,at=(0.62*k,0.30,0.45)) for k in [-1,1]] + [box(0.07,0.10,0.09,at=(0.62*k,0.30,0.398)) for k in [-1,1]] + [box(0.05,0.05,0.042,at=(0.635*k,0.30+0.27*j,0.484)) for k in [-1,1] for j in [-1,1]]))
+_ty = rubber(tyre(0.33,0.19,0.19))
+_tr = rubber(tread(0.33,0.19))
+_ri = white(rim(0.19,0.17))
+_nu = zinc(nuts(0.075,0.034,5))
+inst(_ty, at=[(0.86,0.30,0.33),(-0.86,0.30,0.33)], rot=[(0,0,0),(0,0,180)], name="tyre")
+inst(_tr, at=[(0.86,0.30,0.33),(-0.86,0.30,0.33)], rot=[(0,0,0),(0,0,180)], name="tread")
+inst(_ri, at=[(0.86,0.30,0.33),(-0.86,0.30,0.33)], rot=[(0,0,0),(0,0,180)], name="rim")
+inst(_nu, at=[(0.86,0.30,0.33),(-0.86,0.30,0.33)], rot=[(0,0,0),(0,0,180)], name="nut")
+fenders = yellow([mudguard(0.385,0.24,0.14) | move(0.87*k,0.30,0.33) for k in [-1,1]] + [box(0.016,0.10,0.15,at=(0.699*k,0.34,0.642)) for k in [-1,1]] + [box(0.11,0.10,0.014,at=(0.752*k,0.34,0.711)) for k in [-1,1]])
+_out = [box(0.59,0.075,0.075,at=(0.975,0,0.56)), box(0.05,0.10,0.10,at=(0.70,0,0.56))]
+_jack = [cyl(0.030,0.42,segs=16,at=(1.26,0,0.44)), cyl(0.020,0.36,segs=12,at=(1.26,0,0.20)), tube_y(0.008,0.18,1.26,0,0.655)]
+outriggers = yellow([union(_out) | rot(0,0,a) | move(0,y,0) for a in [0,180] for y in [-0.98,1.12]])
+jacks = zinc([union(_jack) | rot(0,0,a) | move(0,y,0) for a in [0,180] for y in [-0.98,1.12]])
+pads = black([cyl(0.12,0.025,segs=24,at=(1.26*k,y,0.0125)) for k in [-1,1] for y in [-0.98,1.12]])
+
+# --- Generator set, battery box and solar panel
+genset = white(box(1.12,0.74,0.70,at=(0,0.72,0.97)) | bevel(vertical,0.05,segs=3) | bevel(top_rim,0.03,segs=2))
+genset_base = black(box(1.20,0.82,0.05,at=(0,0.72,0.625)))
+door = white([box(0.50,0.012,0.54,at=(0.27*k,1.095,0.97)) | bevel(all,0.005) for k in [-1,1]])
+louvres = black([box(0.36,0.022,0.018,at=(0.27*k,1.108,1.03+i*0.034)) | rot(0,0,0) for k in [-1,1] for i in range(6)] + [box(0.012,0.40,0.018,at=(0.566*k,0.72,0.84+i*0.034)) for k in [-1,1] for i in range(8)])
+handles = black([box(0.09,0.03,0.04,at=(0.08*k,1.11,0.90)) | bevel(all,0.008) for k in [-1,1]] + [cyl(0.01,0.09,segs=10,at=(0.50*k,1.104,z)) for k in [-1,1] for z in [0.80,1.16]])
+exhaust = rusty(tube([(0.38,0.50,1.30),(0.38,0.50,1.46),(0.40,0.56,1.52)], r=0.024))
+soot = cable(tube([(0.3973,0.5517,1.5117),(0.4003,0.5610,1.5210)], r=0.0192, segs=16))  # the open end of the pipe
+filler = cyl(0.045,0.035,segs=20,at=(-0.40,0.52,1.335)) | mat("plastic_red", color=(0.70,0.05,0.03), roughness=0.4)
+solar_frame = galv(box(1.05,0.56,0.035) | rot(-14,0,0) | move(0,0.80,1.43))
+solar = [box(0.155,0.155,0.006,at=(-0.42+i*0.168,-0.168+j*0.168,0.019)) for i in range(6) for j in range(3)] | rot(-14,0,0) | move(0,0.80,1.43) | mat("glass_solar", color=(0.015,0.025,0.07), roughness=0.12)
+solar_legs = galv([box(0.03,0.03,0.155,at=(0.42*k,0.60,1.385)) for k in [-1,1]] + [box(0.03,0.03,0.055,at=(0.42*k,1.0,1.335)) for k in [-1,1]])
+control = grey(box(0.34,0.16,0.42,at=(0.30,-0.40,0.86)) | bevel(vertical,0.015,segs=2))
+conduit = cable(tube([(0.20,-0.40,1.07),(0.12,-0.38,1.20),(0.085,-0.36,1.40),(0.085,-0.36,3.1),(0.06,-0.44,3.55)], r=0.014))
+# --- Rear board with chevrons, tail lights and number
+board = box(1.42,0.02,0.16,at=(0,-1.16,0.44)) | mat("stripe_red_white", color=(0.80,0.03,0.02), roughness=0.3)
+tail = taillamp([box(0.10,0.03,0.09,at=(0.62*k,-1.18,0.558)) | bevel(all,0.01) for k in [-1,1]])

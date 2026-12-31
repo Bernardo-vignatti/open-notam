@@ -12,13 +12,16 @@ const why = ({ what, name }: Problem): string => ({
   'not-shown': () => t('Stands and aprons are not shown yet.'),
   'only-for-some': () => t('Closed only for some aircraft or operations.'),
   'too-many': () => t('Some objects were left out: the limit is {name}.', { name }),
+  'no-place': () => name === 'crane' ? t('There is a crane, but the notice does not give its exact position.') : t('There are works, but the notice does not give their exact position.'),
+  'too-far': () => t('The position given is too far from the airport.'),
+  'in-the-way': () => t('The position given is too close to a runway or taxiway, so nothing was placed.'),
   repeated: () => t('Another notice already closes this.'),
 })[what]()
 
 function Notice({ view }: { view: NotamView }) {
   const { notam, status } = view
   const notes = [...new Set(view.problems.map(why))]
-  if (status === 'active' && !view.closures.length) notes.push(t('Nothing to show in the simulator.'))
+  if (status === 'active' && !view.closures.length && !view.sites.length) notes.push(t('Nothing to show in the simulator.'))
   return (
     <li className={`notam ${status}`}>
       <p><b>{notam.id}</b> <span>{STATUS[status]()}{view.objects ? ` · ${t('{n} objects', { n: view.objects })}` : ''}</span></p>

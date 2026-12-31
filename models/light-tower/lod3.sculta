@@ -1,0 +1,4 @@
+canopy = yellow(box(1.30,1.9,1.45,at=(0,0.1,0.83)))
+mast = galv(box(0.12,0.12,6.3,at=(0,-0.86,4.3)))
+leds = [box(1.9,0.05,0.80,at=(0,-1.05,7.62))] | mat("lamp_led", color=(0.97,0.98,1), emissive=(0.65,0.68,0.70), roughness=0.1)
+beacon = redlamp(box(0.09,0.09,0.13,at=(0,-0.86,8.1)))

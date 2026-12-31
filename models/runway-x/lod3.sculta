@@ -1,0 +1,4 @@
+# The X as a dot of light. At most 150 vertices.
+arms = [box(6.5,0.07,0.62) | rot(0,45*k,0) | move(0,-0.60+0.03*k,3.75) for k in [-1,1]] | mat("paint_yellow", color=(0.96,0.66,0.02), roughness=0.42)
+lamps = [box(5.6,0.02,0.16) | rot(0,45*k,0) | move(0,-0.66+0.03*k,3.75) for k in [-1,1]] | mat("lamp_warm", color=(1,0.96,0.86), emissive=(0.8,0.72,0.54), roughness=0.12)
+base = box(1.5,2.4,1.1,at=(0,0.2,0.75)) | mat("paint_white", color=(0.70,0.66,0.45), roughness=0.4)

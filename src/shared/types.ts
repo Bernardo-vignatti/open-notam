@@ -59,16 +59,21 @@ export interface Closure {
   taxiable?: boolean
   /** Closed only for some: a type of aircraft, IFR, landing only... Nothing is placed for these. */
   limited?: boolean
+  /** There are people and machines working on it. */
+  works?: boolean
   /** The notice it came from. */
   source?: string
 }
 
-export type ObjectKind = 'runway-x' | 'barrier'
+/** Something a notice puts at the airport. `at` is null when it does not say where. */
+export interface Site { kind: 'crane' | 'works'; at: Point | null; source?: string }
+
+export type ObjectKind = 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 
 /** Why something in a notice is not in the simulator, or not all of it. */
 export interface Problem {
-  what: 'no-runway' | 'no-taxiway' | 'unknown-stretch' | 'open-runway' | 'not-shown' | 'only-for-some' | 'too-many' | 'repeated'
+  what: 'no-runway' | 'no-taxiway' | 'unknown-stretch' | 'open-runway' | 'not-shown' | 'only-for-some' | 'too-many' | 'repeated' | 'no-place' | 'too-far' | 'in-the-way'
   name: string
   source?: string
 }
@@ -78,6 +83,7 @@ export interface NotamView {
   /** `unclear`: the hours could not be understood. */
   status: 'active' | 'later' | 'over' | 'unclear'
   closures: Closure[]
+  sites: Site[]
   objects: number
   problems: Problem[]
 }

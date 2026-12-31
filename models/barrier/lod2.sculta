@@ -1,0 +1,7 @@
+# The barrier from far away.
+def _b(x0,x1) = extrude2d([(-0.42,0),(0.42,0),(0.42,0.10),(0.28,0.32),(0.27,0.50),(-0.27,0.50),(-0.28,0.32),(-0.42,0.10)], x0, x1, plane="yz")
+orange_half = _b(-1.47,0) | mat("plastic_orange", color=(0.86,0.22,0.02), roughness=0.5)
+white_half = _b(0,1.47) | mat("plastic_white", color=(0.82,0.82,0.80), roughness=0.5)
+lens = redlamp([cyl(0.065,0.13,segs=6,at=(x,0,0.60)) for x in [-1.18,1.18]])
+panels = reflect([box(0.38,0.59,0.115,at=(x,0,0.395)) for x in [-1.09,-0.37]])
+panels_o = [box(0.38,0.59,0.115,at=(x,0,0.395)) for x in [0.37,1.09]] | mat("reflect_orange", color=(0.90,0.20,0.01), roughness=0.3)

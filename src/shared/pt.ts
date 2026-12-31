@@ -36,5 +36,9 @@ export const pt: Record<string, string> = {
   'Stands and aprons are not shown yet.': 'Posições e pátios ainda não são mostrados.',
   'Closed only for some aircraft or operations.': 'Fechado só para algumas aeronaves ou operações.',
   'Some objects were left out: the limit is {name}.': 'Alguns objetos ficaram de fora: o limite é {name}.',
+  'There is a crane, but the notice does not give its exact position.': 'Há um guindaste, mas o aviso não dá a posição exata.',
+  'There are works, but the notice does not give their exact position.': 'Há obras, mas o aviso não dá a posição exata.',
+  'The position given is too far from the airport.': 'A posição informada fica longe demais do aeroporto.',
+  'The position given is too close to a runway or taxiway, so nothing was placed.': 'A posição informada fica perto demais de uma pista ou taxiway, então nada foi colocado.',
   'Another notice already closes this.': 'Outro aviso já fecha isto.',
 }

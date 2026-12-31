@@ -20,7 +20,7 @@ Aprovado em 31 de dezembro de 2026.
 |---|---|---|
 | 0. Base ✅ | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
-| 2. Modelos 3D | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de serviço e trabalhadores. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem |
+| 2. Modelos 3D 🔨 | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de serviço e trabalhadores. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
 | 3. Interface | Identidade visual, lista de NOTAMs, tipos, densidade | Dá para usar sem ler manual |
 | 4. Prova no jogo | Pacote dos modelos e ajuste fino no MSFS | Objetos alinhados e no chão, no MSFS de verdade |
 | 5. v1.0 | Instalador, atualização automática, página | Release publicada |

@@ -1,0 +1,5 @@
+cab = orange(box(2.44,2.0,1.05,at=(0,-2.62,1.27)))
+top = box(2.40,1.85,1.06,at=(0,-2.60,2.32)) | mat("glass_dark", color=(0.22,0.10,0.05), roughness=0.08)
+body = yellow(box(2.5,5.3,1.35,at=(0,1.52,1.78)))
+wheels = rubber(box(2.4,7.2,0.7,at=(0,0.2,0.55)))
+beacon = beacon_glass(box(1.8,0.13,0.14,at=(0,-2.45,2.93)))

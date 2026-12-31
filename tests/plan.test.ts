@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { alongRunway, distance, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
-import { findRunway, onRunway, planClosures } from '../src/shared/notam/plan.ts'
+import { findRunway, onRunway, planNotices } from '../src/shared/notam/plan.ts'
 import type { Airport, PlannedObject, Runway, TaxiSegment } from '../src/shared/types.ts'
 
 const origin = { lat: -23.43, lon: -46.47 }
@@ -18,7 +18,7 @@ const airport: Airport = {
     ...taxi('B', [[0, -200], [0, -400]]), ...taxi('', [[-1400, 0], [0, 0], [1400, 0]], 'runway'), ...taxi('B', [[0, -400], [40, -420]], 'parking'),
   ],
 }
-const plan = (text: string, a = airport) => planClosures(a, readClosures(text))
+const plan = (text: string, a = airport) => planNotices(a, readClosures(text))
 const xs = (o: PlannedObject[]) => o.filter((p) => p.kind === 'runway-x'), bars = (o: PlannedObject[]) => o.filter((p) => p.kind === 'barrier')
 const metres = (o: PlannedObject) => { const p = onRunway(airport.runways[0], o); return { east: Math.round(p.ahead) + 0, north: Math.round(-p.right) + 0 } }
 const rows = (o: PlannedObject[]) => [...new Set(bars(o).map((b) => Math.round(metres(b).east / 100) * 100 + 0))].sort((a, b) => a - b)
@@ -98,7 +98,7 @@ describe('what cannot be shown', () => {
     expect(problems.map((p) => p.what)).toEqual(['repeated'])
   })
   it('stops at the limit, X first and rows whole', () => {
-    const { objects, problems } = planClosures(airport, readClosures('RWY 09/27 CLSD'), 10)
+    const { objects, problems } = planNotices(airport, readClosures('RWY 09/27 CLSD'), [], 10)
     expect([xs(objects).length, bars(objects).length]).toEqual([2, 6])
     expect(objects.length).toBeLessThanOrEqual(10)
     expect(problems.every((p) => p.what === 'too-many')).toBe(true)

@@ -1,0 +1,71 @@
+# texture: 2048
+# Soil compactor: smooth vibrating drum in front, two big tyres behind, cab with roll bars. Metres, Z up, front -Y.
+# joined: soot stack, chassis platform, hood counter, joint platform, axle chassis, hood platform, hood chassis, chassis counter, hood fenders, posts roof, posts roof_in, joint chassis, joint rails, panes posts
+_dy = -1.80
+_R = 0.76
+# --- Drum
+drum = steel(cyl(_R,2.10,segs=72,axis=x,at=(0,_dy,_R)) | bevel(outer_rim,0.02,segs=2) | cut([cyl(0.66,0.16,segs=56,axis=x,at=(1.05*k,_dy,_R)) for k in [-1,1]]))
+drum_hub = black([cyl(0.34,0.10,segs=36,axis=x,at=(1.02*k,_dy,_R)) for k in [-1,1]] + [cyl(0.20,0.16,segs=28,axis=x,at=(1.06*k,_dy,_R)) for k in [-1,1]])
+drum_bolts = zinc([cyl(0.017,0.018,segs=6,axis=x,at=(1.078*k,_dy+0.28*dcos(i*30),_R+0.28*dsin(i*30))) for k in [-1,1] for i in range(12)])
+rubber_mounts = rubber([cyl(0.055,0.11,segs=18,axis=x,at=(1.02*k,_dy+0.46*dcos(i*60+30),_R+0.46*dsin(i*60+30))) for k in [-1,1] for i in range(6)])
+# --- Drum frame
+_rail = extrude2d(fillet2d([(-2.72,0.62),(-0.86,0.62),(-0.86,1.02),(-1.25,1.06),(-2.55,1.06),(-2.72,0.95)],0.05,segs=4), 0, 0.11, plane="yz")
+rails = yellow([_rail | move(1.13,0,0), _rail | move(-1.24,0,0), box(2.48,0.22,0.36,at=(0,-2.72,0.82)) | bevel(all,0.03,segs=2), box(2.48,0.20,0.42,at=(0,-0.88,0.82)) | bevel(all,0.02), extrude2d([(-0.55,-0.86),(0.55,-0.86),(0.26,-0.42),(-0.26,-0.42)], 0.62, 1.00)])
+scraper = black([box(2.06,0.05,0.10,at=(0,_dy-0.80,0.55)), box(2.06,0.05,0.10,at=(0,_dy+0.80,0.55))] + [box(0.06,0.14,0.13,at=(0.9*k,_dy-0.83,0.605)) for k in [-1,1]] + [box(0.06,0.14,0.06,at=(0.9*k,_dy+0.83,0.60)) for k in [-1,1]])
+front_mark = box(2.30,0.006,0.16,at=(0,-2.832,0.82)) | mat("stripe_yellow_black", color=(0.93,0.58,0.01), roughness=0.35)
+rail_bolts = zinc([bolt(0.016) | rot(0,90*k,0) | move(1.24*k,_dy+0.18*dcos(i*60),0.84+0.13*dsin(i*60)) for k in [-1,1] for i in range(6)])
+side_plate = black([cyl(0.25,0.03,segs=32,axis=x,at=(1.245*k,_dy,0.84)) for k in [-1,1]])
+eyes_f = black([torus(0.055,0.016,segs=20) | rot(0,90,0) | move(0.95*k,-2.60,1.05) for k in [-1,1]])
+# --- Articulation, steering rams, hoses
+joint = black([cyl(0.13,0.62,segs=28,at=(0,-0.42,0.80)), box(0.44,0.40,0.10,at=(0,-0.36,1.02)), box(0.44,0.40,0.10,at=(0,-0.36,0.58))])
+steer_b = yellow([ram_barrel(0,-0.80,0.72,-0.10,0.72,0.045,0.62) | move(0.61*k,0,0) for k in [-1,1]])
+steer_r = chrome([ram_rod(0,-0.80,0.72,-0.10,0.72,0.024,0.62) | move(0.61*k,0,0) for k in [-1,1]])
+hoses = cable([tube([(0.08+0.05*i,-0.81,1.01),(0.09+0.05*i,-0.76,1.13),(0.10+0.05*i,-0.66,1.18),(0.10+0.05*i,-0.53,1.18)], r=0.014) for i in range(4)])
+# --- Rear frame, fenders and platform
+chassis = black([extrude2d([(-0.16,0.52),(2.55,0.60),(2.62,0.95),(-0.16,1.05)], -0.46, 0.46, plane="yz")] + [box(0.24,0.12,0.12,at=(0.55*k,-0.09,0.72)) for k in [-1,1]])
+platform = yellow([extrude2d(fillet2d([(-0.55,1.12),(0.78,1.12),(0.78,1.24),(-0.55,1.24)],0.02,segs=2), -0.98, 0.98, plane="yz"), box(1.50,0.60,0.24,at=(0,-0.10,1.05))])
+fenders = yellow([mudguard(0.86,0.60,0.62,0.022) | move(0.80*k,1.42,0.76) for k in [-1,1]])
+steps = black([box(0.10,0.30,0.03,at=(0.98*k,-0.30,z)) for k in [-1,1] for z in [0.62,0.90]] + [box(0.03,0.03,0.62,at=(0.98*k,-0.30+0.14*j,0.86)) for k in [-1,1] for j in [-1,1]])
+grips = [box(0.09,0.26,0.004,at=(0.98*k,-0.30,z+0.017)) for k in [-1,1] for z in [0.62,0.90]] | mat("metal_grip", color=(0.35,0.35,0.35), metallic=0.8, roughness=0.6)
+# --- Hood with louvres and tail
+_hood = extrude2d(fillet2d([(0.80,0.98),(2.66,0.86),(2.80,1.02),(2.74,1.58),(2.45,1.74),(0.80,1.90)],0.08,segs=5), -0.52, 0.52, plane="yz") | bevel(sharp,0.05,segs=3)
+hood = yellow(_hood | cut([box(0.03,0.90,0.40,at=(0.53*k,1.95,1.32)) for k in [-1,1]]) | cut(box(0.80,0.30,0.46,at=(0,2.86,1.28))))
+hood_grille = black([box(0.020,0.90,0.40,at=(0.500*k,1.95,1.32)) for k in [-1,1]] + [box(0.014,0.90,0.014,at=(0.516*k,1.95,1.15+0.038*i)) for k in [-1,1] for i in range(10)] + [box(0.80,0.014,0.014,at=(0,2.728,1.09+0.04*i)) for i in range(10)] + [box(0.80,0.012,0.46,at=(0,2.714,1.28))])
+decal = [box(0.004,1.05,0.065,at=(0.5215*k,1.70,1.700)) for k in [-1,1]] | mat("paint_black", color=(0.03,0.03,0.03), roughness=0.4)
+muffler = black(cyl(0.055,0.30,segs=20,at=(0.28,1.10,1.98)))
+stack = rusty(tube([(0.28,1.10,2.10),(0.28,1.10,2.42),(0.28,1.18,2.52)], r=0.034))
+soot = cable(tube([(0.2800,1.1725,2.5106),(0.2800,1.1809,2.5212)], r=0.0272, segs=16))  # the open end of the pipe
+intake = plastic([cyl(0.03,0.22,segs=16,at=(-0.28,1.12,1.96)), cyl(0.085,0.12,segs=24,at=(-0.28,1.12,2.12)), cyl(0.095,0.03,segs=24,at=(-0.28,1.12,2.19))])
+hood_latch = black([box(0.02,0.08,0.05,at=(0.525*k,y,1.10)) | bevel(all,0.006) for k in [-1,1] for y in [1.15,2.35]])
+counter = yellow(box(1.30,0.26,0.44,at=(0,2.72,0.74)) | bevel(all,0.05,segs=3))
+rear_mark = box(1.10,0.006,0.14,at=(0,2.853,0.74)) | mat("stripe_red_white", color=(0.80,0.03,0.02), roughness=0.3)
+tails = taillamp([box(0.12,0.03,0.08,at=(0.54*k,2.845,0.90)) | bevel(all,0.008) for k in [-1,1]])
+# --- Cab: posts, glass, roof, seat, wheel, levers
+_px = 0.72
+posts = black([tube([(_px*k,-0.50,1.22),(_px*k,-0.42,2.02),(_px*k*0.96,-0.28,2.86)], r=0.042) for k in [-1,1]] + [box(0.09,0.09,1.66,at=(_px*k*0.98,0.70,2.05)) | bevel(vertical,0.02) for k in [-1,1]] + [box(1.44,0.06,0.07,at=(0,-0.50,1.28)), box(1.42,0.07,0.07,at=(0,0.70,1.92))] + [box(0.06,1.16,0.07,at=(_px*k,0.10,1.28)) for k in [-1,1]] + [box(0.05,0.05,1.55,at=(_px*k,0.28,2.05)) for k in [-1,1]])
+roof = yellow(box(1.66,1.42,0.10,at=(0,0.20,2.92)) | bevel(vertical,0.10,segs=4) | bevel(top_rim,0.035,segs=2))
+roof_in = plastic(box(1.44,1.20,0.04,at=(0,0.20,2.855)))
+panes = pane([extrude2d([(-0.47,1.32),(0.25,1.32),(0.25,2.84),(-0.27,2.84),(-0.40,2.02)], _px*k-0.004, _px*k+0.004, plane="yz") for k in [-1,1]] + [extrude2d([(0.31,1.32),(0.655,1.32),(0.655,2.84),(0.31,2.84)], _px*k-0.004, _px*k+0.004, plane="yz") for k in [-1,1]] + [box(1.36,0.008,0.72) | rot(-5.7,0,0) | move(0,-0.462,1.67), box(1.32,0.008,0.82) | rot(-9.5,0,0) | move(0,-0.352,2.43), box(1.34,0.008,0.86,at=(0,0.70,2.40))])
+seat = [box(0.50,0.48,0.13,at=(0,0.28,1.62)) | bevel(all,0.04,segs=3), box(0.48,0.12,0.62,at=(0,0.53,1.96)) | bevel(all,0.04,segs=3)] + [box(0.07,0.34,0.05,at=(0.29*k,0.32,1.84)) | bevel(all,0.02) for k in [-1,1]] + [box(0.06,0.05,0.036,at=(0.255*k,0.475,1.84)) for k in [-1,1]] | mat("fabric_seat", color=(0.09,0.095,0.105), roughness=0.9)
+seat_base = black([box(0.36,0.36,0.32,at=(0,0.30,1.40)), box(0.24,0.20,0.62,at=(0,-0.32,1.52)) | bevel(all,0.03)])
+wheel = plastic(add(torus(0.19,0.015,segs=32), [box(0.36,0.03,0.012), cyl(0.045,0.03,segs=16)]) | rot(28,0,0) | move(0,-0.20,1.95) | add(tube([(0,-0.28,1.80),(0,-0.205,1.94)], r=0.028)))
+levers = plastic([tube([(0.30,0.10,1.80),(0.31,0.04,2.02)], r=0.010), sphere(0.028,segs=16,at=(0.31,0.04,2.03)), box(0.12,0.34,0.10,at=(0.32,0.18,1.78)) | bevel(all,0.02)])
+rails_h = yellow([tube([(0.80*k,-0.52,1.30),(0.80*k,-0.52,2.10),(0.76*k,-0.46,2.16)], r=0.018) for k in [-1,1]] + [tube([(0.735*k,-0.485,1.42),(0.80*k,-0.52,1.42)], r=0.012) for k in [-1,1]] + [tube([(0.735*k,-0.43,1.98),(0.80*k,-0.52,1.98)], r=0.012) for k in [-1,1]])
+mirrors = plastic([box(0.16,0.045,0.26,at=(0.98*k,-0.46,2.42)) | bevel(all,0.015) for k in [-1,1]] + [tube([(0.74*k,-0.34,2.62),(0.98*k,-0.45,2.60),(0.98*k,-0.45,2.50)], r=0.012) for k in [-1,1]])
+glass_m = silvered([box(0.13,0.005,0.22,at=(0.98*k,-0.436,2.42)) for k in [-1,1]])
+lamps_b = black([box(0.16,0.08,0.11,at=(0.52*k,-0.50,2.93)) | bevel(all,0.012) for k in [-1,1]] + [box(0.14,0.08,0.10,at=(0.52*k,0.92,2.90)) | bevel(all,0.012) for k in [-1,1]] + [box(0.16,0.10,0.13,at=(0.78*k,-2.70,1.06)) | bevel(all,0.012) for k in [-1,1]])
+lamps = headlamp([box(0.13,0.012,0.085,at=(0.52*k,-0.543,2.93)) for k in [-1,1]] + [box(0.115,0.012,0.08,at=(0.52*k,0.963,2.90)) for k in [-1,1]] + [box(0.13,0.012,0.10,at=(0.78*k,-2.753,1.06)) for k in [-1,1]])
+b_foot = plastic(beacon_base(0,0.62,2.97))
+b_lens = beacon_glass(beacon_lens(0,0.62,2.97))
+# --- Tyres with chevron lugs
+_ty = rubber(tyre(0.72,0.36,0.56,48))
+_tr = rubber([box(0.29,0.075,0.055) | rot(0,0,33*(1 if k==0 else -1)) | move((k-0.5)*0.25,0,0.725) | rot((i+k*0.5)*18,0,0) for i in range(20) for k in range(2)])
+_ri = yellow(rim(0.36,0.46,40))
+_nu = zinc(nuts(0.13,0.09,8,0.018))
+_at = [(0.80,1.42,0.75),(-0.80,1.42,0.75)]
+_rot = [(0,0,0),(0,0,180)]
+inst(_ty, at=_at, rot=_rot, name="tyre")
+inst(_tr, at=_at, rot=_rot, name="tread")
+inst(_ri, at=_at, rot=_rot, name="rim")
+inst(_nu, at=_at, rot=_rot, name="nut")
+axle = black(cyl(0.13,1.3,segs=20,axis=x,at=(0,1.42,0.75)))

@@ -1,5 +1,25 @@
-# PROTOTYPE of a low-profile airfield barrier, 3 m, with two red lamps. The detailed model comes in phase 2.
-body = extrude2d([(-0.45,0),(0.45,0),(0.36,0.5),(-0.36,0.5)], -1.5, 1.5, plane="xz") | rot(0,0,90) | mat("barrier_white", color=(0.86,0.86,0.83), roughness=0.6)
-stripes = union([extrude2d([(-0.46,0.02),(0.46,0.02),(0.37,0.49),(-0.37,0.49)], x-0.25, x+0.25, plane="xz") for x in [-1.0, 0, 1.0]]) | rot(0,0,90) | mat("barrier_orange", color=(0.90,0.28,0.04), roughness=0.55)
-bases = union([cyl(0.09,0.06,segs=16,at=(x,0,0.53)) for x in [-1.1, 1.1]]) | mat("frame_grey", color=(0.30,0.32,0.34), metallic=0.7, roughness=0.5)
-lamps = union([sphere(0.07,segs=16,at=(x,0,0.60)) for x in [-1.1, 1.1]]) | mat("lamp_red", color=(1,0.08,0.05), emissive=(1,0.04,0.02), roughness=0.2)
+# Low barrier for a closed taxiway: hollow plastic, 3 m, filled with water. Metres, Z up, the front faces -Y.
+# joined: pin knuckle, panels shell_o, panels_o shell_w
+_side = fillet2d([(-0.42,0),(0.42,0),(0.42,0.10,0.03),(0.30,0.30,0.05),(0.27,0.50,0.05),(-0.27,0.50,0.05),(-0.30,0.30,0.05),(-0.42,0.10,0.03)], segs=4)
+def _half(x0, x1) = extrude2d(_side, x0, x1, plane="yz") | cut([box(0.30,1.0,0.085,at=(x,0,0.0425)) for x in [(x0+x1)/2-0.36,(x0+x1)/2+0.36]]) | cut([box(0.42,0.05,0.26,at=((x0+x1)/2+0.36*j,0.375*k,0.30)) | rot(0,0,0) for j in [-1,1] for k in [-1,1]])
+shell_o = _half(-1.44,-0.02) | mat("plastic_orange", color=(0.86,0.22,0.02), roughness=0.5)
+shell_w = _half(0.02,1.44) | mat("plastic_white", color=(0.82,0.82,0.80), roughness=0.5)
+joint = black([box(0.05,0.50,0.40,at=(0,0,0.24))])
+# Interlocking ends: the knuckles of one end fit between those of the next barrier, and the pin goes through all
+knuckle = [cyl(0.05,0.10,segs=20,at=(1.475*k,0,z+(0.115 if k==1 else 0))) for k in [-1,1] for z in [0.12,0.30]] | mat("plastic_grey", color=(0.30,0.31,0.32), roughness=0.5)
+pin = zinc([cyl(0.017,0.485,segs=12,at=(1.475*k,0,0.262)) for k in [-1,1]] + [torus(0.03,0.007,segs=16) | rot(90,0,0) | move(1.475*k,0,0.53) for k in [-1,1]])
+# Moulded ribs, filler caps, drain plugs
+ribs = [extrude2d(offset2d(_side,0.008), x-0.02, x+0.02, plane="yz") | cut(box(0.2,2,0.03,at=(x,0,0.0))) for x in [-1.38,-0.08]] | mat("plastic_orange", color=(0.86,0.22,0.02), roughness=0.5)
+ribs_w = [extrude2d(offset2d(_side,0.008), x-0.02, x+0.02, plane="yz") | cut(box(0.2,2,0.03,at=(x,0,0.0))) for x in [0.08,1.38]] | mat("plastic_white", color=(0.82,0.82,0.80), roughness=0.5)
+caps = plastic([cyl(0.055,0.03,segs=24,at=(x,0,0.512)) | add([box(0.012,0.115,0.036,at=(x,0,0.512)) | rot(0,0,0)]) for x in [-0.40,0.40]])
+plugs = plastic([cyl(0.028,0.03,segs=16,axis=y,at=(1.30*k,0.42*j,0.055)) for k in [-1,1] for j in [-1,1]])
+# Reflective panels in the recesses, front and back
+panels = [box(0.38,0.006,0.115) | rot(8.5*j,0,0) | move(x,0.288*j,0.395) for x in [-1.09,-0.37] for j in [-1,1]] | mat("reflect_white", color=(0.92,0.92,0.90), roughness=0.3)
+panels_o = [box(0.38,0.006,0.115) | rot(8.5*j,0,0) | move(x,0.288*j,0.395) for x in [0.37,1.09] for j in [-1,1]] | mat("reflect_orange", color=(0.90,0.20,0.01), roughness=0.3)
+# Two steady red lamps with their solar cap
+_xs = [-1.18, 1.18]
+feet = plastic([cyl(0.075,0.035,segs=28,at=(x,0,0.515)) for x in _xs] + [cyl(0.058,0.03,segs=24,at=(x,0,0.545)) for x in _xs])
+lens = redlamp([revolve([(0,0.555),(0.060,0.555),(0.062,0.59),(0.058,0.64),(0.046,0.665),(0,0.665)], segs=28) | move(x,0,0) for x in _xs])
+cage = zinc([box(0.006,0.010,0.125,at=(x+0.068*dcos(a*90+45),0.068*dsin(a*90+45),0.615)) | rot(0,0,0) for x in _xs for a in range(4)] + [pipe(0.074,0.062,0.010,z0=0.665) | move(x,0,0) for x in _xs])
+solar = [cyl(0.056,0.010,segs=24,at=(x,0,0.670)) for x in _xs] | mat("glass_solar", color=(0.015,0.025,0.07), roughness=0.12)
+screws = zinc([cyl(0.007,0.008,segs=8,at=(x+0.066*dcos(a*90),0.066*dsin(a*90),0.535)) for x in _xs for a in range(4)])

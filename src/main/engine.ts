@@ -3,13 +3,17 @@ import { EventEmitter } from 'node:events'
 import { statusAt } from '../shared/notam/active.ts'
 import { readClosures } from '../shared/notam/closures.ts'
 import { parsePasted } from '../shared/notam/parse.ts'
-import { objectKey, planClosures } from '../shared/notam/plan.ts'
+import { objectKey, planNotices } from '../shared/notam/plan.ts'
+import { hasWorks, readSites } from '../shared/notam/works.ts'
 import type { AppState, Notam, ObjectKind, Plan, PlannedObject } from '../shared/types.ts'
 import type { MsfsLink } from './msfs/link.ts'
 import { UnknownUser } from './simbrief.ts'
 
 /** Container titles of the models, from their sim.cfg. */
-export const TITLES: Record<ObjectKind, string> = { 'runway-x': 'OpenNOTAM_RunwayX', barrier: 'OpenNOTAM_Barrier' }
+export const TITLES: Record<ObjectKind, string> = {
+  'runway-x': 'OpenNOTAM_RunwayX', barrier: 'OpenNOTAM_Barrier', cone: 'OpenNOTAM_Cone', fence: 'OpenNOTAM_Fence', excavator: 'OpenNOTAM_Excavator', roller: 'OpenNOTAM_Roller',
+  'dump-truck': 'OpenNOTAM_DumpTruck', crane: 'OpenNOTAM_Crane', 'light-tower': 'OpenNOTAM_LightTower', pickup: 'OpenNOTAM_Pickup', workers: 'OpenNOTAM_Workers',
+}
 
 interface Options {
   link: MsfsLink
@@ -122,8 +126,12 @@ export class Engine extends EventEmitter {
     }
     const mine = [...this.pasted, ...this.planned].filter((n, i, all) => (!n.icao || n.icao === airport.icao) && all.findIndex((x) => x.id === n.id && x.text === n.text) === i)
     // Two pasted sentences may have the same made-up number, so the position tells them apart.
-    const views = mine.map((notam, i) => ({ notam, status: statusAt(notam, now), closures: readClosures(notam.text).map((c) => ({ ...c, source: String(i) })) }))
-    const plan = planClosures(airport, views.filter((v) => v.status === 'active').flatMap((v) => v.closures))
+    const views = mine.map((notam, i) => {
+      const source = String(i), works = hasWorks(notam.text)
+      return { notam, status: statusAt(notam, now), closures: readClosures(notam.text).map((c) => ({ ...c, works, source })), sites: readSites(notam.text).map((s) => ({ ...s, source })) }
+    })
+    const active = views.filter((v) => v.status === 'active')
+    const plan = planNotices(airport, active.flatMap((v) => v.closures), active.flatMap((v) => v.sites))
     this.update({
       objects: plan.objects,
       notams: views.map((v, i) => ({ ...v, objects: plan.objects.filter((o) => o.source === String(i)).length, problems: plan.problems.filter((p) => p.source === String(i)) })),
