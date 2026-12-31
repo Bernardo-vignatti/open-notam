@@ -1,12 +1,8 @@
-import { mkdtempSync, readFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { loadAisweb } from '../src/main/aisweb.ts'
 import { Engine, TITLES } from '../src/main/engine.ts'
 import { MsfsLink } from '../src/main/msfs/link.ts'
-import { KeyStore } from '../src/main/store.ts'
-import type { Notam } from '../src/shared/types.ts'
+import { loadPlan } from '../src/main/simbrief.ts'
+import { parsePlan } from '../src/shared/notam/simbrief.ts'
 import { FakeMsfs } from '../src/sim/server.ts'
 
 const at = (s: string) => Date.parse(`${s}Z`)
@@ -14,7 +10,7 @@ const CLOSED = `(F6028/26 NOTAMN
 A) SBGR B) 2612240000 C) 2702150900
 D) DLY 0200-0900
 E) PISTA 10R/28L FECHADA DEVIDO SERVICO DE MANUTENCAO)`
-let sim: FakeMsfs, engine: Engine, now: number, port: number, aisweb: ((icao: string) => Promise<Notam[]>) | null
+let asked = '', sim: FakeMsfs, engine: Engine, now: number, port: number, answer: Response
 
 const until = async (ok: () => boolean) => { for (let i = 0; i < 300 && !ok(); i++) await new Promise((r) => setTimeout(r, 10)); expect(ok()).toBe(true) }
 const inSim = (title: string) => [...sim.objects.values()].filter((o) => o.title === title).length
@@ -23,11 +19,11 @@ const status = () => engine.state.notams.map((n) => n.status)
 async function start(titles = Object.values(TITLES)) {
   sim = new FakeMsfs({ titles })
   port = await sim.listen()
-  engine = new Engine({ link: new MsfsLink({ remote: { host: '127.0.0.1', port }, retryMs: 50, replyMs: 1_000 }), version: '0', aisweb: () => aisweb, now: () => now })
+  engine = new Engine({ link: new MsfsLink({ remote: { host: '127.0.0.1', port }, retryMs: 50, replyMs: 1_000 }), version: '0', simbrief: (user) => loadPlan(user, async (url) => { asked = url; return answer }), now: () => now })
   engine.start(1e8)
   await until(() => engine.state.link === 'connected')
 }
-beforeEach(() => { now = at('2026-12-31T03:00'); aisweb = null })
+beforeEach(() => { now = at('2026-12-31T03:00') })
 afterEach(async () => { engine.stop(); await sim.close() })
 
 describe('a real closure, in the simulator', () => {
@@ -111,38 +107,46 @@ describe('when the simulator does not help', () => {
   })
 })
 
-describe('AISWEB', () => {
-  const xml = '<aisweb><notam><item><n>F6028/26</n><loc>SBGR</loc><b>2612240000</b><c>2702150900</c><d>DLY 0200-0900</d><e>RWY 10R/28L CLSD</e></item></notam></aisweb>'
-  const answer = (body: string, status = 200) => async (url: string) => { expect(url).toBe('https://aisweb.decea.mil.br/api/?apiKey=k&apiPass=p&area=notam&icaocode=SBGR'); return new Response(body, { status }) }
-  const key = { apiKey: 'k', apiPass: 'p' }
+describe('SimBrief', () => {
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+  const raw = '(F6028/26 NOTAMN\nQ) SBBS/QMRLC/IV/NBO/A/000/999/2326S04628W005\nA) SBGR B) 2612240000 C) 2702150900\nD) DLY 0200-0900\nE) RWY 10R/28L CLSD)'
+  const plan = {
+    origin: { icao_code: 'SBGR', notam: { notam_id: 'F6028/26', location_icao: 'SBGR', notam_raw: raw, notam_text: 'RWY 10R/28L CLSD' } }, // only one: not in a list
+    destination: { icao_code: 'SBRJ', notam: [{ notam_id: 'G0001/26', location_icao: 'SBRJ', notam_text: 'TWY A\nCLSD', notam_schedule: {}, date_effective: '2026-12-01T00:00:00Z', date_expire: '2027-01-01T00:00:00Z' }] },
+    alternate: { icao_code: 'SBGL', notam: {} },
+    notams: { notamdrec: [{ notam_id: 'F6028/26', icao_id: 'SBGR', notam_text: 'RWY 10R/28L CLSD', notam_effective_dtg: '202612240000' }] },
+  }
 
-  it('fills an airport by itself', async () => {
-    aisweb = (icao) => loadAisweb(icao, key, answer(xml))
+  it('fills the origin by itself, and lists the other airports', async () => {
     await start()
-    await engine.readAirport('SBGR')
-    expect(engine.state.aisweb).toBe('ok')
+    answer = reply(plan)
+    await engine.loadPlan(' some pilot ')
+    expect(asked).toBe('https://www.simbrief.com/api/xml.fetcher.php?username=some+pilot&json=1')
+    expect(engine.state.simbrief).toEqual({ user: 'some pilot', status: 'ok', airports: ['SBGR', 'SBRJ', 'SBGL'] })
+    expect(engine.state.airport?.icao).toBe('SBGR')
+    expect(engine.state.notams.map((n) => [n.notam.id, n.notam.schedule, n.status])).toEqual([['F6028/26', 'DLY 0200-0900', 'active']])
     expect(inSim(TITLES['runway-x'])).toBe(2)
   })
-  it('keeps what it had when it fails', async () => {
-    aisweb = (icao) => loadAisweb(icao, key, answer(xml))
-    await start()
-    await engine.readAirport('SBGR')
-    aisweb = (icao) => loadAisweb(icao, key, answer('Erro nos parametros obrigatórios')) // what a wrong key gets, with HTTP 200
-    await engine.fetch()
-    expect(engine.state.aisweb).toBe('failed')
-    expect(inSim(TITLES['runway-x'])).toBe(2)
+  it('reads the separate fields when the message is not there', () => {
+    expect(parsePlan(plan).notams[1]).toEqual({ id: 'G0001/26', icao: 'SBRJ', from: at('2026-12-01T00:00'), to: at('2027-01-01T00:00'), schedule: '', text: 'TWY A CLSD' })
   })
-  it('keeps the key encrypted, and forgets it when asked', async () => {
+  it('keeps what it had when it fails, and says why', async () => {
     await start()
-    const file = join(mkdtempSync(join(tmpdir(), 'open-notam-')), 'aisweb')
-    const cipher = { encrypt: (s: string) => Buffer.from(s).toString('hex'), decrypt: (s: string) => Buffer.from(s, 'hex').toString() }
-    new KeyStore(file, cipher).set(' secret ', 'pass')
-    expect(readFileSync(file, 'utf8')).not.toContain('secret')
-    expect(new KeyStore(file, cipher).get()).toEqual({ apiKey: 'secret', apiPass: 'pass' })
-    new KeyStore(file, cipher).set('', '')
-    expect(new KeyStore(file, cipher).get()).toBeNull()
-    const none = new KeyStore(file, { encrypt: () => null, decrypt: () => null })
-    none.set('secret', 'pass')
-    expect(() => readFileSync(file)).toThrow() // without encryption it is never written
+    answer = reply(plan)
+    await engine.loadPlan('123456')
+    expect(asked).toContain('?userid=123456&')
+    answer = reply({ fetch: { status: 'Error: Unknown UserID' } }, 400) // the real answer
+    await engine.loadPlan('nobody')
+    expect(engine.state.simbrief.status).toBe('unknown-user')
+    expect(inSim(TITLES['runway-x'])).toBe(2)
+    answer = reply({ ...plan, origin: { icao_code: 'SBGR' }, destination: { icao_code: 'SBRJ' }, notams: {} })
+    await engine.loadPlan('pilot')
+    expect(engine.state.simbrief.status).toBe('no-notams')
+    answer = new Response('<html>')
+    await engine.loadPlan('pilot')
+    expect(engine.state.simbrief.status).toBe('failed')
+    await engine.loadPlan('')
+    expect(engine.state.simbrief).toEqual({ user: '', status: 'off', airports: [] })
+    await until(() => sim.objects.size === 0)
   })
 })

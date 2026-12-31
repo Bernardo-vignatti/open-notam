@@ -36,7 +36,8 @@ O briefing diz que a 10R/28L está fechada para obras. No simulador, a pista est
 | ✅ **Produção dos modelos** | Do texto ao glTF do MSFS 2020, com o exportador da Asobo. Por enquanto, um protótipo. |
 | ✅ **Pistas e taxiways fechadas** | Pelo texto do aviso, em português ou inglês, no horário dele. Inteiras ou só um trecho. |
 | ✅ **NOTAMs colados** | De qualquer país, no formato da OACI. |
-| 🧪 **Brasil, automático** | Pelo AISWEB do DECEA, com a sua chave gratuita. Ainda não testado com uma chave real. |
+| 🧪 **Seu plano do SimBrief** | Digite seu nome de usuário, sem chave e sem senha. Os NOTAMs da origem, do destino e das alternativas vêm do seu último plano. Ainda não testado com um plano real. |
+| 🔜 **Qualquer aeroporto, sozinho** | NOTAMs do mundo todo sem você precisar de chave, quando o projeto tiver acesso a uma fonte. |
 | 🔜 **Modelos 3D detalhados** | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo e caminhão. |
 | 🔜 **Fácil de usar** | Liga e desliga por tipo de objeto, densidade, português e inglês. |
 

@@ -29,26 +29,39 @@ function Notice({ view }: { view: NotamView }) {
   )
 }
 
+const PLAN = {
+  off: () => '', loading: () => t('Reading your plan…'), ok: () => '',
+  'no-notams': () => t('This plan has no NOTAMs. Turn on NOTAMs in SimBrief and generate it again.'),
+  'unknown-user': () => t('SimBrief does not know this user, or they have no plan yet.'),
+  failed: () => t('SimBrief did not answer. Try again.'),
+}
+
 export function Notices({ state }: { state: AppState }) {
-  const [text, setText] = useState('')
-  const [key, setKey] = useState(''), [pass, setPass] = useState('')
+  const { simbrief, airport, link, loading } = state
+  const [text, setText] = useState(''), [user, setUser] = useState(simbrief.user)
+  const plan = (e: FormEvent) => { e.preventDefault(); void window.notam.loadPlan(user) }
   const paste = (e: FormEvent) => { e.preventDefault(); void window.notam.paste(text) }
-  const save = (e: FormEvent) => { e.preventDefault(); void window.notam.setKey(key, pass); setKey(''); setPass('') }
-  const aisweb = { 'no-key': t('no key'), ready: t('ready'), loading: t('reading'), ok: t('up to date'), failed: t('failed, check the key') }[state.aisweb]
+  const problem = PLAN[simbrief.status]()
   return (
     <aside>
-      <form className="paste" onSubmit={paste}>
-        <label htmlFor="text">{t('Paste NOTAMs from your briefing')}</label>
-        <textarea id="text" rows={5} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} placeholder="A) SBGR B) 2612240000 C) 2702150900 E) RWY 10R/28L CLSD" />
-        <button disabled={state.link !== 'connected'}>{t('Use these NOTAMs')}</button>
+      <form className="plan" onSubmit={plan}>
+        <label htmlFor="user">{t('SimBrief user')}</label>
+        <div className="row">
+          <input id="user" value={user} onChange={(e) => setUser(e.target.value)} maxLength={60} autoComplete="off" spellCheck={false} />
+          <button disabled={simbrief.status === 'loading' || (!user.trim() && !simbrief.user)}>{user.trim() || !simbrief.user ? t('Load plan') : t('Forget')}</button>
+        </div>
+        {problem && <p className="note" role="status">{problem}</p>}
+        {simbrief.airports.length > 0 && (
+          <div className="stops">
+            {simbrief.airports.map((icao) => <button key={icao} type="button" aria-pressed={airport?.icao === icao} disabled={link !== 'connected' || loading} onClick={() => void window.notam.readAirport(icao)}>{icao}</button>)}
+          </div>
+        )}
       </form>
       <details>
-        <summary>{t('Brazil, automatically (AISWEB)')}: {aisweb}</summary>
-        <form onSubmit={save}>
-          <p>{t('Ask DECEA for your free key on the AISWEB website. It stays encrypted on this PC.')}</p>
-          <input aria-label="apiKey" placeholder="apiKey" type="password" value={key} onChange={(e) => setKey(e.target.value)} />
-          <input aria-label="apiPass" placeholder="apiPass" type="password" value={pass} onChange={(e) => setPass(e.target.value)} />
-          <button>{key || pass || state.aisweb === 'no-key' ? t('Save key') : t('Forget key')}</button>
+        <summary>{t('Paste NOTAMs')}</summary>
+        <form className="paste" onSubmit={paste}>
+          <textarea aria-label={t('Paste NOTAMs')} rows={5} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} placeholder="A) SBGR B) 2612240000 C) 2702150900 E) RWY 10R/28L CLSD" />
+          <button disabled={link !== 'connected'}>{t('Use these NOTAMs')}</button>
         </form>
       </details>
       <ul>{state.notams.map((v, i) => <Notice key={i} view={v} />)}</ul>

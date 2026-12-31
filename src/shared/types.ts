@@ -82,6 +82,9 @@ export interface NotamView {
   problems: Problem[]
 }
 
+/** A flight plan from SimBrief. */
+export interface Plan { airports: string[]; notams: Notam[] }
+
 export interface AppState {
   version: string
   link: LinkState
@@ -95,6 +98,10 @@ export interface AppState {
   placed: number
   /** The simulator refused an object: the models are not in the Community folder. */
   missingModels: boolean
-  /** AISWEB, for airports in Brazil. */
-  aisweb: 'no-key' | 'ready' | 'loading' | 'ok' | 'failed'
+  simbrief: {
+    user: string
+    status: 'off' | 'loading' | 'ok' | 'no-notams' | 'unknown-user' | 'failed'
+    /** Of the latest plan: origin, destination and alternates. */
+    airports: string[]
+  }
 }

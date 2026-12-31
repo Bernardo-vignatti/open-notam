@@ -36,7 +36,8 @@ The briefing says 10R/28L is closed for works. In the simulator, the runway is e
 | ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. One prototype so far. |
 | ✅ **Closed runways and taxiways** | From the text of the notice, in English or Portuguese, during its hours. Whole, or only a stretch. |
 | ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
-| 🧪 **Brazil, automatically** | From DECEA's AISWEB with your own free key. Not tried with a real key yet. |
+| 🧪 **Your SimBrief plan** | Type your username, no key and no password. The NOTAMs of your origin, destination and alternates come from your latest plan. Not tried with a real plan yet. |
+| 🔜 **Any airport, by itself** | Worldwide NOTAMs without a key for you, once the project has access to a source. |
 | 🔜 **Detailed 3D models** | Lighted X, barrier, cone, fence, crane, excavator, roller and truck. |
 | 🔜 **Easy to use** | Switches for each type of object, density, English and Portuguese. |
 

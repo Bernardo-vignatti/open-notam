@@ -5,9 +5,8 @@
 Open-NOTAM opens no network port. It has no accounts and no analytics.
 
 - It connects to MSFS on this PC through SimConnect. It reads airports, and creates and removes its own objects.
-- On the internet it only reads NOTAMs from DECEA's AISWEB, and only if you add your own key. Pasted NOTAMs stay on the PC.
-- The AISWEB key is encrypted by Windows and never goes back to the interface. If encryption is not available, it is not saved.
-- The interface runs in a sandbox and can only ask the app for the state, read an airport, use pasted NOTAMs and set the key.
+- On the internet it only reads your latest flight plan from SimBrief, and only if you type a username. It asks for no password and no key. The username is saved on the PC and sent only to SimBrief. Pasted NOTAMs stay on the PC.
+- The interface runs in a sandbox and can only ask the app for the state, read an airport, use pasted NOTAMs and load a plan.
 - The installer is not code-signed.
 
 ## Reporting a problem

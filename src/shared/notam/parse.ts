@@ -12,23 +12,6 @@ export function parseTime(text: string): number | null {
 
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim()
 
-const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
-const plain = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, ' ').replace(/&(\w+);/g, (all, name: string) => ENTITIES[name] ?? all)
-
-/** The XML of DECEA's AISWEB, area=notam. Field names as its own website reads them. */
-export function parseAisweb(xml: string): Notam[] {
-  if (!/<aisweb|<notam/.test(xml)) throw new Error('Not an AISWEB reply')
-  const seen = new Set<string>()
-  return [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/g)].flatMap(([, item]) => {
-    const field = (tag: string) => squash(plain(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`).exec(item)?.[1] ?? ''))
-    const id = field('n') || field('id'), text = field('e')
-    // The same notice comes in Portuguese and in English, with numbers of its own series. Both stay.
-    if (!text || seen.has(id)) return []
-    seen.add(id)
-    return [{ id, icao: field('loc') || field('icaoairport_id'), from: parseTime(field('b')), to: parseTime(field('c')), schedule: field('d'), text }]
-  })
-}
-
 /** One or more NOTAMs in the ICAO format, as copied from a briefing. Without the items, the whole text counts as item E. */
 export function parsePasted(pasted: string, icao = ''): Notam[] {
   const text = pasted.replace(/\r/g, '').trim()

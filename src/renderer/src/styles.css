@@ -24,6 +24,11 @@ h2 { font-size: 16px; font-weight: 400 }
 .placed { font-family: 'B612 Mono', monospace; color: var(--soft) }
 aside { overflow: auto; padding: 20px; background: var(--panel); border-left: 1px solid var(--line) }
 aside form { display: flex; flex-direction: column; gap: 10px }
+.row { display: flex; gap: 10px }
+.row input { flex: 1 }
+.stops { display: flex; flex-wrap: wrap; gap: 6px }
+.stops button { background: none; color: var(--text); border: 1px solid var(--line); font-family: 'B612 Mono', monospace; padding: 5px 10px }
+.stops button[aria-pressed=true] { border-color: var(--yellow); color: var(--yellow) }
 details { margin: 16px 0; padding: 12px 0; border-block: 1px solid var(--line); color: var(--soft) }
 summary { cursor: pointer }
 details form { margin-top: 10px; font-size: 13px }

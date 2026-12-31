@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { statusAt } from '../src/shared/notam/active.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
-import { parseAisweb, parsePasted, parseTime } from '../src/shared/notam/parse.ts'
+import { parsePasted, parseTime } from '../src/shared/notam/parse.ts'
 import { covers, parseSchedule } from '../src/shared/notam/schedule.ts'
 import type { Closure, Notam } from '../src/shared/types.ts'
 
@@ -108,19 +108,6 @@ describe('hours', () => {
 })
 
 describe('reading', () => {
-  it('takes AISWEB items, with permanent and estimated ends', () => {
-    const xml = `<?xml version="1.0"?><aisweb><notam total="3">
-      <item id="1"><id>1</id><n>F6028/26</n><loc>SBSP</loc><b>2612240000</b><c>2702150900</c><d>DLY 0200-0900</d><e><![CDATA[RWY 17R/35L CLSD
-        DUE WIP]]></e></item>
-      <item><n>F0002/26</n><loc>SBSP</loc><b>2612240000</b><c>PERM</c><d/><e>TWY A &amp; B CLSD</e></item>
-      <item><n>F0003/26</n><loc>SBSP</loc><b>2612240000</b><c>2702150900 EST</c><e>TWY C CLSD</e></item></notam></aisweb>`
-    const [a, b, c] = parseAisweb(xml)
-    expect(a).toEqual({ id: 'F6028/26', icao: 'SBSP', from: at('2026-12-24T00:00'), to: at('2027-02-15T09:00'), schedule: 'DLY 0200-0900', text: 'RWY 17R/35L CLSD DUE WIP' })
-    expect(b).toMatchObject({ to: null, schedule: '' })
-    expect(read(b.text)).toEqual(['taxiway | A', 'taxiway | B'])
-    expect(c.to).toBe(at('2027-02-15T09:00'))
-    expect(() => parseAisweb('Erro nos parametros obrigatórios')).toThrow()
-  })
   it('takes several pasted notices in the ICAO format', () => {
     const [a, b] = parsePasted(`(A1234/26 NOTAMN
 Q) SBBS/QMRLC/IV/NBO/A/000/999/2326S04628W005

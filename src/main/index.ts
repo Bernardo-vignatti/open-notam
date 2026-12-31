@@ -1,12 +1,11 @@
 // Window and lifecycle. The Engine is the one deciding what goes in the simulator.
-import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, BrowserWindow, ipcMain, net, safeStorage, session } from 'electron'
+import { app, BrowserWindow, ipcMain, net, session } from 'electron'
 import type { AppState } from '../shared/types.ts'
-import { loadAisweb } from './aisweb.ts'
 import { Engine } from './engine.ts'
 import { MsfsLink } from './msfs/link.ts'
-import { KeyStore } from './store.ts'
+import { loadPlan } from './simbrief.ts'
 
 const NAME = 'Open-NOTAM'
 
@@ -31,13 +30,11 @@ function main() {
   // npm run sim: a make-believe MSFS on this PC.
   const fake = Number(process.env.OPEN_NOTAM_SIM)
   const link = new MsfsLink(fake ? { remote: { host: '127.0.0.1', port: fake }, retryMs: 500 } : {})
-  const keys = new KeyStore(join(data, 'aisweb.key'), {
-    encrypt: (s) => (safeStorage.isEncryptionAvailable() ? safeStorage.encryptString(s).toString('base64') : null),
-    decrypt: (s) => { try { return safeStorage.decryptString(Buffer.from(s, 'base64')) } catch { return null } },
-  })
+  const settings = join(data, 'settings.json')
+  const savedUser = () => { try { return String((JSON.parse(readFileSync(settings, 'utf8')) as { simbrief?: string }).simbrief ?? '') } catch { return '' } }
   const engine = new Engine({
     link, version: app.getVersion(), note,
-    aisweb: () => { const key = keys.get(); return key && ((icao) => loadAisweb(icao, key, (url, init) => net.fetch(url, init))) },
+    simbrief: (user) => loadPlan(user, (url, init) => net.fetch(url, init), process.env.OPEN_NOTAM_SIMBRIEF),
     ...(process.env.OPEN_NOTAM_NOW && { now: () => Date.parse(process.env.OPEN_NOTAM_NOW!) }),
   })
 
@@ -60,8 +57,12 @@ function main() {
   ipcMain.handle('state', (e) => { trusted(e); return engine.state })
   ipcMain.handle('readAirport', (e, icao: unknown) => { trusted(e); return engine.readAirport(String(icao)) })
   ipcMain.handle('paste', (e, text: unknown) => { trusted(e); return engine.paste(String(text).slice(0, 200_000)) })
-  // The key goes in and never comes back out to the window.
-  ipcMain.handle('setKey', (e, apiKey: unknown, apiPass: unknown) => { trusted(e); keys.set(String(apiKey), String(apiPass)); return engine.fetch() })
+  ipcMain.handle('loadPlan', (e, typed: unknown) => {
+    trusted(e)
+    const simbrief = String(typed).trim().slice(0, 60)
+    try { writeFileSync(settings, JSON.stringify({ simbrief })) } catch (problem) { note(problem) }
+    return engine.loadPlan(simbrief)
+  })
 
   app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus() })
   app.on('before-quit', () => engine.stop())
@@ -69,4 +70,5 @@ function main() {
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
   engine.start()
+  void engine.loadPlan(savedUser())
 }

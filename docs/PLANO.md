@@ -11,7 +11,7 @@ Aprovado em 31 de dezembro de 2026.
 - **X em pé, iluminado, em vez de pintado no chão.** Há relatos de que objetos estáticos não acompanham a inclinação do terreno.
 - **Teto de objetos baixo e ajustável.** A comunidade relata um limite de cerca de 1000, dividido com GSX e tráfego.
 - **Elementos do jogo chamados pelo nome**, sem copiar arquivos da Asobo.
-- **v1.0 começa pelo Brasil** (AISWEB, com a chave de cada usuário), com a opção de colar o NOTAM para outros países. Os NOTAMs da IVAO ficam de fora: são da rede, não os reais.
+- **Ninguém precisa de chave para usar o app.** Os NOTAMs vêm do plano do SimBrief (só o nome de usuário) ou do texto colado. Para o mundo todo, sozinho, o projeto pede uma única chave à FAA. Ela fica nos segredos do GitHub, e uma tarefa agendada publica um arquivo por aeroporto. Nunca vai dentro do app. Os NOTAMs da IVAO ficam de fora: são da rede, não os reais.
 - **Modelos bem detalhados de perto**, com versões leves para longe.
 
 ## Fases
@@ -20,7 +20,7 @@ Aprovado em 31 de dezembro de 2026.
 |---|---|---|
 | 0. Base ✅ | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
-| 2. Modelos 3D | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo e caminhão | Cada um aprovado por imagem |
+| 2. Modelos 3D | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de serviço e trabalhadores. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem |
 | 3. Interface | Identidade visual, lista de NOTAMs, tipos, densidade | Dá para usar sem ler manual |
 | 4. Prova no jogo | Pacote dos modelos e ajuste fino no MSFS | Objetos alinhados e no chão, no MSFS de verdade |
 | 5. v1.0 | Instalador, atualização automática, página | Release publicada |
@@ -36,9 +36,10 @@ A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetoo
 - **Pista renumerada.** Se o cenário ainda tem 09R onde o NOTAM diz 10R, o app aceita um número de diferença, desde que só uma pista combine.
 - **Aviso repetido** em português e inglês conta uma vez só.
 
-## A conferir com a chave do AISWEB
+## A conferir sobre os NOTAMs
 
-Os campos do XML seguem o que o site do próprio DECEA lê. Falta ver uma resposta real.
+- O SimBrief: os nomes dos campos vêm de uma biblioteca pública que lê os planos. Falta ver um plano real com NOTAMs.
+- A FAA: se a chave é aprovada, se os termos permitem republicar e se a API traz pistas fechadas fora dos Estados Unidos.
 
 ## A conferir no MSFS
 

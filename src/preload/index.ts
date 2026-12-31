@@ -11,7 +11,7 @@ const api = {
   },
   readAirport: (icao: string): Promise<void> => ipcRenderer.invoke('readAirport', icao),
   paste: (text: string): Promise<void> => ipcRenderer.invoke('paste', text),
-  setKey: (apiKey: string, apiPass: string): Promise<void> => ipcRenderer.invoke('setKey', apiKey, apiPass),
+  loadPlan: (user: string): Promise<void> => ipcRenderer.invoke('loadPlan', user),
 }
 
 export type Api = typeof api

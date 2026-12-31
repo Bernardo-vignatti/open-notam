@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import { execSync, spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -17,10 +18,22 @@ const startSim = () => new Promise((done, fail) => {
   sim.stdout.once('data', () => done(sim))
   sim.once('exit', (code) => fail(new Error(`The fake MSFS closed (${code})`)))
 })
+// A make-believe SimBrief, with one plan.
+const plan = {
+  origin: { icao_code: 'SBGR', notam: [
+    { notam_id: 'F6028/26', location_icao: 'SBGR', notam_raw: '(F6028/26 NOTAMN\nA) SBGR B) 2612240000 C) 2702150900\nD) DLY 0200-0900\nE) RWY 10R/28L CLSD DUE WIP)' },
+    { notam_id: 'F0002/26', location_icao: 'SBGR', notam_text: 'TWY C CLSD', date_effective: '2027-01-10T00:00:00Z', date_expire: '2027-02-10T00:00:00Z' }] },
+  destination: { icao_code: 'SBRJ' }, alternate: { icao_code: 'SBGL' },
+}
+const simbrief = createServer((q, a) => {
+  const known = new URL(q.url, 'http://x').searchParams.get('username') === 'pilot'
+  a.writeHead(known ? 200 : 400, { 'content-type': 'application/json' }).end(JSON.stringify(known ? plan : { fetch: { status: 'Error: Unknown UserID' } }))
+})
+await new Promise((done) => simbrief.listen(0, '127.0.0.1', done))
 const flags = [...(process.platform === 'linux' ? ['--no-sandbox'] : []), ...process.argv.slice(2)]
 const app = await electron.launch({
   ...(process.env.APP ? { executablePath: process.env.APP, args: flags } : { executablePath: createRequire(import.meta.url)('electron'), args: ['.', ...flags] }),
-  env: { ...process.env, OPEN_NOTAM_DATA: mkdtempSync(join(tmpdir(), 'open-notam-')), OPEN_NOTAM_SIM: PORT, OPEN_NOTAM_NOW: '2026-12-31T03:00Z', OPEN_NOTAM_LANGUAGE: process.env.OPEN_NOTAM_LANGUAGE ?? 'en' },
+  env: { ...process.env, OPEN_NOTAM_DATA: mkdtempSync(join(tmpdir(), 'open-notam-')), OPEN_NOTAM_SIM: PORT, OPEN_NOTAM_SIMBRIEF: `http://127.0.0.1:${simbrief.address().port}`, OPEN_NOTAM_NOW: '2026-12-31T03:00Z', OPEN_NOTAM_LANGUAGE: process.env.OPEN_NOTAM_LANGUAGE ?? 'en' },
 })
 const watchdog = setTimeout(() => { console.error('Timed out'); app.process().kill('SIGKILL'); process.exit(1) }, 50_000)
 const errors = []
@@ -51,13 +64,23 @@ try {
   assert.deepEqual(await p.locator('svg text').allTextContents(), ['10L', '28R', '10R', '28L'])
   await shot('02-airport')
 
+  await p.locator('#user').fill('nobody')
+  await p.locator('.plan .row button').click()
+  await p.getByText(pt ? 'não conhece este usuário' : 'does not know this user').waitFor()
+
   // A real closure pattern: every night from 0200 to 0900 UTC. The app's clock says 0300.
-  await p.locator('textarea').fill('(F6028/26 NOTAMN\nA) SBGR B) 2612240000 C) 2702150900\nD) DLY 0200-0900\nE) RWY 10R/28L CLSD DUE WIP)\n\n(F0002/26 NOTAMN\nA) SBGR B) 2701100000 C) PERM\nE) TWY C CLSD)\n\n(F0003/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) TWY K WEST OF RWY 10L/28R CLSD)')
-  await p.locator('.paste button').click()
+  await p.locator('#user').fill('pilot')
+  await p.locator('#user').press('Enter')
   await p.locator('.notam.active').first().waitFor()
+  assert.deepEqual(await p.locator('.stops button').allTextContents(), ['SBGR', 'SBRJ', 'SBGL'])
   assert.equal(await p.locator('svg .closed-x').count(), 2)
-  assert.deepEqual(await p.locator('.notam').evaluateAll((all) => all.map((n) => n.className)), ['notam active', 'notam later', 'notam active'])
   await p.getByText(pt ? '32 de 32 objetos' : '32 of 32 objects').waitFor()
+  await p.locator('summary').click()
+  await p.locator('textarea').fill('(F0003/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) TWY K WEST OF RWY 10L/28R CLSD)')
+  await p.locator('.paste button').click()
+  await p.waitForFunction(() => document.querySelectorAll('.notam').length === 3)
+  assert.deepEqual(await p.locator('.notam').evaluateAll((all) => all.map((n) => n.className)), ['notam active', 'notam active', 'notam later'])
+  await p.locator('summary').click()
   await shot('03-closed')
 
   await box.fill('ZZZZ')
@@ -68,8 +91,7 @@ try {
   await waiting.waitFor()
   sim = await startSim()
   await connected.waitFor()
-  await box.fill('SBGR')
-  await box.press('Enter')
+  // The origin of the plan opens by itself.
   await p.locator('svg .closed-x').first().waitFor()
   assert.equal(await p.locator('svg .closed-x').count(), 2, 'The closure comes back with the airport')
   assert.deepEqual(errors, [])
@@ -77,5 +99,6 @@ try {
 } finally {
   clearTimeout(watchdog)
   sim?.kill()
+  simbrief.close()
   await app.close()
 }

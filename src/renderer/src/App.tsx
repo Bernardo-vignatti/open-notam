@@ -40,7 +40,7 @@ export function App() {
                   : objects.length ? t('{placed} of {total} objects in the simulator', { placed: state.placed, total: objects.length }) : t('Nothing to place right now.')}
               </p>
             </>
-          ) : <p className="empty">{state.error ? message(state.error) : connected ? t('Type an airport, or paste its NOTAMs.') : t('Open MSFS 2020 and load a flight. The app connects by itself.')}</p>}
+          ) : <p className="empty">{state.error ? message(state.error) : connected ? t('Load your SimBrief plan, or type an airport.') : t('Open MSFS 2020 and load a flight. The app connects by itself.')}</p>}
         </section>
         <Notices state={state} />
       </main>

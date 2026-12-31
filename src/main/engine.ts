@@ -4,18 +4,17 @@ import { statusAt } from '../shared/notam/active.ts'
 import { readClosures } from '../shared/notam/closures.ts'
 import { parsePasted } from '../shared/notam/parse.ts'
 import { objectKey, planClosures } from '../shared/notam/plan.ts'
-import type { AppState, Notam, ObjectKind, PlannedObject } from '../shared/types.ts'
+import type { AppState, Notam, ObjectKind, Plan, PlannedObject } from '../shared/types.ts'
 import type { MsfsLink } from './msfs/link.ts'
+import { UnknownUser } from './simbrief.ts'
 
 /** Container titles of the models, from their sim.cfg. */
 export const TITLES: Record<ObjectKind, string> = { 'runway-x': 'OpenNOTAM_RunwayX', barrier: 'OpenNOTAM_Barrier' }
-const REFRESH = 15 * 60_000
 
 interface Options {
   link: MsfsLink
   version: string
-  /** Null without a key. */
-  aisweb: () => ((icao: string) => Promise<Notam[]>) | null
+  simbrief: (user: string) => Promise<Plan>
   now?: () => number
   note?: (problem: unknown) => void
 }
@@ -24,8 +23,7 @@ export class Engine extends EventEmitter {
   readonly state: AppState
   private readonly o: Options
   private pasted: Notam[] = []
-  private fetched: Notam[] = []
-  private fetchedAt = 0
+  private planned: Notam[] = []
   private readonly placed = new Map<string, number>()
   private clock?: NodeJS.Timeout
   private syncing: Promise<void> = Promise.resolve()
@@ -34,7 +32,7 @@ export class Engine extends EventEmitter {
   constructor(o: Options) {
     super()
     this.o = o
-    this.state = { version: o.version, link: o.link.state, simulator: '', airport: null, loading: false, error: '', notams: [], objects: [], placed: 0, missingModels: false, aisweb: o.aisweb() ? 'ready' : 'no-key' }
+    this.state = { version: o.version, link: o.link.state, simulator: '', airport: null, loading: false, error: '', notams: [], objects: [], placed: 0, missingModels: false, simbrief: { user: '', status: 'off', airports: [] } }
     o.link.on('state', () => {
       const { state, simulator } = o.link
       if (state === 'searching') {
@@ -44,15 +42,14 @@ export class Engine extends EventEmitter {
         this.update({ airport: null, loading: false, error: '', objects: [], notams: [], placed: 0, missingModels: false })
       }
       this.update({ link: state, simulator })
+      // A plan loaded before the simulator opened: start at its origin.
+      if (state === 'connected' && this.state.simbrief.airports.length) void this.readAirport(this.state.simbrief.airports[0])
     })
   }
 
   start(everyMs = 30_000) {
     this.o.link.start()
-    this.clock = setInterval(() => {
-      if (this.state.airport && Date.now() - this.fetchedAt > REFRESH) void this.fetch()
-      void this.sync()
-    }, everyMs)
+    this.clock = setInterval(() => void this.sync(), everyMs)
   }
 
   stop() {
@@ -73,32 +70,33 @@ export class Engine extends EventEmitter {
     try {
       const airport = await this.o.link.airport(icao)
       if (turn !== this.reading) return
-      this.fetched = []
       this.update({ loading: false, airport, error: airport ? '' : `no-airport ${icao}` })
       await this.sync()
-      if (airport) await this.fetch()
     } catch (problem) {
       this.o.note?.(problem)
       if (turn === this.reading) this.update({ loading: false, error: `unread ${icao}` })
     }
   }
 
-  /** The notices of the airport from DECEA. Only airports in Brazil. */
-  async fetch(): Promise<void> {
-    const load = this.o.aisweb(), icao = this.state.airport?.icao
-    if (!load) return this.update({ aisweb: 'no-key' })
-    if (!icao || !/^S[BDIJNSW]/.test(icao)) return this.update({ aisweb: 'ready' })
-    this.fetchedAt = Date.now()
-    this.update({ aisweb: 'loading' })
+  /** The latest plan of a SimBrief user. An empty name forgets it. */
+  async loadPlan(typed: string): Promise<void> {
+    const user = typed.trim(), before = this.state.simbrief
+    if (!user) {
+      this.planned = []
+      this.update({ simbrief: { user, status: 'off', airports: [] } })
+      return this.sync()
+    }
+    if (before.status === 'loading') return
+    this.update({ simbrief: { user, status: 'loading', airports: before.airports } })
     try {
-      const notams = await load(icao)
-      if (this.state.airport?.icao !== icao) return
-      this.fetched = notams
-      this.update({ aisweb: 'ok' })
-      await this.sync()
+      const plan = await this.o.simbrief(user)
+      this.planned = plan.notams
+      this.update({ simbrief: { user, status: plan.notams.length ? 'ok' : 'no-notams', airports: plan.airports } })
+      if (this.state.airport) await this.sync()
+      else await this.readAirport(plan.airports[0])
     } catch (problem) {
       this.o.note?.(problem) // what was there stays
-      this.update({ aisweb: 'failed' })
+      this.update({ simbrief: { user, status: problem instanceof UnknownUser ? 'unknown-user' : 'failed', airports: before.airports } })
     }
   }
 
@@ -122,7 +120,7 @@ export class Engine extends EventEmitter {
       this.clear([])
       return this.update({ objects: [], notams: [], placed: this.placed.size })
     }
-    const mine = [...this.pasted, ...this.fetched].filter((n, i, all) => (!n.icao || n.icao === airport.icao) && all.findIndex((x) => x.id === n.id && x.text === n.text) === i)
+    const mine = [...this.pasted, ...this.planned].filter((n, i, all) => (!n.icao || n.icao === airport.icao) && all.findIndex((x) => x.id === n.id && x.text === n.text) === i)
     // Two pasted sentences may have the same made-up number, so the position tells them apart.
     const views = mine.map((notam, i) => ({ notam, status: statusAt(notam, now), closures: readClosures(notam.text).map((c) => ({ ...c, source: String(i) })) }))
     const plan = planClosures(airport, views.filter((v) => v.status === 'active').flatMap((v) => v.closures))
