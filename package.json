@@ -20,6 +20,7 @@
     "sim": "node --experimental-strip-types src/sim/cli.ts",
     "icons": "node scripts/build-icons.mjs",
     "models": "node --experimental-strip-types --no-warnings scripts/build-models.mjs",
+    "scene": "node --experimental-strip-types --no-warnings scripts/preview-scene.mjs",
     "dist": "npm run build && electron-builder --win --publish never"
   },
   "dependencies": { "node-simconnect": "^4.2.1" },

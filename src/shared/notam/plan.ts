@@ -1,7 +1,7 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
 import { alongRunway, delta, distance, offset } from '../geo.ts'
-import type { Airport, Closure, PlannedObject, Point, Problem, Reference, Runway, Site, TaxiSegment } from '../types.ts'
-import { NARROW, WIDE, type Scene } from './works.ts'
+import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
+import { AROUND_AIRCRAFT, AROUND_SPOT, NARROW, SIZE, WIDE, type Scene } from './works.ts'
 
 /** One barrier unit, and the room between units. Metres. */
 export const BARRIER = { length: 3, gap: 1 }
@@ -20,12 +20,33 @@ export function onRunway(r: Runway, p: Point): { ahead: number; right: number } 
   return { ahead: east * Math.sin(a) + north * Math.cos(a), right: east * Math.cos(a) - north * Math.sin(a) }
 }
 
-/** A row of barriers across a pavement, facing whoever would come in. */
-function row(centre: Point, facing: number, width: number): PlannedObject[] {
-  const step = BARRIER.length + BARRIER.gap, count = Math.max(2, Math.ceil(width / step)), a = ((facing + 90) * Math.PI) / 180
+type Lasts = NonNullable<Closure['lasts']>
+/**
+ * What stands across a closed pavement, facing whoever would come in. Cones and one barrier for some hours, because
+ * somebody takes them away every morning. Barriers for days. For months, drums between them: they are heavy and stay put.
+ */
+function row(centre: Point, facing: number, width: number, lasts: Lasts = 'days'): PlannedObject[] {
+  const step = { hours: 2.6, days: BARRIER.length + BARRIER.gap, months: 2.5 }[lasts], a = ((facing + 90) * Math.PI) / 180
+  // An odd number has a middle, and drums at both ends.
+  const count = lasts === 'days' ? Math.max(2, Math.ceil(width / step)) : Math.max(3, 2 * Math.round((width / step - 1) / 2) + 1)
+  const kind = (i: number): ObjectKind => (lasts === 'days' ? 'barrier' : lasts === 'hours' ? (i === (count - 1) / 2 ? 'barrier' : 'cone') : i % 2 ? 'barrier' : 'traffic-drum')
   return Array.from({ length: count }, (_, i) => {
     const side = (i - (count - 1) / 2) * step
-    return { kind: 'barrier', heading: facing, ...offset(centre, side * Math.sin(a), side * Math.cos(a)) }
+    return { kind: kind(i), heading: facing, ...offset(centre, side * Math.sin(a), side * Math.cos(a)) }
+  })
+}
+
+/** Whether two objects, seen from above, take the same place. */
+export function touching(a: PlannedObject, b: PlannedObject): boolean {
+  const corners = (o: PlannedObject) => {
+    const { front, back, side } = SIZE[o.kind], { east, north } = delta(a, o), h = (o.heading * Math.PI) / 180
+    return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [east + f * Math.sin(h) + s * Math.cos(h), north + f * Math.cos(h) - s * Math.sin(h)])
+  }
+  const one = corners(a), two = corners(b)
+  return [a.heading, a.heading + 90, b.heading, b.heading + 90].every((h) => {
+    const x = Math.sin((h * Math.PI) / 180), y = Math.cos((h * Math.PI) / 180), along = (c: number[][]) => c.map((p) => p[0] * x + p[1] * y)
+    const p = along(one), q = along(two)
+    return Math.max(...p) > Math.min(...q) && Math.max(...q) > Math.min(...p)
   })
 }
 
@@ -181,9 +202,14 @@ function closeTaxiway(airport: Airport, c: Closure, closedNames: Set<string>, pr
     if (!path) { problems.push({ what: 'unknown-stretch', name: c.name }); return [] }
     segments = path
   }
+  return entrances(airport, segments, closedNames, c.lasts)
+}
 
+/** A row wherever something in use leads into these segments. */
+function entrances(airport: Airport, segments: TaxiSegment[], closedNames: Set<string>, lasts?: Lasts, done: Node[] = []): PlannedObject[][] {
   const rows: PlannedObject[][] = []
   for (const n of graph(segments)) {
+    if (done.some((d) => same(d.at, n.at))) continue
     // Barriers go where something in use joins the closed stretch. Stands do not lead anywhere.
     const joining = airport.taxiways.filter((t) => !segments.includes(t) && t.kind !== 'parking' && !closedNames.has(t.name.toUpperCase()) && (same(t.from, n.at) || same(t.to, n.at)))
     const runway = airport.runways.find((r) => { const p = onRunway(r, n.at); return Math.abs(p.right) <= r.width / 2 + 5 && Math.abs(p.ahead) <= r.length / 2 + 30 })
@@ -197,7 +223,7 @@ function closeTaxiway(airport: Airport, c: Closure, closedNames: Set<string>, pr
         const on = next.to.links.filter((l) => l.segment !== next.segment)
         if (walked + length >= clear || on.length !== 1) {
           const at = mix(here.at, next.to.at, Math.min(0.9, (clear - walked) / length))
-          rows.push(row(at, bearing(at, here.at), next.segment.width))
+          rows.push(row(at, bearing(at, here.at), next.segment.width, lasts))
           break
         }
         walked += length
@@ -211,15 +237,80 @@ function closeTaxiway(airport: Airport, c: Closure, closedNames: Set<string>, pr
 
 /** Metres from a point to the centre line of a taxiway. */
 function toSegment(p: Point, t: TaxiSegment): number {
+  return distance(p, nearestOn(p, t))
+}
+
+/** The point of a centre line closest to another. */
+function nearestOn(p: Point, t: TaxiSegment): Point {
   const a = delta(p, t.from), b = delta(p, t.to), east = b.east - a.east, north = b.north - a.north
-  const k = Math.min(1, Math.max(0, -(a.east * east + a.north * north) / (east * east + north * north || 1)))
-  return Math.hypot(a.east + k * east, a.north + k * north)
+  return mix(t.from, t.to, Math.min(1, Math.max(0, -(a.east * east + a.north * north) / (east * east + north * north || 1))))
 }
 
 /** Metres from a point to the edge of a runway. */
 function toRunway(p: Point, r: Runway): number {
   const { ahead, right } = onRunway(r, p)
   return Math.hypot(Math.max(0, Math.abs(ahead) - r.length / 2), Math.max(0, Math.abs(right) - r.width / 2))
+}
+
+/** The stand a notice names. '51' may be 'A51' in the scenery when no other has that number, but '51A' is never '51'. */
+export function findStand(airport: Airport, name: string): Stand | null {
+  const exact = airport.stands.filter((s) => s.name === name)
+  const hits = exact.length || !/^\d+$/.test(name) ? exact : airport.stands.filter((s) => s.name.replace(/\D/g, '') === name)
+  return hits.length === 1 ? hits[0] : null
+}
+
+/** The line an aircraft follows into a stand, and the taxiway it comes from. */
+const leadIn = (airport: Airport, s: Stand) => airport.taxiways.find((t) => t.kind === 'parking' && same(t.to, s))
+
+/** A short row where aircraft come in, as far out as it goes without reaching the taxiways in use. */
+function closeStand(airport: Airport, s: Stand, inUse: TaxiSegment[], lasts?: Lasts): PlannedObject[] | null {
+  const line = leadIn(airport, s), out = line && !same(line.from, s) ? bearing(s, line.from) : (s.heading + 180) % 360, a = (out * Math.PI) / 180
+  for (let far = Math.min(s.radius, line ? distance(line.from, s) : Infinity); far >= 1; far -= 1) {
+    const cones = row(offset(s, far * Math.sin(a), far * Math.cos(a)), out, Math.min(1.6 * s.radius, 14), lasts === 'months' ? 'months' : 'hours')
+    if (cones.every((o) => inUse.every((t) => toSegment(o, t) > t.width / 2 + 5))) return cones
+  }
+  return null
+}
+
+/** Stands with less than a taxiway between them belong to the same apron. */
+function aprons(airport: Airport): Stand[][] {
+  const left = new Set(airport.stands), found: Stand[][] = []
+  for (const first of airport.stands) {
+    if (!left.delete(first)) continue
+    const apron = [first]
+    for (const s of apron) for (const o of left) if (distance(s, o) < s.radius + o.radius + 50) { left.delete(o); apron.push(o) }
+    found.push(apron)
+  }
+  return found
+}
+
+/** The lanes among the stands, which have no name, are part of the apron. The taxiways that pass by are not. */
+function closeApron(airport: Airport, stands: Stand[], inUse: TaxiSegment[], closedNames: Set<string>, problems: Problem[], lasts?: Lasts): PlannedObject[][] {
+  const inside = (p: Point) => stands.some((s) => distance(s, p) < s.radius + 45)
+  const lanes = inUse.filter((t) => !t.name && inside(t.from) && inside(t.to)), rest = inUse.filter((t) => !lanes.includes(t))
+  const arriving = (p: Point) => rest.filter((t) => same(t.from, p) || same(t.to, p))
+  // A taxiway that ends here gets one row across its mouth. One that passes by gets a row at each lane and stand along it.
+  const mouths = graph([...lanes, ...stands.map((s) => leadIn(airport, s)).filter((t) => t !== undefined)]).filter((n) => arriving(n.at).length === 1)
+  const across = mouths.map((n) => { const [t] = arriving(n.at); return row(n.at, bearing(n.at, same(t.from, n.at) ? t.to : t.from), t.width, lasts) })
+  const direct = stands.filter((s) => { const line = leadIn(airport, s); return !line || (arriving(line.from).length > 1) })
+  const rows = direct.map((s) => closeStand(airport, s, rest, lasts))
+  if (rows.includes(null)) problems.push({ what: 'in-the-way', name: '' })
+  return [...across, ...entrances(airport, lanes, closedNames, lasts, mouths), ...rows.filter((r) => r !== null)]
+}
+
+/** Where the notice says something is. Two taxiways that meet more than once are not one place. */
+function placeOf(airport: Airport, s: Site): Point | null {
+  if (s.at) return s.at
+  if (s.stand) return findStand(airport, s.stand)
+  if (!s.meets) return null
+  const [a, b] = s.meets[0].kind === 'runway' ? s.meets : [s.meets[1], s.meets[0]]
+  if (a.kind === 'runway') {
+    const r = findRunway(airport, a.name), ahead = r && positionOn(airport, r, b)
+    return r && ahead !== null ? alongRunway(r, ahead) : null
+  }
+  const others = named(airport, b.name).flatMap((t) => [t.from, t.to])
+  const shared = named(airport, a.name).flatMap((t) => [t.from, t.to]).filter((p) => others.some((o) => same(o, p)))
+  return shared.length && shared.every((p) => distance(p, shared[0]) < 60) ? shared[0] : null
 }
 
 function build(scene: Scene, centre: Point, heading: number): PlannedObject[] {
@@ -242,6 +333,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
 
   // First who is closed, so that each closure knows about the others.
   const whole = new Set<Runway>(), runways: [Closure, Runway][] = [], taxiways: Closure[] = [], names = new Set<string>()
+  const stands: [Closure, Stand][] = [], shutAprons: [Closure, Stand[]][] = [], allAprons = aprons(airport)
   for (const c of closures) {
     if (c.limited) say(c, 'only-for-some')
     else if (c.kind === 'aerodrome' || c.kind === 'runway') {
@@ -254,19 +346,77 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
       if (!c.between && names.has(c.name)) { say(c, 'repeated'); continue }
       if (!c.between) names.add(c.name)
       taxiways.push(c)
-    } else say(c, 'not-shown')
+    } else if (c.between) say(c, 'unknown-stretch')
+    else if (c.kind === 'stand') {
+      const s = findStand(airport, c.name)
+      if (!s) say(c, 'no-stand')
+      else if (stands.some(([, x]) => x === s)) say(c, 'repeated')
+      else stands.push([c, s])
+    // The simulator does not name its aprons: only when there is a single one is it clear.
+    } else if (c.name || allAprons.length !== 1) say(c, 'which-apron')
+    else if (shutAprons.length) say(c, 'repeated')
+    else shutAprons.push([c, allAprons[0]])
   }
   for (const [c, r] of runways) if (!whole.has(r) || (!c.part && !c.between)) collect(c, (own) => closeRunway(airport, c, r, own))
   for (const c of taxiways) collect(c, (own) => closeTaxiway(airport, c, names, own))
+  const openTaxiways = airport.taxiways.filter((t) => t.kind !== 'runway' && t.kind !== 'parking' && !names.has(t.name.toUpperCase()))
+  for (const [c, all] of shutAprons) collect(c, (own) => closeApron(airport, all, openTaxiways, names, own, c.lasts))
+  for (const [c, s] of stands) {
+    if (shutAprons.some(([, all]) => all.includes(s))) { say(c, 'repeated'); continue }
+    const cones = closeStand(airport, s, openTaxiways, c.lasts)
+    if (cones) collect(c, () => [cones])
+    else say(c, 'in-the-way')
+  }
 
   // Then who works there. Machines keep away from all the pavement in use, and from everything placed before them.
   const stretches = closures.filter((c) => c.kind === 'taxiway' && c.between)
-  const openTaxiways = airport.taxiways.filter((t) => t.kind !== 'runway' && t.kind !== 'parking' && !names.has(t.name.toUpperCase()))
   const openRunways = airport.runways.filter((r) => !runways.some(([, x]) => x === r))
   const free = (p: Point, radius: number, wing: number) =>
     openRunways.every((r) => toRunway(p, r) > HOLD + radius) && openTaxiways.every((t) => toSegment(p, t) > t.width / 2 + wing + radius) && groups.every((g) => g.every((o) => distance(o, p) > radius + 3))
+  /** Cones around something in the way, and the operations car beside it. */
+  const surround = (s: Site, given: Point, tell: (what: Problem['what'], name?: string) => void) => {
+    const runway = airport.runways.find((r) => toRunway(given, r) <= HOLD), stand = airport.stands.find((x) => distance(x, given) < x.radius)
+    const lanes = airport.taxiways.filter((t) => t.kind !== 'runway' && t.kind !== 'parking')
+    const lane = lanes.map((t) => ({ t, off: toSegment(given, t) - t.width / 2 })).sort((a, b) => a.off - b.off)[0]
+    let at = given, heading = airport.runways[0]?.heading ?? 0, closed = !!s.shut || !!s.wide
+    if (runway) {
+      const { ahead } = onRunway(runway, given)
+      closed = runways.some(([c, r]) => {
+        const section = r === runway && !c.taxiable ? sectionOf(airport, c, r) : 'unknown'
+        return section === null || (section !== 'unknown' && ahead >= section[0] && ahead <= section[1])
+      })
+      if (!closed) return tell('open-runway', runway.ends.join('/'))
+      heading = runway.heading
+    } else if (lane && lane.off < (stand ? 0 : 15)) {
+      // A position to the second is only good to some fifteen metres: it is on the taxiway, not beside it.
+      at = nearestOn(given, lane.t)
+      heading = bearing(lane.t.from, lane.t.to)
+      closed ||= taxiways.some((c) => c.name === lane.t.name.toUpperCase())
+    } else if (stand) {
+      heading = stand.heading
+      closed ||= stands.some(([, x]) => x === stand) || shutAprons.some(([, all]) => all.includes(stand))
+    }
+    if (!closed) return tell('still-open')
+    // What lies across a taxiway blocks it. The others stay in use.
+    const across = new Set(lanes.filter((t) => toSegment(at, t) < t.width / 2).map((t) => t.name)), others = openTaxiways.filter((t) => !across.has(t.name))
+    const clear = (o: Point, room: number) => others.every((t) => toSegment(o, t) > t.width / 2 + room) && openRunways.every((r) => toRunway(o, r) > HOLD)
+    const paved = (p: Point) => airport.taxiways.some((t) => toSegment(p, t) < t.width / 2) || airport.runways.some((r) => toRunway(p, r) === 0) || airport.stands.some((x) => distance(x, p) < x.radius)
+    const placed = groups.flat(), ways = [0, 180, 90, 270].map((turn) => build(s.wide ? AROUND_AIRCRAFT : AROUND_SPOT, at, heading + turn))
+    const fits = ways.find((g) => g.every((o) => o.kind !== 'pickup' || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
+    // With no room for the car, the cones stay.
+    const kept = (fits ?? ways[0].filter((o) => o.kind !== 'pickup')).filter((o) => clear(o, 1))
+    if (kept.length < 3) tell('in-the-way')
+    else groups.push(kept.map((o) => ({ ...o, source: s.source })))
+  }
   for (const s of sites) {
-    const tell = (what: Problem['what']) => problems.push({ what, name: s.kind, source: s.source })
+    const tell = (what: Problem['what'], name: string = s.kind) => problems.push({ what, name, source: s.source })
+    if (s.kind === 'blocked') {
+      const at = placeOf(airport, s)
+      if (!at) tell('no-place')
+      else if (distance(at, airport) > FAR) tell('too-far')
+      else surround(s, at, tell)
+      continue
+    }
     if (!s.at) { tell('no-place'); continue }
     if (distance(s.at, airport) > FAR) { tell('too-far'); continue }
     const longest = airport.runways.toSorted((a, b) => b.length - a.length)[0]
@@ -317,7 +467,8 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
   safe.sort((a, b) => Number(b[0]?.kind === 'runway-x') - Number(a[0]?.kind === 'runway-x'))
   const objects: PlannedObject[] = [], seen = new Set<string>()
   for (const g of safe) {
-    const fresh = g.filter((o) => !seen.has(objectKey(o)))
+    // Where two rows meet at a corner, or a row meets the cones around something, the first one there stays.
+    const fresh = g.filter((o) => !seen.has(objectKey(o)) && !objects.some((x) => touching(x, o)))
     if (objects.length + fresh.length > limit) { problems.push({ what: 'too-many', name: String(limit), source: g[0].source }); continue }
     for (const o of fresh) { seen.add(objectKey(o)); objects.push(o) }
   }

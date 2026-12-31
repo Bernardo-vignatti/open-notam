@@ -23,8 +23,8 @@ Aprovado em 31 de dezembro de 2026.
 |---|---|---|
 | 0. Base ✅ | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
-| 2. Modelos 3D 🔨 (falta a caminhonete) | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de operações, trabalhadores, van de manutenção, pá carregadeira e itens de canteiro. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
-| 2b. Cenas | [Canteiros de obra](#canteiro-de-obra), com etapas e defeitos no piso, e [fechamentos sem obra](#fechamentos-sem-obra) | Cada cena foi aprovada por imagem |
+| 2. Modelos 3D ✅ | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de operações, trabalhadores, van de manutenção, pá carregadeira e itens de canteiro. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
+| 2b. Cenas 🔨 | [Canteiros de obra](#canteiro-de-obra), com etapas e defeitos no piso, e [fechamentos sem obra](#fechamentos-sem-obra) | Cada cena foi aprovada por imagem |
 | 3. Painel no jogo | Identidade visual, lista de NOTAMs, tipos, densidade, num painel da barra do MSFS | Dá para usar sem ler manual |
 | 4. Prova no jogo | O módulo cria objetos de dentro do jogo, pacote dos modelos, luzes e sinalizadores funcionando, ajuste fino no MSFS | Objetos alinhados e no chão, luzes piscando, no MSFS de verdade |
 | 5. v1.0 | Pacote para a pasta Community, aviso de versão nova, página | Release publicada |
@@ -53,24 +53,23 @@ O programa do Windows que existe hoje continua no repositório só para desenvol
 
 **Dá para fazer agora**
 
-1. Aprovar a caminhonete refeita ([como ficou](MODELOS.md#como-a-caminhonete-deixou-de-ser-estranha)).
-2. Fechamentos sem obra: pátio, posição de estacionamento e algo bloqueando.
-3. Modelos dos defeitos no piso: trincas, buraco, remendo, faixa fresada, vala e corte para cabo.
-4. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
-5. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
-6. Etapas pelas datas e trabalhadores pelo horário.
-7. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
-8. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
+1. Aprovar as imagens dos [fechamentos sem obra](#fechamentos-sem-obra).
+2. Modelos dos defeitos no piso: trincas, buraco, remendo, faixa fresada, vala e corte para cabo.
+3. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
+4. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
+5. Etapas pelas datas e trabalhadores pelo horário.
+6. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
+7. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
 
 **Depende de algo de fora**
 
-9. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
-10. SimBrief: testar com um plano real que tenha NOTAMs.
-11. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
+8. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
+9. SimBrief: testar com um plano real que tenha NOTAMs.
+10. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
 
 **Para lançar**
 
-12. Pacote final para a pasta Community, aviso de versão nova, página do projeto e release da v1.0.
+11. Pacote final para a pasta Community, aviso de versão nova, página do projeto e release da v1.0.
 
 ## Como o app decide
 
@@ -148,17 +147,36 @@ São modelos rasos, colados na pista: trincas, buraco, remendo, faixa fresada, v
 
 ## Fechamentos sem obra
 
-Pedido na aprovação dos modelos: muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. Nesses casos **não entra máquina, trabalhador, material nem defeito no piso**, a não ser que o NOTAM fale em obra ou reparo.
+Muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. Nesses casos **não entra máquina, trabalhador nem material**, a não ser que o NOTAM fale em obra ou reparo. **Feito, falta aprovar as imagens.**
 
-| Situação | Hoje | Falta |
+| Situação | O que aparece |
+|---|---|
+| Pista fechada, inteira ou um trecho | X nas cabeceiras e barreiras nas entradas, ou barreiras no começo e no fim do trecho |
+| Taxiway fechada, inteira ou um trecho | Uma fila em cada entrada, que muda com a duração |
+| Posição de estacionamento fechada | Uma fila curta por onde o avião entraria, sem tocar na taxiway ao lado |
+| Pátio fechado | Uma fila na boca da taxiway que termina nele. Posições que abrem direto para uma taxiway em uso são fechadas uma a uma |
+| Buraco, água, óleo, destroço | Cones em volta e a caminhonete de operações ao lado |
+| Aeronave ou veículo parado | O mesmo, num círculo do tamanho de um avião |
+
+**A fila muda com a duração**, para fazer sentido e não ficar tudo igual:
+
+| Fechado por | Fila | Por quê |
 |---|---|---|
-| Pista fechada | X nas cabeceiras e barreiras nas entradas | Nada além de ver no jogo |
-| Trecho de pista fechado | Barreiras no começo e no fim | Nada além de ver no jogo |
-| Taxiway fechada, inteira ou um trecho | Barreiras em cada entrada | Variar com cones e tambores, para não ficar tudo igual |
-| Pátio ou posição de estacionamento fechada | Só aparece na lista, com o motivo | Cones ou barreiras na entrada da posição |
-| Algo bloqueando: aeronave parada, objeto, buraco, água | Mostra só o fechamento, se o NOTAM fechar algo | Cones em volta do ponto e a caminhonete de operações ao lado, quando o NOTAM disser onde é |
+| Algumas horas, ou com horário todo dia | Cones e uma barreira no meio | Alguém tira tudo de manhã |
+| Dias | Barreiras | |
+| Mais de 30 dias, ou permanente | Barreiras com tambores entre elas | São pesados e ficam no lugar |
 
-A coluna "Falta" é sugestão e passa por aprovação de imagem, como as outras cenas. Se o NOTAM não disser onde é o bloqueio, ele fica só na lista.
+**Quando fica só na lista, com o motivo:**
+
+- o cenário não tem a posição com aquele número;
+- o aeroporto tem mais de um pátio, ou o NOTAM dá nome a ele. O simulador não diz qual é qual;
+- o NOTAM não diz onde está o bloqueio. Vale coordenada com segundos, cruzamento (`INT TWY A/B`) ou posição de estacionamento;
+- há um buraco ou água, mas o NOTAM não fecha o lugar. O piso continua em uso;
+- o bloqueio é numa pista que continua aberta.
+
+Limite: o avião parado não aparece, só o isolamento em volta, porque não temos modelo de avião. Na fase 4, testar se dá para pedir ao jogo um dos aviões dele pelo nome. O buraco ganha o próprio modelo junto com os outros defeitos no piso.
+
+Para ver uma cena sem o jogo: `npm run scene`, explicado em [models/README.md](../models/README.md).
 
 ## A conferir sobre os NOTAMs
 
@@ -173,6 +191,8 @@ O simulador falso responde como a documentação do SDK descreve. Falta ver no j
 - se o painel consegue ler o SimBrief e os arquivos de NOTAM, ou se o módulo tem que buscar por ele;
 - se `BIAS_X` é leste e `BIAS_Z` é norte, em metros;
 - o que chega quando o aeroporto não existe;
+- se os números das posições de estacionamento batem com os dos NOTAMs. Cenários padrão costumam ter numeração própria;
+- se um avião do próprio jogo pode ser colocado parado, pelo nome;
 - se os objetos ficam no chão, na altura e no rumo certos;
 - se a frente dos modelos aponta para o rumo pedido;
 - se o brilho das lâmpadas agrada de dia e de noite.

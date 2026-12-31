@@ -17,7 +17,7 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 |---|---|---|
 | X iluminado, barreira, cone, cerca, torre de iluminação | 9 | Aprovados. Só a pintura mudou |
 | Caminhão basculante | 9 | Aprovado |
-| Caminhonete | 9 | Refeita com proporções medidas numa foto. Falta aprovar |
+| Caminhonete | 9 | Refeita com proporções medidas numa foto. Aprovada |
 | Escavadeira | 9 | Refeita do zero. Aprovada |
 | Guindaste | 9 | Refeito do zero. Aprovado |
 | Rolo compactador | 9 | Refeito do zero, com o teto corrigido. Aprovado |

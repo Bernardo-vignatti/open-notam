@@ -1,6 +1,6 @@
-// Works and cranes: what a notice says about them, and what a work site looks like.
-import type { ObjectKind, Point, Site } from '../types.ts'
-import { readClosures } from './closures.ts'
+// Works, cranes and things in the way: what a notice says about them, and what stands there.
+import type { ObjectKind, Point, Reference, Site } from '../types.ts'
+import { normalize, readClosures } from './closures.ts'
 
 const WORKS = /\b(?:WIP|WORKS? IN PROGRESS|OBRAS?|CONSTRUCTION|CONSTRUCAO)\b/
 /** Reasons that bring machines to a closed pavement. A hole or an inspection does not. */
@@ -29,17 +29,51 @@ export function readPositions(text: string): Point[] {
   return found
 }
 
-/** Cranes, and works that close nothing. A place the notice does not give is null. */
+const MACHINE = '(?:ACFT|AIRCRAFT|AEROPLANE|AIRPLANE|HELICOPTER|VEHICLE|AERONAVES?|AVIAO|HELICOPTERO|VEICULO)'
+/** An aircraft that cannot leave by itself. */
+const STRANDED = new RegExp(`\\b(?:(?:DISABLED|STRANDED|STUCK|IMMOBILI[SZ]ED|CRASHED|DAMAGED|BROKEN DOWN) ${MACHINE}|${MACHINE} (?:IS |ESTA )?(?:DISABLED|STRANDED|STUCK|IMMOBILI[SZ]ED|CRASHED|BROKEN DOWN|ACIDENTAD[AO]|AVARIAD[AO]|DANIFICAD[AO]|INOPERANTE|IMOBILIZAD[AO]|ATOLAD[AO]|ENGUICAD[AO]|SINISTRAD[AO]|EM PANE)|${MACHINE} (?:PARKED|STOPPED|PARAD[AO]|ESTACIONAD[AO]) (?:ON|NA|NO) (?:THE )?(?:TWY|TAXIWAY|RWY|RUNWAY|PISTA))\\b`)
+/** Small things on the pavement. An obstacle beside the airport is a mast or a building, and does not count. */
+const HAZARD = /\b(?:POT ?HOLES?|HOLES?|SINK ?HOLES?|BURACOS?|CRATERAS?|DEBRIS|DETRITOS|STANDING WATER|FLOOD(?:ED|ING)|ALAGAD[AO]S?|ALAGAMENTO|POCAS? D(?:E |['’])?AGUA|(?:OIL|FUEL|HYDRAULIC FLUID) SPILL(?:AGE)?|(?:DERRAMAMENTO|VAZAMENTO) DE \w+|(?:OBST|OBSTACLES?|OBSTACULOS?|OBJECTS?|OBJETOS?) (?:ON|NA|NO) (?:THE )?(?:TWY|TAXIWAY|RWY|RUNWAY|PISTA|APN|APRON|PATIO))\b/
+const BLOCKS = /\b(?:BLOCK(?:ED|ING|S)|BLKD|OBSTRUCTING|BLOQUEAD[AO]S?|BLOQUEANDO|OBSTRUID[AO]S?|OBSTRUINDO)\b/
+
+/** Where two of them meet: "INT TWY A AND TWY B", "TWY A AT INT RWY 10/28", "TWY A ABM TWY C". */
+function readMeeting(text: string): [Reference, Reference] | undefined {
+  const RWY = '(\\d{2}[LRC]?(?:/\\d{2}[LRC]?)?)', TWY = '([A-Z]{1,2}\\d{0,2})', place = `(?:RWY ${RWY}|TWY ${TWY})(?![A-Z\\d])`, end = '(?![\\w/])'
+  const crossing = '(?:INT|INTXN|INTERSECTION|JUNCTION|CRUZAMENTO|INTERSEC?CAO|JUNCAO)', link = '(?: (?:OF|WITH|COM|DAS?|DOS?|DE|AS?|O|THE|BTN))*'
+  const t = normalize(text)
+  const m = new RegExp(` ${crossing}${link} ${place}(?: ?/ ?| (?:AND|WITH|COM|E|X)${link} )(?:RWY ${RWY}|(?:TWY )?${TWY})${end}`).exec(t)
+    ?? new RegExp(` ${place}(?:(?!RWY|TWY)[^.;]){0,60}? (?:${crossing}|ABM|ABEAM|AT|ALTURA)${link} ${place}${end}`).exec(t)
+  if (!m) return undefined
+  const one = (rwy?: string, twy?: string): Reference => (rwy ? { kind: 'runway', name: rwy } : { kind: 'taxiway', name: twy! })
+  return [one(m[1], m[2]), one(m[3], m[4])]
+}
+
+/** Something in the way. Where people already work on it, the work site shows it. */
+function readBlocked(text: string): Site[] {
+  const t = plain(text), wide = STRANDED.test(t)
+  if (GONE.test(t) || hasWorks(text) || (!wide && !HAZARD.test(t))) return []
+  const places = readPositions(t), meets = readMeeting(text), stand = / (?:ON|AT|IN|NO|NA|EM) (?:THE )?STAND ([A-Z]{0,2}\d{1,3}[A-Z]?)(?!\w)/.exec(normalize(text))?.[1]
+  const more = { ...(wide && { wide }), ...(BLOCKS.test(t) && { shut: true }) }
+  if (places.length) return [{ kind: 'blocked', at: middleOf(places), ...more }]
+  // The cones at a closed stand already say it.
+  if (!meets && !stand && readClosures(text).some((c) => c.kind === 'stand')) return []
+  return [{ kind: 'blocked', at: null, ...(meets ? { meets } : stand && { stand }), ...more }]
+}
+
+const middleOf = (places: Point[]): Point => {
+  const mean = (of: (p: Point) => number) => places.reduce((sum, p) => sum + of(p), 0) / places.length
+  return { lat: mean((p) => p.lat), lon: mean((p) => p.lon) }
+}
+
+/** Cranes, works that close nothing, and things in the way. A place the notice does not give is null. */
 export function readSites(text: string): Site[] {
   const t = plain(text), kind = CRANE.test(t) ? 'crane' : WORKS.test(t) && !readClosures(text).length ? 'works' : null
-  if (!kind || GONE.test(t)) return []
+  if (!kind) return readBlocked(text)
+  if (GONE.test(t)) return []
   const places = readPositions(t)
   if (!places.length) return [{ kind, at: null }]
   // The corners of an area are not one crane each.
-  if (/\b(?:AREA|BOUNDED|POLYGON|POLIGONO|DELIMITAD[AO]|LIMITAD[AO])\b/.test(t) || kind === 'works') {
-    const middle = (of: (p: Point) => number) => places.reduce((sum, p) => sum + of(p), 0) / places.length
-    return [{ kind, at: { lat: middle((p) => p.lat), lon: middle((p) => p.lon) } }]
-  }
+  if (/\b(?:AREA|BOUNDED|POLYGON|POLIGONO|DELIMITAD[AO]|LIMITAD[AO])\b/.test(t) || kind === 'works') return [{ kind, at: middleOf(places) }]
   return places.map((at) => ({ kind, at }))
 }
 
@@ -61,6 +95,19 @@ const prop = (kind: ObjectKind, ahead: number, right: number, heading = 0): Prop
 const cones = (ends: number[], across: number[], sides: number, along: number[]) => [
   ...ends.flatMap((a) => across.map((r) => prop('cone', a, r))), ...along.flatMap((a) => [prop('cone', a, -sides), prop('cone', a, sides)]),
 ]
+
+/** Cones around a point, wider ahead than across, and the operations car next to them, its beacons on. */
+const around = (long: number, wide: number, count: number, car: number): Scene => ({
+  radius: car + 3, side: wide,
+  props: [
+    ...Array.from({ length: count }, (_, i) => { const a = ((i + 0.5) / count) * 2 * Math.PI; return prop('cone', long * Math.cos(a), wide * Math.sin(a)) }),
+    prop('pickup', -car, 0, 12),
+  ],
+})
+/** A hole, water, something that fell. */
+export const AROUND_SPOT = around(3.2, 3.2, 8, 8)
+/** An aircraft that cannot leave by itself. */
+export const AROUND_AIRCRAFT = around(13, 8, 14, 18)
 
 /** On a runway: the excavator loads the lorry from the side. */
 export const WIDE: Scene = {

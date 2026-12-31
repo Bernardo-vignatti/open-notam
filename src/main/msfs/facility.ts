@@ -2,7 +2,7 @@
 // Fields and types: SimConnect_AddToFacilityDefinition in the MSFS 2020 SDK.
 import type { RawBuffer, RecvFacilityData } from 'node-simconnect'
 import { offset } from '../../shared/geo.ts'
-import type { Airport, Runway, TaxiKind } from '../../shared/types.ts'
+import type { Airport, Runway, Stand, TaxiKind } from '../../shared/types.ts'
 
 type Type = 'f64' | 'f32' | 'i32' | 'u32' | 's32'
 type Block = Record<string, Type>
@@ -15,7 +15,7 @@ export const BLOCKS = {
     PRIMARY_NUMBER: 'i32', PRIMARY_DESIGNATOR: 'i32', SECONDARY_NUMBER: 'i32', SECONDARY_DESIGNATOR: 'i32',
   },
   TAXI_POINT: { BIAS_X: 'f32', BIAS_Z: 'f32' },
-  TAXI_PARKING: { BIAS_X: 'f32', BIAS_Z: 'f32' },
+  TAXI_PARKING: { TYPE: 'i32', NAME: 'i32', SUFFIX: 'i32', NUMBER: 'u32', HEADING: 'f32', RADIUS: 'f32', BIAS_X: 'f32', BIAS_Z: 'f32' },
   TAXI_PATH: { TYPE: 'i32', WIDTH: 'f32', START: 'i32', END: 'i32', NAME_INDEX: 'u32' },
   TAXI_NAME: { NAME: 's32' },
 } satisfies Record<string, Block>
@@ -52,6 +52,11 @@ export function runwayName(number: number, designator: number): string {
   return base + (DESIGNATOR[designator] ?? '')
 }
 
+/** Stands may have a letter before the number, after it, or both. 'Parking' and the compass points are not letters. */
+const letter = (code: number) => (code >= 12 && code <= 37 ? String.fromCharCode(65 + code - 12) : '')
+/** Boats, fuel and service vehicles have places of their own. */
+const NOT_FOR_AIRCRAFT = [11, 12, 13]
+
 const TAXI_KIND: Record<number, TaxiKind> = { 1: 'taxi', 2: 'runway', 3: 'parking', 4: 'taxi', 5: 'closed' }
 
 /** Collects the messages of one request and puts the airport together at the end. */
@@ -82,6 +87,9 @@ export class AirportReply {
       const to = place((kind === 'parking' ? this.rows.TAXI_PARKING : this.rows.TAXI_POINT)[n(p, 'END')])
       return from && to ? [{ kind, from, to, width: n(p, 'WIDTH'), name: String(this.rows.TAXI_NAME[n(p, 'NAME_INDEX')]?.NAME ?? '') }] : []
     })
-    return { icao, name: String(a.NAME), ...origin, altitude: n(a, 'ALTITUDE'), runways, taxiways }
+    const stands = this.rows.TAXI_PARKING.filter((p) => !NOT_FOR_AIRCRAFT.includes(n(p, 'TYPE'))).map((p): Stand => ({
+      ...place(p)!, name: `${letter(n(p, 'NAME'))}${n(p, 'NUMBER')}${letter(n(p, 'SUFFIX'))}`, heading: n(p, 'HEADING'), radius: n(p, 'RADIUS'),
+    }))
+    return { icao, name: String(a.NAME), ...origin, altitude: n(a, 'ALTITUDE'), runways, taxiways, stands }
   }
 }

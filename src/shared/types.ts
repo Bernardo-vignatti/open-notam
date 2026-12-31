@@ -15,6 +15,16 @@ export type TaxiKind = 'taxi' | 'runway' | 'parking' | 'closed' | 'other'
 
 export interface TaxiSegment { kind: TaxiKind; name: string; width: number; from: Point; to: Point }
 
+/** Where an aircraft parks. `at` is the middle of the place. */
+export interface Stand extends Point {
+  /** '51', 'A5', '12B'. */
+  name: string
+  /** Where the nose of a parked aircraft points. Degrees, true. */
+  heading: number
+  /** Metres. */
+  radius: number
+}
+
 /** An airport the way the simulator has it loaded, which may be an add-on scenery. */
 export interface Airport extends Point {
   icao: string
@@ -22,6 +32,7 @@ export interface Airport extends Point {
   altitude: number
   runways: Runway[]
   taxiways: TaxiSegment[]
+  stands: Stand[]
 }
 
 export interface Placement extends Point {
@@ -61,22 +72,37 @@ export interface Closure {
   limited?: boolean
   /** There are people and machines working on it. */
   works?: boolean
+  /** How long it stays closed at a time. */
+  lasts?: 'hours' | 'days' | 'months'
   /** The notice it came from. */
   source?: string
 }
 
-/** Something a notice puts at the airport. `at` is null when it does not say where. */
-export interface Site { kind: 'crane' | 'works'; at: Point | null; source?: string }
+/** Something a notice puts at the airport. `at` is null when it does not give coordinates. */
+export interface Site {
+  /** `blocked`: something lies in the way, such as an aircraft that broke down or a hole. */
+  kind: 'crane' | 'works' | 'blocked'
+  at: Point | null
+  /** Where two of them meet, or the stand, when that is how the notice says the place. */
+  meets?: [Reference, Reference]
+  stand?: string
+  /** As big as an aircraft. */
+  wide?: boolean
+  /** The notice says nobody gets past. */
+  shut?: boolean
+  source?: string
+}
 
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
-  // Modelled, and not placed by any scene yet: how a work site is laid out is still to be decided (docs/PLANO.md).
-  | 'van' | 'wheel-loader' | 'soil-heap' | 'gravel-heap' | 'traffic-drum' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
+  | 'traffic-drum'
+  // Modelled, and not placed by any scene yet: they are for the work sites in docs/PLANO.md.
+  | 'van' | 'wheel-loader' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 
 /** Why something in a notice is not in the simulator, or not all of it. */
 export interface Problem {
-  what: 'no-runway' | 'no-taxiway' | 'unknown-stretch' | 'open-runway' | 'not-shown' | 'only-for-some' | 'too-many' | 'repeated' | 'no-place' | 'too-far' | 'in-the-way'
+  what: 'no-runway' | 'no-taxiway' | 'no-stand' | 'which-apron' | 'unknown-stretch' | 'open-runway' | 'still-open' | 'only-for-some' | 'too-many' | 'repeated' | 'no-place' | 'too-far' | 'in-the-way'
   name: string
   source?: string
 }

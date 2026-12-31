@@ -1,6 +1,6 @@
 // Keeps the simulator showing what the notices say right now, for one airport at a time.
 import { EventEmitter } from 'node:events'
-import { statusAt } from '../shared/notam/active.ts'
+import { lasts, statusAt } from '../shared/notam/active.ts'
 import { readClosures } from '../shared/notam/closures.ts'
 import { parsePasted } from '../shared/notam/parse.ts'
 import { objectKey, planNotices } from '../shared/notam/plan.ts'
@@ -130,8 +130,8 @@ export class Engine extends EventEmitter {
     const mine = [...this.pasted, ...this.planned].filter((n, i, all) => (!n.icao || n.icao === airport.icao) && all.findIndex((x) => x.id === n.id && x.text === n.text) === i)
     // Two pasted sentences may have the same made-up number, so the position tells them apart.
     const views = mine.map((notam, i) => {
-      const source = String(i), works = hasWorks(notam.text)
-      return { notam, status: statusAt(notam, now), closures: readClosures(notam.text).map((c) => ({ ...c, works, source })), sites: readSites(notam.text).map((s) => ({ ...s, source })) }
+      const source = String(i), own = { source, works: hasWorks(notam.text), lasts: lasts(notam) }
+      return { notam, status: statusAt(notam, now), closures: readClosures(notam.text).map((c) => ({ ...c, ...own })), sites: readSites(notam.text).map((s) => ({ ...s, source })) }
     })
     const active = views.filter((v) => v.status === 'active')
     const plan = planNotices(airport, active.flatMap((v) => v.closures), active.flatMap((v) => v.sites))

@@ -33,6 +33,7 @@ const points: [string, number, number][] = [
   ['b1', -1440, 180], ['b2', -500, 180], ['b3', 600, 180], ['b4', 1440, 180],
   ['c2', -500, 300], ['c3', 600, 300],
   // To the north runway. The hold line of each side has its own point, as in real sceneries.
+  ['c4', -200, 300], ['c5', -100, 300], ['c6', 0, 300],
   ['f1', -500, -80], ['f2', -500, -320], ['f3', -500, -409],
 ]
 const index = (name: string) => points.findIndex((p) => p[0] === name)
@@ -40,6 +41,8 @@ const TYPE = { taxi: 1, runway: 2, parking: 3 }
 const path = (type: keyof typeof TYPE, name: string, ...through: string[]) => through.slice(1).map((to, i): Row => ({
   TYPE: TYPE[type], WIDTH: type === 'runway' ? 45 : 23, START: index(through[i]), END: type === 'parking' ? Number(to) : index(to), NAME_INDEX: NAMES.indexOf(name),
 }))
+/** Numbers and letters as in the SDK: 10 is a gate, 12 is gate A. The nose points away from the taxiway. */
+const stand = (number: number, ahead: number, right: number, radius: number, name = 10, suffix = 0): Row => ({ TYPE: 9, NAME: name, SUFFIX: suffix, NUMBER: number, HEADING: (south.heading + 90) % 360, RADIUS: radius, ...bias(ahead, right) })
 const bias = (ahead: number, right: number): Row => { const { east, north: up } = delta(origin, alongRunway(south, ahead, right)); return { BIAS_X: east, BIAS_Z: up } }
 
 export const world: World = {
@@ -47,15 +50,16 @@ export const world: World = {
     AIRPORT: [{ LATITUDE: origin.lat, LONGITUDE: origin.lon, ALTITUDE: 750, NAME: 'Guarulhos' }],
     RUNWAY: [row(north), row(south)],
     TAXI_POINT: points.map(([, ahead, right]) => bias(ahead, right)),
-    TAXI_PARKING: [bias(50, 380)],
+    // The fuel truck parks beside 53.
+    TAXI_PARKING: [stand(50, 600, 380, 26), stand(51, -200, 350, 26), stand(52, -100, 350, 26), stand(53, 0, 350, 26, 10, 12), { ...stand(99, 60, 350, 8), TYPE: 13 }],
     TAXI_PATH: [
       ...path('runway', '', 'r1', 'r2', 'r3', 'r4'),
       ...path('taxi', 'B', 'b1', 'b2', 'b3', 'b4'),
-      ...path('taxi', 'C', 'c2', 'c3'),
+      ...path('taxi', 'C', 'c2', 'c4', 'c5', 'c6', 'c3'),
       ...path('taxi', 'E1', 'b1', 'r1'), ...path('taxi', 'E2', 'b2', 'r2'), ...path('taxi', 'E3', 'b3', 'r3'), ...path('taxi', 'E4', 'b4', 'r4'),
       ...path('taxi', 'F', 'r2', 'f1', 'f2', 'f3'),
       ...path('taxi', 'G', 'b2', 'c2'), ...path('taxi', 'H', 'b3', 'c3'),
-      ...path('parking', 'C', 'c3', '0'),
+      ...path('parking', '', 'c3', '0'), ...path('parking', '', 'c4', '1'), ...path('parking', '', 'c5', '2'), ...path('parking', '', 'c6', '3'),
     ],
     TAXI_NAME: NAMES.map((NAME) => ({ NAME })),
   },

@@ -1,6 +1,15 @@
 // What a notice closes, from its text in English, Portuguese or the usual mix of both.
 import type { Closure, Reference } from '../types.ts'
 
+const DESIGNATOR = /\d{2}[LRC]?(?:\/\d{2}[LRC]?)?/
+const TAXI_NAME = /[A-Z]{1,2}\d{0,2}/
+const STAND_NAME = /[A-Z]{0,2}\d{1,3}[A-Z]?/
+const list = (name: RegExp) => new RegExp(`(?:${name.source})(?:(?: ?, ?(?:AND )?| AND )(?:${name.source})(?![\\w/]))*`)
+/** Only when it is the thing itself: "TWY A NOT AVBL" closes it, "TWY A LGT NOT AVBL" and "LGT ON TWY A NOT AVBL" do not. */
+const NAMED = `(?:TWY ${list(TAXI_NAME).source}|STANDS? ${list(STAND_NAME).source}|APN(?: [A-Z\\d]{1,2})?|RWY ${list(DESIGNATOR).source})(?![\\w/])`
+const SHUT = new RegExp(`(?<! (?:AT|ON|IN|OF|TO|FOR|VIA|FM|DE|D[AO]S?|N[AO]S?|PARA)(?: THE)? )(\\b${NAMED})(?: IS| ARE| ESTA| ESTAO)? (?:BLOCKED|BLKD|BLOQUEAD[AO]S?|OBSTRUID[AO]S?|OUT OF SER(?:VICE)?|FORA DE SERVICO|(NOT AVBL|NOT AVAILABLE|UNAVBL|UNAVAILABLE|(?:NAO DISPONIVE|INDISPONIVE)(?:L|IS)))\\b`, 'g')
+const SHUTTING = new RegExp(`\\b(?:BLOCKING|OBSTRUCTING|BLOQUEANDO|OBSTRUINDO) (?:(?:AS?|OS?|THE) )?(${NAMED})`, 'g')
+
 const LETTERS: Record<string, string> = {
   ALPHA: 'A', ALFA: 'A', BRAVO: 'B', CHARLIE: 'C', DELTA: 'D', ECHO: 'E', FOXTROT: 'F', FOXTROTT: 'F', GOLF: 'G', HOTEL: 'H', INDIA: 'I', JULIETT: 'J', JULIET: 'J', JULIETTE: 'J',
   KILO: 'K', LIMA: 'L', MIKE: 'M', NOVEMBER: 'N', OSCAR: 'O', PAPA: 'P', QUEBEC: 'Q', ROMEO: 'R', SIERRA: 'S', TANGO: 'T', UNIFORM: 'U', VICTOR: 'V', WHISKEY: 'W', XRAY: 'X', YANKEE: 'Y', ZULU: 'Z',
@@ -12,7 +21,7 @@ export function normalize(text: string): string {
     .replace(/\b(PISTAS?|FAIXAS?) DE (TAXI|TAXIAMENTO|ROLAMENTO)\b|\bTAXI ?(?:WAY|LANE)S?\b|\bTWYS\b|\bTXL\b/g, 'TWY')
     .replace(/\bRUNWAYS?\b|\bPISTAS?\b|\bRWYS\b/g, 'RWY')
     .replace(/\bPATIOS?\b|\bAPRONS?\b/g, 'APN')
-    .replace(/\b(POSICAO|POSICOES|STANDS?|ACFT STANDS?|PRKG STANDS?|BOX)\b/g, 'STAND')
+    .replace(/\b(?:(?:ACFT |PRKG |PARKING )?STANDS?|(?:PRKG|PARKING) (?:PSN|POSITIONS?|SPOTS?)|(?:POSICAO|POSICOES)(?: DE (?:ESTACIONAMENTO|PARADA))?|GATES?|BOX(?:ES)?)\b(?: (?:NR|N|NUMEROS?|NUMBERS?)\b)?/g, 'STAND')
     .replace(/\b(AERODROMO|AERODROME|AEROPORTO|AIRPORT|AP)\b/g, 'AD')
     .replace(/\b(CABECEIRAS?|THRESHOLDS?)\b/g, 'THR')
     .replace(/\b(FECHAD[AO]S?|INTERDITAD[AO]S?|CLOSED)\b/g, 'CLSD')
@@ -25,11 +34,10 @@ export function normalize(text: string): string {
     // "E" is "and" in Portuguese, but also a taxiway: only between two things that can be joined.
     .replace(/(?<=[\w)]) (?:E|&) (?=(?:A |AS |O |OS )?(?:RWY|TWY|APN|STAND|THR|AD|TKOF|LDG|DECOLAGEM|POUSO|\d|[A-Z]\d{0,2}\b))/g, ' AND ')
     .replace(/\s+/g, ' ')
+    .replace(SHUTTING, '. $1 CLSD')
+    // One direction of a runway may be out of use while the other is fine.
+    .replace(SHUT, (all, what: string, idle?: string) => (idle && /^RWY (?!.*\/)/.test(what) ? all : `${what} CLSD`))
 }
-
-const DESIGNATOR = /\d{2}[LRC]?(?:\/\d{2}[LRC]?)?/
-const TAXI_NAME = /[A-Z]{1,2}\d{0,2}/
-const list = (name: RegExp) => new RegExp(`(?:${name.source})(?:(?: ?, ?(?:AND )?| AND )(?:${name.source})(?![\\w/]))*`)
 
 function reference(text: string): Reference | null {
   const t = text.trim().replace(/^(?:AS?|OS?|THE) (?=\w)/, '')
@@ -51,6 +59,27 @@ function restriction(after: string): Pick<Closure, 'taxiable' | 'limited'> {
   const scope = /^(?:FOR|TO|PARA|P\/)? ?([^.]*?)(?= DUE | EXC |\.|$)/.exec(t)?.[1] ?? ''
   if (landing.test(scope) || takeoff.test(scope)) return landing.test(scope) && takeoff.test(scope) ? { taxiable: true } : { limited: true }
   return /^(?:FOR|TO|PARA|P\/) /.test(t) || /^(?:IFR|VFR|ACFT|WINGSPAN|NGT|EXC (?:ACFT|AERONAVE|HEL))\b/.test(t) ? { limited: true } : {}
+}
+
+const TO = ' ?(?:-|TO|A|ATE|THRU|THROUGH) ?'
+const STANDS = `${STAND_NAME.source}(?:(?: ?, ?(?:AND )?| AND |${TO})${STAND_NAME.source})*`
+
+/** '1 TO 3, A5' is 1, 2, 3 and A5. A range that makes no sense is '?'. */
+function standNames(text: string): string[] {
+  return text.split(/ ?, ?(?:AND )?| AND /).flatMap((part) => {
+    const m = new RegExp(`^([A-Z]*)(\\d+)${TO}([A-Z]*)(\\d+)$`).exec(part)
+    if (!m) return new RegExp(`^${STAND_NAME.source}$`).test(part) ? [part] : ['?']
+    const [, letter, first, other, last] = m, count = Number(last) - Number(first) + 1
+    if ((other && other !== letter) || count < 2 || count > 40) return ['?']
+    return Array.from({ length: count }, (_, i) => letter + (Number(first) + i))
+  })
+}
+
+/** What tells one apron from another: '2', 'NORTE', 'MAIN'. Empty when the notice just says the apron. */
+function apronName(before: string): string {
+  const [, ahead, behind] = /(?:^|[ ,])([A-Z]*) ?APN(.*)$/.exec(before.trim()) ?? []
+  const name = (behind ?? '').replace(/\b(?:DE|DO|DA|DOS|DAS|ESTACIONAMENTO|MANOBRAS?|AERONAVES?|ACFT|PRKG|PARKING|AREA|AD|AND|TWY|RWY|ESTA|IS)\b|[ ,]+/g, ' ').trim()
+  return name || (/^(?:MAIN|NORTH|SOUTH|EAST|WEST|GA|CARGO|MIL|N|S|E|W|NE|NW|SE|SW|TERMINAL|REMOTE|CENTRAL)$/.test(ahead ?? '') ? ahead : '')
 }
 
 export function readClosures(text: string): Closure[] {
@@ -94,9 +123,9 @@ export function readClosures(text: string): Closure[] {
       }
       const rest = before.replace(new RegExp(` RWY (${list(DESIGNATOR).source})(?= |,|$)`, 'g'), (_, names: string) => { add('runway', names); return ' ' })
         .replace(new RegExp(` TWY (${list(TAXI_NAME).source})(?= |,|$)`, 'g'), (_, names: string) => { add('taxiway', names); return ' ' })
-      const stand = / STAND ((?:[A-Z]?\d+[A-Z]?)(?:(?: ?, ?| AND )[A-Z]?\d+[A-Z]?)*)/.exec(rest)
-      if (stand) add('stand', stand[1])
-      else if (/ APN(?: |$)/.test(rest)) found.push({ kind: 'apron', name: '', ...extra })
+      const stand = new RegExp(` STAND (${STANDS})(?= |,|$)`).exec(rest)
+      if (stand) for (const name of standNames(stand[1])) found.push({ kind: 'stand', name, ...(name === '?' && { between: [{ kind: 'apron', name: '?' }, { kind: 'apron', name: '?' }] as Closure['between'] }), ...extra })
+      else if (/ APN(?: |$)/.test(rest)) found.push({ kind: 'apron', name: apronName(rest), ...extra })
       if (/ RWY *$/.test(rest)) found.push({ kind: 'runway', name: '', ...extra })
       if (/ AD(?: [A-Z]{4})? *$/.test(rest)) found.push({ kind: 'aerodrome', name: '', ...extra })
     }

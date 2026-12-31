@@ -13,6 +13,7 @@ const taxi = (name: string, points: [number, number][], kind: TaxiSegment['kind'
 const airport: Airport = {
   icao: 'TEST', name: 'Test', ...origin, altitude: 0,
   runways: [runway(['09', '27'], 90)],
+  stands: [],
   taxiways: [
     ...taxi('A', [[-1400, -200], [0, -200], [1400, -200]]), ...taxi('A1', [[-1400, 0], [-1400, -200]]), ...taxi('A2', [[0, 0], [0, -100], [0, -200]]), ...taxi('A3', [[1400, 0], [1400, -200]]),
     ...taxi('B', [[0, -200], [0, -400]]), ...taxi('', [[-1400, 0], [0, 0], [1400, 0]], 'runway'), ...taxi('B', [[0, -400], [40, -420]], 'parking'),
@@ -90,7 +91,7 @@ describe('a closed taxiway', () => {
 describe('what cannot be shown', () => {
   it.each([
     ['RWY 15/33 CLSD', 'no-runway'], ['TWY Z CLSD', 'no-taxiway'], ['TWY A CLSD BTN HANGAR 3 AND TWY A2', 'unknown-stretch'], ['TWY A PARTIALLY CLSD', 'unknown-stretch'],
-    ['STAND 5 CLSD', 'not-shown'], ['RWY 09/27 CLSD FOR LDG', 'only-for-some'],
+    ['STAND 5 CLSD', 'no-stand'], ['STANDS 90 TO 10 CLSD', 'unknown-stretch'], ['APN CLSD', 'which-apron'], ['RWY 09/27 CLSD FOR LDG', 'only-for-some'],
   ])('%s: %s', (text, what) => expect(plan(text)).toMatchObject({ objects: [], problems: [{ what }] }))
   it('says when a notice repeats another, as in Portuguese and English', () => {
     const { objects, problems } = plan('PISTA 09/27 FECHADA. RWY 09/27 CLSD')

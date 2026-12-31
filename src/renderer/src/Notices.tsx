@@ -7,14 +7,17 @@ const STATUS = { active: () => t('Active now'), later: () => t('Not now'), over:
 const why = ({ what, name }: Problem): string => ({
   'no-runway': () => t('This scenery has no runway {name}.', { name: name || '?' }),
   'no-taxiway': () => t('This scenery has no taxiway {name}.', { name }),
-  'unknown-stretch': () => t('Only a part of {name} is closed, and the app cannot tell which.', { name }),
+  'unknown-stretch': () => name && name !== '?' ? t('Only a part of {name} is closed, and the app cannot tell which.', { name }) : t('Only a part is closed, and the app cannot tell which.'),
   'open-runway': () => t('Some objects were left out to keep runway {name} free.', { name }),
-  'not-shown': () => t('Stands and aprons are not shown yet.'),
+  'no-stand': () => t('This scenery has no stand {name}.', { name }),
+  'which-apron': () => t('The simulator does not say which apron is which, so nothing was placed.'),
+  'still-open': () => t('Something is reported on the pavement, but it is still in use, so nothing was placed.'),
   'only-for-some': () => t('Closed only for some aircraft or operations.'),
   'too-many': () => t('Some objects were left out: the limit is {name}.', { name }),
-  'no-place': () => name === 'crane' ? t('There is a crane, but the notice does not give its exact position.') : t('There are works, but the notice does not give their exact position.'),
+  'no-place': () => name === 'crane' ? t('There is a crane, but the notice does not give its exact position.')
+    : name === 'blocked' ? t('Something is in the way, but the notice does not give its exact position.') : t('There are works, but the notice does not give their exact position.'),
   'too-far': () => t('The position given is too far from the airport.'),
-  'in-the-way': () => t('The position given is too close to a runway or taxiway, so nothing was placed.'),
+  'in-the-way': () => t('There is no room beside a runway or taxiway in use, so nothing was placed there.'),
   repeated: () => t('Another notice already closes this.'),
 })[what]()
 

@@ -14,6 +14,7 @@ const airport: Airport = {
     { ...origin, altitude: 0, heading: 90, length: 3000, width: 45, ends: ['09', '27'] },
     { ...offset(origin, 700, 0), altitude: 0, heading: 180, length: 1600, width: 45, ends: ['18', '36'] },
   ],
+  stands: [],
   taxiways: [...taxi('A', [[-1400, -200], [0, -200], [500, -200]]), ...taxi('A1', [[-1400, 0], [-1400, -200]]), ...taxi('A2', [[0, 0], [0, -200]])],
 }
 const plan = (text: string, a = airport) => planNotices(a, readClosures(text).map((c) => ({ ...c, works: hasWorks(text), source: '0' })), readSites(text).map((s) => ({ ...s, source: '0' })))

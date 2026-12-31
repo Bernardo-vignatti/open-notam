@@ -41,8 +41,9 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 | ✅ **Conexão com o simulador** | Encontra o MSFS, lê pistas e taxiways, coloca e remove objetos. Testado com um simulador falso, ainda não no MSFS. |
 | ✅ **Produção dos modelos** | Do texto ao glTF do MSFS 2020, com o exportador da Asobo. |
 | ✅ **Pistas e taxiways fechadas** | Pelo texto do aviso, em português ou inglês, no horário dele. Inteiras ou só um trecho. |
+| ✅ **Fechamentos sem obra** | Cones, tambores ou barreiras, conforme a duração, em taxiways, posições e pátios fechados. Cones e a caminhonete de operações em volta de algo no caminho, como um buraco ou uma aeronave parada, quando o aviso diz onde. |
 | ✅ **Obras e guindastes** | Máquinas, cones e trabalhadores no trecho fechado para obras, longe do que está em uso. O guindaste fica na coordenada do aviso. |
-| ✅ **Modelos 3D** | X iluminado, barreira, cone, cerca, escavadeira, rolo, caminhão, guindaste, torre de iluminação, caminhonete e trabalhadores. Uma van, uma pá carregadeira e dez itens de canteiro também estão modelados, mas ainda não entram em cena. Ainda não vistos no MSFS. |
+| ✅ **Modelos 3D** | X iluminado, barreira, cone, cerca, escavadeira, rolo, caminhão, guindaste, torre de iluminação, caminhonete e trabalhadores. Também há um tambor, e uma van, uma pá carregadeira e nove itens de canteiro que ainda não entram em cena. Ainda não vistos no MSFS. |
 | ✅ **NOTAMs colados** | De qualquer país, no formato da OACI. |
 | 🧪 **Seu plano do SimBrief** | Digite seu nome de usuário, sem chave e sem senha. Os NOTAMs da origem, do destino e das alternativas vêm do seu último plano. Ainda não testado com um plano real. |
 | 🔜 **Qualquer aeroporto, sozinho** | NOTAMs do mundo todo sem você precisar de chave, quando o projeto tiver acesso a uma fonte. |
@@ -79,7 +80,8 @@ A conexão com o simulador fica em `src/main/msfs/`, o simulador falso em `src/s
 
 - A pista fechada vai estar fechada só para os seus olhos. O ATC e o tráfego do simulador vão continuar usando.
 - Quando o aviso fecha só uma parte e o Open-NOTAM não sabe qual, ou o horário não está claro, ele avisa e não coloca nada.
-- Posições e pátios aparecem na lista, mas não no simulador.
+- O simulador não dá nome aos pátios. Quando o aeroporto tem mais de um, o pátio fechado aparece só na lista.
+- As posições são achadas pelo número, e o cenário pode ter uma numeração diferente da real.
 - Você digita o aeroporto. Ele ainda não acompanha o avião.
 - Só MSFS 2020, no Windows.
 

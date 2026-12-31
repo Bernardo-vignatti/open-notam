@@ -41,8 +41,9 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 | ✅ **Simulator link** | Finds MSFS, reads runways and taxiways, places and removes objects. Tested against a fake simulator, not yet in MSFS. |
 | ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. |
 | ✅ **Closed runways and taxiways** | From the text of the notice, in English or Portuguese, during its hours. Whole, or only a stretch. |
+| ✅ **Closures without works** | Cones, drums or barriers, depending on how long it lasts, at closed taxiways, stands and aprons. Cones and the operations car around something in the way, such as a hole or a broken-down aircraft, when the notice says where. |
 | ✅ **Works and cranes** | Machines, cones and workers on the stretch closed for works, away from what is in use. A crane stands at the position in the notice. |
-| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. A van, a wheel loader and ten site items are modelled too, and not placed yet. Not seen in MSFS yet. |
+| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. There is a traffic drum too, and a van, a wheel loader and nine site items that are not placed yet. Not seen in MSFS yet. |
 | ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
 | 🧪 **Your SimBrief plan** | Type your username, no key and no password. The NOTAMs of your origin, destination and alternates come from your latest plan. Not tried with a real plan yet. |
 | 🔜 **Any airport, by itself** | Worldwide NOTAMs without a key for you, once the project has access to a source. |
@@ -79,7 +80,8 @@ The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, 
 
 - A closed runway will be closed to your eyes only. The simulator's ATC and traffic will keep using it.
 - When a notice closes only a part and Open-NOTAM cannot tell which, or its hours are not clear, it says so and places nothing.
-- Stands and aprons are listed, not shown.
+- The simulator does not name its aprons. When an airport has more than one, a closed apron is listed, not shown.
+- Stands are matched by number, and a scenery may number them differently from the real airport.
 - You type the airport. It does not follow the aircraft yet.
 - MSFS 2020 on Windows only.
 

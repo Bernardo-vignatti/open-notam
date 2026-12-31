@@ -2,8 +2,10 @@
 
 Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk> <Name[:lod][@x,y,heading]> ...
 A path to a .glb in place of a name shows a model that was not painted yet.
+GROUND=file.json puts taxiways, stands and grass under them instead of the slabs (see scripts/preview-scene.mjs).
 """
 import faulthandler
+import json
 import math
 import os
 import sys
@@ -20,16 +22,24 @@ numbers = lambda s: [float(v) for v in s.split(",")]  # noqa: E731
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
+read = {}
 for item in wanted:
     what, _, place = item.partition("@")
     name, _, lod = what.partition(":")
     x, y, heading = numbers(place) if place else (0, 0, 0)
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=name if name.endswith(".glb") else os.path.join(folder, f"OpenNOTAM_{name}_LOD{lod or 0}.gltf"))
     holder = bpy.data.objects.new(name, None)
     scene.collection.objects.link(holder)
-    for o in set(bpy.data.objects) - before - {holder}:
-        if o.parent is None:
+    if what in read:
+        # Another one of the same: same mesh and paint.
+        for o in read[what]:
+            twin = o.copy()
+            scene.collection.objects.link(twin)
+            twin.parent = holder
+    else:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=name if name.endswith(".glb") else os.path.join(folder, f"OpenNOTAM_{name}_LOD{lod or 0}.gltf"))
+        read[what] = [o for o in set(bpy.data.objects) - before if o.parent is None]
+        for o in read[what]:
             o.parent = holder
     holder.location, holder.rotation_euler = (x, y, 0), (0, 0, -math.radians(heading))
 
@@ -116,11 +126,43 @@ def plane(size, at, material):
 
 
 plane((1600, 1600), (0, 0, -0.05), surface("grass", [(0.07, (0.055, 0.062, 0.022), (0.115, 0.105, 0.045)), (1.5, (0.55, 0.55, 0.55), (1, 1, 1)), (30, (0.45, 0.45, 0.45), (1, 1, 1))], 1, 0.05))
+ground = json.load(open(os.environ["GROUND"])) if os.environ.get("GROUND") else None
 concrete = surface("concrete", [(0.45, (0.17, 0.165, 0.152), (0.27, 0.262, 0.245)), (9, (0.72, 0.72, 0.72), (1, 1, 1)), (150, (0.70, 0.70, 0.70), (1, 1, 1))], 0.85, slabs=True)
-for i in range(-8, 8):
-    for j in range(-8, 8):
-        plane((5.985, 5.985), (i * 6 + 3.4, j * 6 + 3.4, 0), concrete)
-plane((96, 96), (0.4, 0.4, -0.012), surface("joints", [(2, (0.02, 0.02, 0.02), (0.04, 0.04, 0.04))], 0.9))
+joints = surface("joints", [(2, (0.02, 0.02, 0.02), (0.04, 0.04, 0.04))], 0.9)
+
+
+def slabs(left, bottom, columns, rows):
+    for i in range(columns):
+        for j in range(rows):
+            plane((5.985, 5.985), (left + i * 6 + 3, bottom + j * 6 + 3, 0), concrete)
+    plane((columns * 6, rows * 6), (left + columns * 3, bottom + rows * 3, -0.012), joints)
+
+
+def flat_shape(points, height, material):
+    shape = bpy.data.meshes.new("flat")
+    shape.from_pydata([(x, y, height) for x, y in points], [], [list(range(len(points)))])
+    shape.materials.append(material)
+    scene.collection.objects.link(bpy.data.objects.new("flat", shape))
+
+
+def strip(x1, y1, x2, y2, thick, height, material):
+    long = math.hypot(x2 - x1, y2 - y1)
+    u, v = (x2 - x1) / long, (y2 - y1) / long
+    flat_shape([(x + v * s, y - u * s) for x, y, s in ((x1, y1, -thick / 2), (x1, y1, thick / 2), (x2, y2, thick / 2), (x2, y2, -thick / 2))], height, material)
+
+
+if ground:
+    asphalt = surface("asphalt", [(0.35, (0.050, 0.049, 0.047), (0.085, 0.083, 0.079)), (7, (0.75, 0.75, 0.75), (1, 1, 1)), (160, (0.55, 0.55, 0.55), (1, 1, 1))], 0.9, 0.006)
+    yellow = surface("yellow", [(6, (0.52, 0.33, 0.02), (0.66, 0.43, 0.03)), (90, (0.62, 0.62, 0.62), (1, 1, 1))], 0.8)
+    for area in ground.get("concrete", []):
+        slabs(*area)
+    for n, points in enumerate(ground.get("asphalt", [])):
+        # A hair apart in height, so that two that overlap do not flicker.
+        flat_shape(points, -0.004 + n * 0.0004, asphalt)
+    for *ends, thick in ground.get("lines", []):
+        strip(*ends, thick, 0.006, yellow)
+else:
+    slabs(-47.6, -47.6, 16, 16)
 
 
 def ring_of_trees(far, tall, shade, seed):
