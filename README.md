@@ -11,18 +11,18 @@ A closed runway is no longer just a line in the briefing. Free and open source.
 [![License: MIT](https://img.shields.io/badge/license-MIT-F5B81F)](LICENSE)
 ![Windows](https://img.shields.io/badge/PC-Windows%2010%2F11-24272C)
 ![MSFS](https://img.shields.io/badge/sim-MSFS%202020-24272C)
-![Electron](https://img.shields.io/badge/Electron-45-47848f?logo=electron&logoColor=white)
+[![Progress](https://img.shields.io/badge/phases-3%20of%209%20done-F5B81F)](ROADMAP.md)
 
-[Leia em português](README.pt-BR.md) · [Plan (pt-BR)](docs/PLANO.md)
+[Leia em português](README.pt-BR.md) · **[Roadmap: follow the progress](ROADMAP.md)** · [Contribute](CONTRIBUTING.md)
 
 <p align="center">
-  <img src="docs/airport.png" width="760" alt="App window with a closed runway at an example airport: an X at each end, barriers on the taxiways, and the notice next to it">
+  <img src="docs/machines.jpg" width="860" alt="Models on an apron: pickup, van, crane, dump truck, roller, lighted X, wheel loader, excavator, light tower and two workers">
 </p>
 
 </div>
 
 > [!IMPORTANT]
-> **Early development.** There is nothing to download yet. It will be an add-on: one folder in Community and a panel in the simulator's toolbar, with no program to run. Today a development app reads NOTAMs and places closed runways and taxiways in a fake simulator. The 3D models are made but not in the game. It has not been tried in MSFS yet.
+> **Early development.** There is nothing to download yet. It will come out as a beta first: one folder in Community and a panel in the simulator's toolbar, with no program to run. Today a development app reads NOTAMs and places the objects in a fake simulator. It has not been tried in MSFS yet, and the pictures here were rendered on a computer. Many vehicles and features are still to come.
 
 ## Why it exists
 
@@ -34,21 +34,36 @@ The idea comes from **[NOTAMO](https://notamo.flyingart.dev), by Flying Art**, w
 
 Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independent project with a much smaller scope, free and open source, for MSFS 2020. The code, the models and the textures here were made from scratch. Nothing was taken from NOTAMO, and nobody opened its files to see how it works. If you want the full product, go to theirs.
 
-## Status
+## Progress
 
-| | |
+| Phase | |
 |---|---|
-| ✅ **Simulator link** | Finds MSFS, reads runways and taxiways, places and removes objects. Tested against a fake simulator, not yet in MSFS. |
-| ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. |
-| ✅ **Closed runways and taxiways** | From the text of the notice, in English or Portuguese, during its hours. Whole, or only a stretch. |
-| ✅ **Closures without works** | Cones, drums or barriers, depending on how long it lasts, at closed taxiways, stands and aprons. Cones and the operations car around something in the way, such as a hole or a broken-down aircraft, when the notice says where. |
-| ✅ **Works and cranes** | Machines, cones and workers on the stretch closed for works, away from what is in use. A crane stands at the position in the notice. |
-| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. There is a traffic drum and a pothole too, and a van, a wheel loader, nine site items and five kinds of pavement damage that are not placed yet. Not seen in MSFS yet. |
-| ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
-| 🧪 **Your SimBrief plan** | Type your username, no key and no password. The NOTAMs of your origin, destination and alternates come from your latest plan. Not tried with a real plan yet. |
-| 🔜 **Any airport, by itself** | Worldwide NOTAMs without a key for you, once the project has access to a source. |
-| 🔜 **Add-on inside the simulator** | A toolbar panel and a module, in place of the Windows app used for development. Whether a module can place objects is still to be tried in MSFS. |
-| 🔜 **Easy to use** | Switches for each type of object, density, English and Portuguese. |
+| 0. Foundation | ✅ Done |
+| 1. Real NOTAMs | ✅ Done |
+| 2. First 3D models | ✅ Done, 29 models |
+| 2b. Scenes | 🔨 In progress, 2 of 5 |
+| 2c. More vehicles and mechanics | ⏳ Many still to come |
+| 3. Panel in the simulator | ⏳ Next |
+| 4. Proof in MSFS | ⏳ Needs a PC with the simulator |
+| 5. Beta | ⏳ First public download |
+| 6. v1.0 | ⏳ |
+
+What each one has, and what is missing: **[ROADMAP.md](ROADMAP.md)**. To know when the beta is out, use **Watch → Custom → Releases** at the top of this page.
+
+## What it already does
+
+In the development app, with a fake simulator:
+
+- **Closed runways and taxiways**, whole or only a stretch, during the hours of the notice. In English and Portuguese.
+- **Closures without works:** cones, drums or barriers at closed taxiways, stands and aprons, depending on how long it lasts. Cones and the operations car around something in the way, such as a hole or a broken-down aircraft, when the notice says where.
+- **Works and cranes:** machines, cones and workers on the closed stretch, away from what is in use. A crane stands at the position in the notice.
+- **Where the notices come from:** pasted text from any country, in the ICAO format, or your latest SimBrief plan with only your username. The plan has not been tried with a real one yet.
+
+<p align="center">
+  <img src="docs/scene.jpg" width="760" alt="A taxiway closed because of a hole: cones around it and the operations car beside them">
+</p>
+
+Not all models are in a scene yet. The van, the wheel loader, the site items and most of the pavement damage are waiting for the work sites, the current step.
 
 ## How it works
 
@@ -73,6 +88,10 @@ npm run test:e2e   # drives the whole app (needs Playwright)
 npm run dist       # installer in dist\
 npm run models     # 3D models, see models/README.md
 ```
+
+<details><summary>The development app</summary>
+<img src="docs/airport.png" width="760" alt="App window with a closed runway at an example airport: an X at each end, barriers on the taxiways, and the notice next to it">
+</details>
 
 The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, what both sides share in `src/shared/` and the React interface in `src/renderer/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.
 

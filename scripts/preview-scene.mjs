@@ -50,7 +50,8 @@ const [out, place, text, lasts = 'days', eye, aim = '0,0,1', lens = '35'] = proc
 if (!text) { console.error('Usage: npm run scene -- <out.png> <stands of the airport, or -> "<notice>" [hours|days|months] [eye] [aim] [lens]'); process.exit(1) }
 const plan = planNotices(airportWith(place === '-' ? [] : place.split(',')), readClosures(text).map((c) => ({ ...c, works: hasWorks(text), lasts })), readSites(text))
 for (const p of plan.problems) console.log(p.what, p.name)
-const items = plan.objects.map((o) => { const { east, north } = delta(origin, o); return `${TITLES[o.kind].replace('OpenNOTAM_', '')}@${east.toFixed(2)},${north.toFixed(2)},${Math.round(o.heading)}` })
+// In the pictures, a model with no turn faces south.
+const items = plan.objects.map((o) => { const { east, north } = delta(origin, o); return `${TITLES[o.kind].replace('OpenNOTAM_', '')}@${east.toFixed(2)},${north.toFixed(2)},${Math.round(o.heading + 180) % 360}` })
 console.log(items.join(' '))
 const file = join(mkdtempSync(join(tmpdir(), 'open-notam-')), 'ground.json')
 writeFileSync(file, JSON.stringify(ground()))

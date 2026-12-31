@@ -26,8 +26,8 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 | Pá carregadeira | 9 | Nova, com o teto corrigido. Aprovada |
 | Monte de terra, monte de brita | 8 | Novos. As bordas são recortadas no chão, sem terra espalhada em volta. Aprovados |
 | Tambor, barreira de concreto, tubos, paletes, contêiner, banheiro químico, bobina de cabo, painel de seta | 9 | Novos. Aprovados |
-| Trincas, buraco, remendo, faixa fresada, corte para cabo | 9 | Novos. **Falta aprovar** |
-| Vala | 8 | Nova. De perto e bem de lado, nota-se que o fundo é plano. **Falta aprovar** |
+| Trincas, buraco, remendo, faixa fresada, corte para cabo | 9 | Novos. Aprovados |
+| Vala | 8 | Nova. De perto e bem de lado, nota-se que o fundo é plano. Aprovada |
 
 **Peso:** cada veículo usa cerca de 66 MB da memória de vídeo com a textura no máximo. O próprio MSFS reduz isso conforme a opção de texturas da pessoa. O número certo só sai na fase 4.
 

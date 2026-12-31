@@ -8,7 +8,7 @@ Aprovado em 31 de dezembro de 2026.
 
 - **Add-on puro, não um programa externo.** A pessoa copia uma pasta para a Community e abre o painel na barra do jogo. Nada para instalar nem abrir à parte. [Como fica](#o-add-on).
 - **Código e modelos próprios.** O NOTAMO, da Flying Art, inspirou a ideia, mas a licença dele proíbe engenharia reversa e extração dos modelos. Só usamos o que está público no site deles. Não abrir, extrair nem copiar nada do pacote.
-- **Crédito ao NOTAMO sempre à vista:** nos dois READMEs, na tela "Sobre" do painel (fase 3) e na página do projeto (fase 5). Deixar claro que é inspiração, não cópia, e que o escopo aqui é bem menor.
+- **Crédito ao NOTAMO sempre à vista:** nos dois READMEs, na tela "Sobre" do painel (fase 3) e na página do projeto (fase 6). Deixar claro que é inspiração, não cópia, e que o escopo aqui é bem menor.
 - **Referências reais, sem marca.** Os modelos partem de medidas e fotos públicas de máquinas reais, só para acertar forma e proporção. Nada de logotipos, nomes ou desenho exclusivo de um fabricante.
 - **Layout lido do simulador**, para acompanhar o cenário que a pessoa tem instalado.
 - **X em pé, iluminado, em vez de pintado no chão.** Há relatos de que objetos estáticos não acompanham a inclinação do terreno.
@@ -19,15 +19,19 @@ Aprovado em 31 de dezembro de 2026.
 
 ## Fases
 
+A versão para o público, com o que está pronto, é o [ROADMAP](../ROADMAP.pt-BR.md). Ele e a tabela dos dois READMEs mudam junto com esta página.
+
 | Fase | Entrega | Pronta quando |
 |---|---|---|
 | 0. Base ✅ | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
 | 2. Modelos 3D ✅ | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de operações, trabalhadores, van de manutenção, pá carregadeira e itens de canteiro. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
 | 2b. Cenas 🔨 | [Canteiros de obra](#canteiro-de-obra), com etapas e defeitos no piso, e [fechamentos sem obra](#fechamentos-sem-obra) | Cada cena foi aprovada por imagem |
+| 2c. Mais veículos e mecânicas | Ainda faltam muitos. [Lista aberta](#mais-veículos-e-mecânicas), a definir | Cada um aprovado por imagem. Continua durante o beta |
 | 3. Painel no jogo | Identidade visual, lista de NOTAMs, tipos, densidade, num painel da barra do MSFS | Dá para usar sem ler manual |
 | 4. Prova no jogo | O módulo cria objetos de dentro do jogo, pacote dos modelos, luzes e sinalizadores funcionando, ajuste fino no MSFS | Objetos alinhados e no chão, luzes piscando, no MSFS de verdade |
-| 5. v1.0 | Pacote para a pasta Community, aviso de versão nova, página | Release publicada |
+| 5. Beta | Primeira versão pública: pacote para a pasta Community, marcada como beta no GitHub | Outras pessoas usam nos cenários delas e dizem o que ficou errado |
+| 6. v1.0 | Correções do beta, aviso de versão nova, página | Release publicada |
 
 A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetool` abre o próprio simulador. Ela pode vir antes, assim que houver um.
 
@@ -53,12 +57,12 @@ O programa do Windows que existe hoje continua no repositório só para desenvol
 
 **Dá para fazer agora**
 
-1. Aprovar as imagens dos [defeitos no piso](#defeitos-no-piso).
-2. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
-3. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
-4. Etapas pelas datas e trabalhadores pelo horário.
-5. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
-6. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
+1. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
+2. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
+3. Etapas pelas datas e trabalhadores pelo horário.
+4. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
+5. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
+6. Mais veículos e mecânicas, conforme a [lista](#mais-veículos-e-mecânicas).
 
 **Depende de algo de fora**
 
@@ -68,7 +72,18 @@ O programa do Windows que existe hoje continua no repositório só para desenvol
 
 **Para lançar**
 
-10. Pacote final para a pasta Community, aviso de versão nova, página do projeto e release da v1.0.
+10. Beta: pacote para a pasta Community, publicado como pré-lançamento no GitHub.
+11. v1.0: correções do beta, aviso de versão nova e página do projeto.
+
+## Mais veículos e mecânicas
+
+Ainda faltam muitos. Esta lista é só um ponto de partida, **nada nela está decidido**. Não precisa estar completa para lançar o beta.
+
+| Tipo | Ideias |
+|---|---|
+| Veículos de obra | fresadora, vibroacabadora, caminhão-pipa, varredora, caminhão de pintura de faixas |
+| Veículos de aeroporto | carro de bombeiros, rebocador, cortador de grama |
+| Mecânicas | máquinas que se movem, obra à noite com luz própria, objetos que seguem o aeroporto onde a pessoa está, mais tipos de NOTAM |
 
 ## Como o app decide
 
@@ -127,7 +142,7 @@ A conta usa só as datas, então quem voa no mesmo dia vê a mesma etapa. Obra c
 
 ### Defeitos no piso
 
-**Modelos prontos, falta aprovar as imagens.** Até onde sei, um objeto não consegue cavar o piso do jogo. Por isso cada defeito tem duas partes:
+**Modelos prontos e aprovados.** Até onde sei, um objeto não consegue cavar o piso do jogo. Por isso cada defeito tem duas partes:
 
 - **uma folha rente ao chão**, com o relevo, as sombras e as cores do estrago, e transparente nas bordas, para o piso do próprio cenário aparecer em volta. Serve tanto para asfalto quanto para concreto;
 - **peças de verdade em cima**: pedras soltas, terra, tábuas, cabo, tampa.

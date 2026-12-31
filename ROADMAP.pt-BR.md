@@ -1,0 +1,99 @@
+# Progresso
+
+[Read in English](ROADMAP.md) · [Voltar ao README](README.pt-BR.md)
+
+Onde o Open-NOTAM está e o que vem a seguir. Esta página muda junto com o código.
+
+**Agora: cenas, fase 2b.** Três de nove fases estão prontas. Ainda não há nada para baixar, e nada foi visto dentro do MSFS: todas as imagens daqui foram geradas no computador.
+
+| | Fase | Situação |
+|---|---|---|
+| 0 | [Base](#0-base-) | ✅ Pronta |
+| 1 | [NOTAM real](#1-notam-real-) | ✅ Pronta |
+| 2 | [Primeiros modelos 3D](#2-primeiros-modelos-3d-) | ✅ Pronta, 29 modelos |
+| 2b | [Cenas](#2b-cenas-) | 🔨 Em andamento, 2 de 5 |
+| 2c | [Mais veículos e mecânicas](#2c-mais-veículos-e-mecânicas-) | ⏳ Ainda faltam muitos |
+| 3 | [Painel no jogo](#3-painel-no-jogo-) | ⏳ Próxima |
+| 4 | [Prova no jogo](#4-prova-no-jogo-) | ⏳ Precisa de um PC com o simulador |
+| 5 | [Beta](#5-beta-) | ⏳ Primeira versão para baixar |
+| 6 | [v1.0](#6-v10-) | ⏳ |
+
+Não há datas. É um projeto de tempo livre, e cada fase termina quando fica boa o bastante.
+
+## 0. Base ✅
+
+- [x] Conexão com o simulador, testada com um falso
+- [x] Do texto ao glTF do MSFS 2020
+- [x] Testes a cada mudança
+
+## 1. NOTAM real ✅
+
+- [x] Pistas e taxiways fechadas, inteiras ou só um trecho
+- [x] Horários de cada aviso, em português e inglês
+- [x] Onde cada objeto fica, no layout do cenário carregado
+- [x] Avisos colados, e os NOTAMs de um plano do SimBrief (ainda não testado com um plano real)
+
+## 2. Primeiros modelos 3D ✅
+
+- [x] X iluminado, barreiras, cone, tambor, cerca, torre de iluminação e painel de seta
+- [x] Escavadeira, pá carregadeira, rolo, caminhão, guindaste, van e caminhonete de operações
+- [x] Trabalhadores e itens de canteiro: contêiner, banheiro, tubos, paletes, bobina de cabo, terra e brita
+- [x] Defeitos no piso: trincas, buraco, remendo, faixa fresada, vala e corte para cabo
+
+![Seis defeitos no piso: trincas, buraco, remendo, faixas fresadas, vala e corte para cabo](docs/pavement.jpg)
+
+## 2b. Cenas 🔨
+
+- [x] Fechamentos sem obra: taxiways, posições, pátios e algo no caminho
+- [x] Modelos dos defeitos no piso
+- [ ] **Canteiro de obra em camadas, em três tamanhos** (agora)
+- [ ] Uma cena para cada tipo de obra: primeiro recapeamento, buraco e vala, depois luzes e uma genérica
+- [ ] Etapas: o canteiro muda conforme as datas do aviso passam, e os trabalhadores seguem o horário dele
+
+![Uma taxiway fechada por causa de um buraco: cones em volta e a caminhonete de operações ao lado](docs/scene.jpg)
+
+## 2c. Mais veículos e mecânicas ⏳
+
+Ainda falta muita coisa, e isso continua durante o beta. A lista está aberta: são ideias, não promessas. [Sugira uma](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose).
+
+- **Veículos:** fresadora, vibroacabadora, caminhão-pipa, varredora, caminhão de pintura de faixas, carro de bombeiros, rebocador, cortador de grama
+- **Mecânicas:** máquinas que se movem, obra à noite com luz própria, objetos que seguem o aeroporto onde você está, mais tipos de aviso
+
+## 3. Painel no jogo ⏳
+
+- [ ] Painel na barra do jogo, com a lista de avisos e o que cada um colocou
+- [ ] Liga e desliga por tipo de objeto, e densidade
+- [ ] Português e inglês
+- [ ] Tela "Sobre", com o crédito ao NOTAMO
+
+## 4. Prova no jogo ⏳
+
+- [ ] Um módulo que coloca um cone de dentro do jogo. Se não der, um pequeno ajudante faz isso
+- [ ] Modelos empacotados para a pasta Community
+- [ ] Luzes e giroflex piscando, e refletores à noite
+- [ ] Posição, altura, rumo e memória conferidos no jogo de verdade
+
+## 5. Beta ⏳
+
+- [ ] Primeira versão pública para baixar, marcada como beta
+- [ ] Uma página para avisar o que ficou errado, por aeroporto e aviso
+- [ ] Correções a partir do que as pessoas acharem nos cenários delas
+
+## 6. v1.0 ⏳
+
+- [ ] Aviso de versão nova
+- [ ] Página do projeto
+- [ ] Lançamento
+
+## Depende de outros
+
+- [ ] NOTAMs do mundo todo sem você precisar de chave: o projeto tem que conseguir acesso a uma fonte
+- [ ] Um plano real do SimBrief com NOTAMs, para conferir a leitura
+
+**Depois da v1.0:** MSFS 2024, drones, balões e incêndios.
+
+## Como acompanhar
+
+- **Watch → Custom → Releases**, no topo do repositório, avisa quando o beta sair.
+- Os [commits](https://github.com/Bernardo-vignatti/open-notam/commits/main) mostram cada passo.
+- O plano detalhado está em [docs/PLANO.md](docs/PLANO.md), e a nota de cada modelo em [docs/MODELOS.md](docs/MODELOS.md).

@@ -1,0 +1,26 @@
+name: A notice it should understand / Um NOTAM que ele deveria entender
+description: It was read wrong, or not at all. / Foi lido errado, ou não foi lido.
+labels: [bug]
+body:
+  - type: input
+    id: airport
+    attributes:
+      label: Airport / Aeroporto
+      description: ICAO code / Código OACI
+      placeholder: SBGR
+    validations:
+      required: true
+  - type: textarea
+    id: notice
+    attributes:
+      label: Text of the notice / Texto do NOTAM
+      description: As it is written, with the dates if you have them. / Como está escrito, com as datas se tiver.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should appear? / O que deveria aparecer?
+    validations:
+      required: true
