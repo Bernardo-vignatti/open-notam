@@ -34,6 +34,7 @@ const MACHINE = '(?:ACFT|AIRCRAFT|AEROPLANE|AIRPLANE|HELICOPTER|VEHICLE|AERONAVE
 const STRANDED = new RegExp(`\\b(?:(?:DISABLED|STRANDED|STUCK|IMMOBILI[SZ]ED|CRASHED|DAMAGED|BROKEN DOWN) ${MACHINE}|${MACHINE} (?:IS |ESTA )?(?:DISABLED|STRANDED|STUCK|IMMOBILI[SZ]ED|CRASHED|BROKEN DOWN|ACIDENTAD[AO]|AVARIAD[AO]|DANIFICAD[AO]|INOPERANTE|IMOBILIZAD[AO]|ATOLAD[AO]|ENGUICAD[AO]|SINISTRAD[AO]|EM PANE)|${MACHINE} (?:PARKED|STOPPED|PARAD[AO]|ESTACIONAD[AO]) (?:ON|NA|NO) (?:THE )?(?:TWY|TAXIWAY|RWY|RUNWAY|PISTA))\\b`)
 /** Small things on the pavement. An obstacle beside the airport is a mast or a building, and does not count. */
 const HAZARD = /\b(?:POT ?HOLES?|HOLES?|SINK ?HOLES?|BURACOS?|CRATERAS?|DEBRIS|DETRITOS|STANDING WATER|FLOOD(?:ED|ING)|ALAGAD[AO]S?|ALAGAMENTO|POCAS? D(?:E |['’])?AGUA|(?:OIL|FUEL|HYDRAULIC FLUID) SPILL(?:AGE)?|(?:DERRAMAMENTO|VAZAMENTO) DE \w+|(?:OBST|OBSTACLES?|OBSTACULOS?|OBJECTS?|OBJETOS?) (?:ON|NA|NO) (?:THE )?(?:TWY|TAXIWAY|RWY|RUNWAY|PISTA|APN|APRON|PATIO))\b/
+const HOLE = /\b(?:(?:POT|SINK)? ?HOLES?|BURACOS?|CRATERAS?)\b/
 const BLOCKS = /\b(?:BLOCK(?:ED|ING|S)|BLKD|OBSTRUCTING|BLOQUEAD[AO]S?|BLOQUEANDO|OBSTRUID[AO]S?|OBSTRUINDO)\b/
 
 /** Where two of them meet: "INT TWY A AND TWY B", "TWY A AT INT RWY 10/28", "TWY A ABM TWY C". */
@@ -53,7 +54,7 @@ function readBlocked(text: string): Site[] {
   const t = plain(text), wide = STRANDED.test(t)
   if (GONE.test(t) || hasWorks(text) || (!wide && !HAZARD.test(t))) return []
   const places = readPositions(t), meets = readMeeting(text), stand = / (?:ON|AT|IN|NO|NA|EM) (?:THE )?STAND ([A-Z]{0,2}\d{1,3}[A-Z]?)(?!\w)/.exec(normalize(text))?.[1]
-  const more = { ...(wide && { wide }), ...(BLOCKS.test(t) && { shut: true }) }
+  const more = { ...(wide && { wide }), ...(BLOCKS.test(t) && { shut: true }), ...(!wide && HOLE.test(t) && { hole: true }) }
   if (places.length) return [{ kind: 'blocked', at: middleOf(places), ...more }]
   // The cones at a closed stand already say it.
   if (!meets && !stand && readClosures(text).some((c) => c.kind === 'stand')) return []
@@ -85,6 +86,8 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 },
+  cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.4 },
+  trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
 }
 
 /** Something in a work site: metres ahead of its centre, metres to the right, and where it points. */
@@ -104,8 +107,10 @@ const around = (long: number, wide: number, count: number, car: number): Scene =
     prop('pickup', -car, 0, 12),
   ],
 })
-/** A hole, water, something that fell. */
+/** Water, something that fell. */
 export const AROUND_SPOT = around(3.2, 3.2, 8, 8)
+/** A hole has its own model inside the cones. */
+export const AROUND_HOLE: Scene = { ...AROUND_SPOT, props: [prop('pothole', 0, 0), ...AROUND_SPOT.props] }
 /** An aircraft that cannot leave by itself. */
 export const AROUND_AIRCRAFT = around(13, 8, 14, 18)
 

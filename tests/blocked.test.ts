@@ -124,6 +124,11 @@ describe('something in the way', () => {
     const car = aircraft.find((o) => o.kind === 'pickup')!
     expect(distance(car, offset(origin, 0, -200))).toBeCloseTo(18, 0)
   })
+  it('shows the hole itself in the middle of the cones, and nothing there when it is something else', () => {
+    const inside = (text: string) => plan(text).objects.filter((o) => o.kind === 'pothole').map((o) => [Math.round(metres(o).east) + 0, Math.round(metres(o).north)])
+    for (const what of ['POTHOLE', 'POT HOLES', 'HOLE IN PAVEMENT', 'BURACO']) expect(inside(`TWY A CLSD DUE ${what} AT INT TWY A/B`), what).toEqual([[0, -200]])
+    for (const what of ['STANDING WATER', 'DEBRIS', 'DISABLED ACFT', 'MANHOLE COVER DEBRIS']) expect(inside(`TWY A CLSD DUE ${what} AT INT TWY A/B`), what).toEqual([])
+  })
   it('takes a position to the second as on the taxiway beside it', () => {
     const o = where(`AERONAVE ACIDENTADA NA TWY A PSN ${written(-700, -190)}`)
     expect(kinds(o)).toEqual({ cone: 14, pickup: 1 })

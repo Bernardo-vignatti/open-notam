@@ -43,7 +43,7 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 | ✅ **Closed runways and taxiways** | From the text of the notice, in English or Portuguese, during its hours. Whole, or only a stretch. |
 | ✅ **Closures without works** | Cones, drums or barriers, depending on how long it lasts, at closed taxiways, stands and aprons. Cones and the operations car around something in the way, such as a hole or a broken-down aircraft, when the notice says where. |
 | ✅ **Works and cranes** | Machines, cones and workers on the stretch closed for works, away from what is in use. A crane stands at the position in the notice. |
-| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. There is a traffic drum too, and a van, a wheel loader and nine site items that are not placed yet. Not seen in MSFS yet. |
+| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. There is a traffic drum and a pothole too, and a van, a wheel loader, nine site items and five kinds of pavement damage that are not placed yet. Not seen in MSFS yet. |
 | ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
 | 🧪 **Your SimBrief plan** | Type your username, no key and no password. The NOTAMs of your origin, destination and alternates come from your latest plan. Not tried with a real plan yet. |
 | 🔜 **Any airport, by itself** | Worldwide NOTAMs without a key for you, once the project has access to a source. |

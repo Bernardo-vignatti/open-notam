@@ -16,6 +16,7 @@ export const TITLES: Record<ObjectKind, string> = {
   van: 'OpenNOTAM_Van', 'wheel-loader': 'OpenNOTAM_WheelLoader', 'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum',
   'concrete-barrier': 'OpenNOTAM_ConcreteBarrier', pipes: 'OpenNOTAM_Pipes', pallets: 'OpenNOTAM_Pallets', container: 'OpenNOTAM_Container', 'portable-toilet': 'OpenNOTAM_PortableToilet',
   'cable-drum': 'OpenNOTAM_CableDrum', 'arrow-board': 'OpenNOTAM_ArrowBoard',
+  cracks: 'OpenNOTAM_Cracks', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',
 }
 
 interface Options {

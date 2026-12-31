@@ -534,6 +534,8 @@ FINISHES = {
     "plastic_plate": dict(color=(0.85, 0.85, 0.83), rough=0.4),
     "plastic_dash": dict(color=(0.17, 0.175, 0.185), rough=0.7),
     "plastic_lining": dict(color=(0.36, 0.36, 0.37), rough=0.8),
+    "trim_cable": dict(color=(0.085, 0.085, 0.09), rough=0.55),
+    "trim_cable_orange": dict(color=(0.86, 0.23, 0.04), rough=0.55),
     "plastic_orange": dict(color=(0.93, 0.25, 0.03), rough=0.5),
     "fabric_seat": dict(color=(0.20, 0.21, 0.225), rough=0.9),
     "fabric_tarp": dict(color=(0.16, 0.22, 0.20), rough=0.85),
@@ -546,6 +548,7 @@ FINISHES = {
     "earth_rubble": dict(color=(0.34, 0.31, 0.275), rough=0.95),
     "earth_soil": dict(color=(0.43, 0.32, 0.225), rough=0.95),
     "earth_gravel": dict(color=(0.50, 0.48, 0.45), rough=0.95),
+    "earth_asphalt": dict(color=(0.27, 0.262, 0.252), rough=0.92),
     "earth_stone": dict(color=(0.50, 0.47, 0.43), rough=0.95),
     "glass_clear": dict(color=(0.10, 0.13, 0.13), rough=0.05, alpha=0.42),
     "glass_lens": dict(color=(0.75, 0.80, 0.82), rough=0.04, alpha=0.14),
@@ -568,6 +571,8 @@ FINISHES = {
     "plastic_yellow": dict(color=(0.94, 0.74, 0.06), rough=0.4),
     "plastic_red": dict(color=(0.70, 0.07, 0.05), rough=0.4),
     "wood_handle": dict(color=(0.70, 0.54, 0.36), rough=0.55),
+    # The thin sheet that shows damage to a pavement. ground.py paints it.
+    "sheet": dict(color=(0.3, 0.3, 0.3), rough=0.9),
     # Far versions: one flat colour for what is glass, lamp or cloth up close.
     "glass_dark": dict(color=(0.12, 0.14, 0.15), rough=0.08),
     "glass_far": dict(color=(0.36, 0.38, 0.39), rough=0.2),

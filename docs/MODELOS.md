@@ -26,6 +26,8 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 | Pá carregadeira | 9 | Nova, com o teto corrigido. Aprovada |
 | Monte de terra, monte de brita | 8 | Novos. As bordas são recortadas no chão, sem terra espalhada em volta. Aprovados |
 | Tambor, barreira de concreto, tubos, paletes, contêiner, banheiro químico, bobina de cabo, painel de seta | 9 | Novos. Aprovados |
+| Trincas, buraco, remendo, faixa fresada, corte para cabo | 9 | Novos. **Falta aprovar** |
+| Vala | 8 | Nova. De perto e bem de lado, nota-se que o fundo é plano. **Falta aprovar** |
 
 **Peso:** cada veículo usa cerca de 66 MB da memória de vídeo com a textura no máximo. O próprio MSFS reduz isso conforme a opção de texturas da pessoa. O número certo só sai na fase 4.
 
@@ -163,3 +165,17 @@ Os nomes entre parênteses são os do arquivo do modelo, `lod0.sculta` ou `model
 | Banheiro químico | Exigido em obra | respiro, trinco com indicador, base para arrastar |
 | Bobina de cabo | Cabo das luzes da pista | tábuas cruzadas, eixo, parafusos, ponta solta, cunhas |
 | Painel de seta | Avisa de longe para que lado desviar | viseiras, mastro com guincho, painel solar, baterias, pés, engate |
+
+### Defeitos no piso
+Todos têm uma folha rente ao chão (`sheet`), que mostra o estrago, e pedaços soltos de asfalto em volta (`crumbs`).
+
+| Modelo | O que a folha mostra | Peças em cima |
+|---|---|---|
+| Trincas | rede de blocos pequenos onde a roda passa, uma trinca longa, cantos quebrados com a brita à mostra, pó que a chuva tira de dentro | só os pedaços soltos |
+| Buraco | duas camadas de asfalto quebradas em degrau, base de terra e brita úmida no meio, trincas em volta, pó espalhado pelas rodas | pedaços grandes da borda (`chunks`), pedras da base (`stones`) |
+| Remendo | corte de serra que passa um pouco do canto, asfalto novo mais escuro, junta selada com betume | só os pedaços soltos |
+| Faixa fresada | um sulco a cada 15 mm, deixado pelos dentes da máquina, e o degrau dos dois lados | só os pedaços soltos |
+| Vala | camadas de asfalto, brita e terra, cada vez mais escuras para baixo | terra amontoada de um lado e uma beirada do outro (`soil`), pedras (`stones`), tábuas para atravessar (`plank`) |
+| Corte para cabo | canaleta serrada, furo em volta da caixa, lama seca da serra | aro da caixa da luz (`ring`), tampa e parafusos ao lado (`cover`, `bolts`), dois cabos que saem dela e esperam enrolados (`cable`) |
+
+Medidas usadas: fresadora com 2 m de largura e dentes a cada 15 mm, caixa de luz de 12 polegadas.

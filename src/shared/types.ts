@@ -90,14 +90,17 @@ export interface Site {
   wide?: boolean
   /** The notice says nobody gets past. */
   shut?: boolean
+  /** It is a hole in the pavement. */
+  hole?: boolean
   source?: string
 }
 
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
-  | 'traffic-drum'
+  | 'traffic-drum' | 'pothole'
   // Modelled, and not placed by any scene yet: they are for the work sites in docs/PLANO.md.
   | 'van' | 'wheel-loader' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
+  | 'cracks' | 'patch' | 'milled-strip' | 'trench' | 'cable-cut'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 
 /** Why something in a notice is not in the simulator, or not all of it. */

@@ -58,7 +58,8 @@ for o in (holder, tool):
 cut = holder.modifiers.new("cut", "BOOLEAN")
 cut.operation, cut.object, cut.solver = "DIFFERENCE", tool, "MANIFOLD"
 
-pieces = [p for o in [o for o in bpy.data.objects if o.type == "MESH" and o not in (holder, tool)] for p in pieces_of(o)]
+# The sheet of ground.py is a picture on the pavement, not a solid.
+pieces = [p for o in [o for o in bpy.data.objects if o.type == "MESH" and o not in (holder, tool) and not o.name.startswith("sheet")] for p in pieces_of(o)]
 
 found = {}
 group = list(range(len(pieces)))

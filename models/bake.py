@@ -12,6 +12,7 @@ import json
 import math
 import os
 import re
+import shutil
 import sys
 import time
 import traceback
@@ -512,10 +513,10 @@ def picture(kind, side, color, alpha=False):
     return image
 
 
-def msfs_material(label, images, **factors):
+def msfs_material(label, images, kind="msfs_standard", **factors):
     material = bpy.data.materials.new(label)
     material.use_nodes = True
-    material.msfs_material_type = "msfs_standard"  # resets the values, so it comes first
+    material.msfs_material_type = kind  # resets the values, so it comes first
     for key, value in factors.items():
         setattr(material, "msfs_" + key, value)
     for key, image in images.items():
@@ -527,6 +528,24 @@ def msfs_material(label, images, **factors):
 
 # All in before Asobo's exporter is on: its import hook fails on files without extensions.
 parts, *far = [load(f) for f in files]
+
+
+def take_sheet(group):
+    """The sheet of ground.py comes with its pictures, and every version shows the same ones."""
+    found = [o for o in group if o.data.materials[0].name.startswith("sheet")]
+    for o in found:
+        group.remove(o)
+        o.hide_render = True
+        spots = np.array([v.co for v in o.data.vertices])
+        low, high = spots.min(0), spots.max(0)
+        uv = o.data.uv_layers[0] if o.data.uv_layers else o.data.uv_layers.new()
+        uv.name = "UVMap"
+        for loop in o.data.loops:
+            uv.data[loop.index].uv = [(spots[loop.vertex_index][k] - low[k]) / (high[k] - low[k]) for k in (0, 1)]
+    return found
+
+
+sheets = [take_sheet(group) for group in (parts, *far)]
 for o in [o for group in far for o in group]:
     o.hide_render = True  # out of the way of the painting
 
@@ -760,12 +779,31 @@ for lod, group in zip((2, 3), far):
             o.data.uv_layers.remove(o.data.uv_layers[-1])
         uv.name = "UVMap"
         uv.data.foreach_set("uv", [(c + 0.5) / cells, (r + 0.5) / cells] * len(uv.data))
-    o = join(group)
-    o.data.materials.clear()
-    o.data.materials.append(simple)
-    o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
-    o.name = o.data.name = "body"
-    lods[lod] = [o]
+    if group:
+        o = join(group)
+        o.data.materials.clear()
+        o.data.materials.append(simple)
+        o.data.polygons.foreach_set("material_index", [0] * len(o.data.polygons))
+        o.name = o.data.name = "body"
+        lods[lod] = [o]
+
+if sheets[0]:
+    # MSFS calls it a decal: drawn over what is below it, as far as the picture covers it, and lit as one with it.
+    images = {}
+    for kind, slot in (("ALBEDO", "base_color"), ("COMP", "occlusion_metallic_roughness"), ("NORMAL", "normal")):
+        target = os.path.join(out, f"OpenNOTAM_{name}_SHEET_{kind}.png")
+        shutil.copy(f"{os.path.splitext(files[0])[0]}-{kind}.png", target)
+        images[slot] = bpy.data.images.load(target)
+        images[slot].colorspace_settings.name = "sRGB" if kind == "ALBEDO" else "Non-Color"
+    look_down = msfs_material(f"OpenNOTAM_{name}_Sheet", images, "msfs_geo_decal")
+    for lod, (o,) in zip((0, 1, 2, 3), (sheets[0], [sheets[0][0].copy()], *sheets[1:])):
+        o.data = o.data.copy()
+        if not o.users_collection:
+            context.collection.objects.link(o)
+        o.data.materials.clear()
+        o.data.materials.append(look_down)
+        o.name = o.data.name = "sheet"
+        lods[lod].append(o)
 
 # --- Out, with Asobo's exporter
 report = []
@@ -778,7 +816,7 @@ for lod, objects in enumerate(lods):
             if extra in o.data.attributes:
                 o.data.attributes.remove(o.data.attributes[extra])
     target = os.path.join(out, f"OpenNOTAM_{name}_LOD{lod}.gltf")
-    bpy.ops.export_scene.gltf(filepath=target, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True, export_tangents=lod < 2)
+    bpy.ops.export_scene.gltf(filepath=target, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True, export_tangents=lod < 2 or bool(sheets[0]))
     with open(target) as f:
         text = f.read()
     # Blender adds .001 to a name used in another LOD. The files are independent, so take it back.

@@ -3,6 +3,7 @@
 Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk> <Name[:lod][@x,y,heading]> ...
 A path to a .glb in place of a name shows a model that was not painted yet.
 GROUND=file.json puts taxiways, stands and grass under them instead of the slabs (see scripts/preview-scene.mjs).
+EXPOSURE=1 makes it one stop brighter: with no sky in the picture, a pavement looks dark.
 """
 import faulthandler
 import json
@@ -230,7 +231,7 @@ scene.cycles.device = "CPU"
 scene.cycles.samples, scene.cycles.use_denoising = int(samples), True
 scene.cycles.max_bounces = 5
 scene.view_settings.view_transform = "Khronos PBR Neutral"  # keeps the hue of bright paint
-scene.view_settings.exposure = {"day": 0.25, "late": 0.35}.get(light, 0.4)
+scene.view_settings.exposure = {"day": 0.25, "late": 0.35}.get(light, 0.4) + float(os.environ.get("EXPOSURE", 0))
 scene.render.resolution_x, scene.render.resolution_y = int(width), int(height)
 scene.render.filepath = target
 bpy.ops.render.render(write_still=True)

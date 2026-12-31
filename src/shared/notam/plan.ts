@@ -1,7 +1,7 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
 import { alongRunway, delta, distance, offset } from '../geo.ts'
 import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
-import { AROUND_AIRCRAFT, AROUND_SPOT, NARROW, SIZE, WIDE, type Scene } from './works.ts'
+import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, NARROW, SIZE, WIDE, type Scene } from './works.ts'
 
 /** One barrier unit, and the room between units. Metres. */
 export const BARRIER = { length: 3, gap: 1 }
@@ -401,7 +401,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     const across = new Set(lanes.filter((t) => toSegment(at, t) < t.width / 2).map((t) => t.name)), others = openTaxiways.filter((t) => !across.has(t.name))
     const clear = (o: Point, room: number) => others.every((t) => toSegment(o, t) > t.width / 2 + room) && openRunways.every((r) => toRunway(o, r) > HOLD)
     const paved = (p: Point) => airport.taxiways.some((t) => toSegment(p, t) < t.width / 2) || airport.runways.some((r) => toRunway(p, r) === 0) || airport.stands.some((x) => distance(x, p) < x.radius)
-    const placed = groups.flat(), ways = [0, 180, 90, 270].map((turn) => build(s.wide ? AROUND_AIRCRAFT : AROUND_SPOT, at, heading + turn))
+    const placed = groups.flat(), ways = [0, 180, 90, 270].map((turn) => build(s.wide ? AROUND_AIRCRAFT : s.hole && paved(at) ? AROUND_HOLE : AROUND_SPOT, at, heading + turn))
     const fits = ways.find((g) => g.every((o) => o.kind !== 'pickup' || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
     // With no room for the car, the cones stay.
     const kept = (fits ?? ways[0].filter((o) => o.kind !== 'pickup')).filter((o) => clear(o, 1))

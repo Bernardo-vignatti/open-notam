@@ -53,23 +53,22 @@ O programa do Windows que existe hoje continua no repositório só para desenvol
 
 **Dá para fazer agora**
 
-1. Aprovar as imagens dos [fechamentos sem obra](#fechamentos-sem-obra).
-2. Modelos dos defeitos no piso: trincas, buraco, remendo, faixa fresada, vala e corte para cabo.
-3. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
-4. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
-5. Etapas pelas datas e trabalhadores pelo horário.
-6. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
-7. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
+1. Aprovar as imagens dos [defeitos no piso](#defeitos-no-piso).
+2. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
+3. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
+4. Etapas pelas datas e trabalhadores pelo horário.
+5. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
+6. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
 
 **Depende de algo de fora**
 
-8. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
-9. SimBrief: testar com um plano real que tenha NOTAMs.
-10. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
+7. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
+8. SimBrief: testar com um plano real que tenha NOTAMs.
+9. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
 
 **Para lançar**
 
-11. Pacote final para a pasta Community, aviso de versão nova, página do projeto e release da v1.0.
+10. Pacote final para a pasta Community, aviso de versão nova, página do projeto e release da v1.0.
 
 ## Como o app decide
 
@@ -89,7 +88,7 @@ Pedido na aprovação dos modelos. Hoje toda lâmpada só tem um brilho fixo na 
 
 ## Canteiro de obra
 
-**Aprovado, ainda não feito.** Hoje o app usa duas cenas fixas, uma para pista e outra para taxiway, com os 11 primeiros modelos. A van, a pá carregadeira e os itens de canteiro estão prontos, mas ainda não entram em cena nenhuma.
+**Aprovado, ainda não feito.** Hoje o app usa duas cenas fixas, uma para pista e outra para taxiway, com os 11 primeiros modelos. Os defeitos no piso, a van, a pá carregadeira e os itens de canteiro estão prontos, mas ainda não entram em cena nenhuma.
 
 ### Como um canteiro é montado
 
@@ -128,10 +127,21 @@ A conta usa só as datas, então quem voa no mesmo dia vê a mesma etapa. Obra c
 
 ### Defeitos no piso
 
-São modelos rasos, colados na pista: trincas, buraco, remendo, faixa fresada, vala e corte para cabo. Dois limites:
+**Modelos prontos, falta aprovar as imagens.** Até onde sei, um objeto não consegue cavar o piso do jogo. Por isso cada defeito tem duas partes:
 
-- Até onde sei, um objeto não consegue cavar o piso do jogo. A vala teria bordas levantadas alguns centímetros e o fundo pintado para parecer fundo. Conferir na fase 4.
-- Pista inclinada pode mostrar uma ponta flutuando. Por isso peças pequenas em vez de uma grande.
+- **uma folha rente ao chão**, com o relevo, as sombras e as cores do estrago, e transparente nas bordas, para o piso do próprio cenário aparecer em volta. Serve tanto para asfalto quanto para concreto;
+- **peças de verdade em cima**: pedras soltas, terra, tábuas, cabo, tampa.
+
+| Modelo | Tamanho | Onde entra |
+|---|---|---|
+| Trincas | 4 × 4 m | Reparo e obra genérica |
+| Buraco | 1,3 m, com 2,8 m de sujeira e trincas em volta | Reparo. Já aparece em lugar fechado por buraco |
+| Remendo | 2 × 3 m | Reparo pronto e obra genérica |
+| Faixa fresada | 2 × 6 m | Recapeamento. Uma emenda na outra, no comprimento e na largura |
+| Vala | 0,9 × 5 m, com a terra ao lado | Drenagem e cabos |
+| Corte para cabo | 4 m, com a caixa da luz aberta | Luzes e balizamento |
+
+As peças são pequenas porque numa pista inclinada uma peça grande mostraria uma ponta flutuando. Vistas quase de lado, bem de perto, o buraco e a vala são planos: a terra em volta da vala disfarça, o buraco não tem como.
 
 ### Regras que não mudam
 
@@ -147,7 +157,7 @@ São modelos rasos, colados na pista: trincas, buraco, remendo, faixa fresada, v
 
 ## Fechamentos sem obra
 
-Muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. Nesses casos **não entra máquina, trabalhador nem material**, a não ser que o NOTAM fale em obra ou reparo. **Feito, falta aprovar as imagens.**
+Muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. Nesses casos **não entra máquina, trabalhador nem material**, a não ser que o NOTAM fale em obra ou reparo. **Feito e aprovado.**
 
 | Situação | O que aparece |
 |---|---|
@@ -155,7 +165,8 @@ Muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. N
 | Taxiway fechada, inteira ou um trecho | Uma fila em cada entrada, que muda com a duração |
 | Posição de estacionamento fechada | Uma fila curta por onde o avião entraria, sem tocar na taxiway ao lado |
 | Pátio fechado | Uma fila na boca da taxiway que termina nele. Posições que abrem direto para uma taxiway em uso são fechadas uma a uma |
-| Buraco, água, óleo, destroço | Cones em volta e a caminhonete de operações ao lado |
+| Buraco | O próprio buraco no piso, cones em volta e a caminhonete de operações ao lado |
+| Água, óleo, destroço | O mesmo, sem mostrar o que é |
 | Aeronave ou veículo parado | O mesmo, num círculo do tamanho de um avião |
 
 **A fila muda com a duração**, para fazer sentido e não ficar tudo igual:
@@ -174,7 +185,7 @@ Muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. N
 - há um buraco ou água, mas o NOTAM não fecha o lugar. O piso continua em uso;
 - o bloqueio é numa pista que continua aberta.
 
-Limite: o avião parado não aparece, só o isolamento em volta, porque não temos modelo de avião. Na fase 4, testar se dá para pedir ao jogo um dos aviões dele pelo nome. O buraco ganha o próprio modelo junto com os outros defeitos no piso.
+Limite: o avião parado não aparece, só o isolamento em volta, porque não temos modelo de avião. Na fase 4, testar se dá para pedir ao jogo um dos aviões dele pelo nome.
 
 Para ver uma cena sem o jogo: `npm run scene`, explicado em [models/README.md](../models/README.md).
 
@@ -193,6 +204,7 @@ O simulador falso responde como a documentação do SDK descreve. Falta ver no j
 - o que chega quando o aeroporto não existe;
 - se os números das posições de estacionamento batem com os dos NOTAMs. Cenários padrão costumam ter numeração própria;
 - se um avião do próprio jogo pode ser colocado parado, pelo nome;
+- se a folha dos defeitos no piso aparece por cima da pista, sem piscar nem sumir. Ela usa o material de decalque do MSFS ("Decal"), e a documentação não diz se ele funciona sobre o chão do cenário. Se não funcionar, trocar por transparência comum é uma linha em `models/bake.py`;
 - se os objetos ficam no chão, na altura e no rumo certos;
 - se a frente dos modelos aponta para o rumo pedido;
 - se o brilho das lâmpadas agrada de dia e de noite.
