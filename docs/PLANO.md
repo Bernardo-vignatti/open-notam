@@ -1,0 +1,39 @@
+# Plano do projeto
+
+Aprovado em 31 de dezembro de 2026.
+
+**Objetivo:** mostrar no MSFS 2020, com objetos 3D, o que os NOTAMs reais dizem sobre pistas e aeroportos. Gratuito e de código aberto.
+
+## Decisões
+
+- **Código e modelos próprios.** O NOTAMO, da Flying Art, inspirou a ideia, mas a licença dele proíbe engenharia reversa e extração dos modelos. Só usamos o que está público no site deles. Não abrir, extrair nem copiar nada do pacote.
+- **Layout lido do simulador**, para acompanhar o cenário que a pessoa tem instalado.
+- **X em pé, iluminado, em vez de pintado no chão.** Há relatos de que objetos estáticos não acompanham a inclinação do terreno.
+- **Teto de objetos baixo e ajustável.** A comunidade relata um limite de cerca de 1000, dividido com GSX e tráfego.
+- **Elementos do jogo chamados pelo nome**, sem copiar arquivos da Asobo.
+- **v1.0 começa pelo Brasil** (AISWEB, com a chave de cada usuário), com a opção de colar o NOTAM para outros países. Os NOTAMs da IVAO ficam de fora: são da rede, não os reais.
+- **Modelos bem detalhados de perto**, com versões leves para longe.
+
+## Fases
+
+| Fase | Entrega | Pronta quando |
+|---|---|---|
+| 0. Base | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
+| 1. NOTAM real | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
+| 2. Modelos 3D | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo e caminhão | Cada um aprovado por imagem |
+| 3. Interface | Identidade visual, lista de NOTAMs, tipos, densidade | Dá para usar sem ler manual |
+| 4. Prova no jogo | Pacote dos modelos e ajuste fino no MSFS | Objetos alinhados e no chão, no MSFS de verdade |
+| 5. v1.0 | Instalador, atualização automática, página | Release publicada |
+
+A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetool` abre o próprio simulador. Ela pode vir antes, assim que houver um.
+
+**Depois da v1.0:** painel dentro do jogo, MSFS 2024, drones, balões e incêndios.
+
+## A conferir no MSFS
+
+O simulador falso responde como a documentação do SDK descreve. Falta ver no jogo:
+
+- se `BIAS_X` é leste e `BIAS_Z` é norte, em metros;
+- o que chega quando o aeroporto não existe;
+- se os objetos ficam no chão, na altura e no rumo certos;
+- se o brilho das lâmpadas agrada de dia e de noite.

@@ -1,0 +1,16 @@
+export const pt: Record<string, string> = {
+  'Connected to the simulator': 'Conectado ao simulador',
+  'Waiting for the simulator': 'Esperando o simulador',
+  'Airport (ICAO)': 'Aeroporto (ICAO)',
+  'Read airport': 'Ler aeroporto',
+  'Reading…': 'Lendo…',
+  'Open MSFS 2020 and load a flight. The app connects by itself.': 'Abra o MSFS 2020 e carregue um voo. O app conecta sozinho.',
+  'Type an airport to see the layout your simulator has loaded.': 'Digite um aeroporto para ver o layout que o seu simulador carregou.',
+  'The simulator has no airport {icao}.': 'O simulador não tem o aeroporto {icao}.',
+  'Could not read {icao}. Try again.': 'Não deu para ler {icao}. Tente de novo.',
+  'Runways': 'Pistas',
+  'Layout of {icao}': 'Layout de {icao}',
+  '{length} × {width} m': '{length} × {width} m',
+  'Early version: it reads airports, but does not place NOTAMs yet.': 'Versão inicial: já lê aeroportos, mas ainda não coloca NOTAMs.',
+  'For simulation only.': 'Só para simulação.',
+}

@@ -1,0 +1,113 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      APP_DIR: AppData\Local\Programs\open-notam
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run dist
+      - run: npm install --no-save playwright
+      - name: Install
+        shell: pwsh
+        run: |
+          Start-Process (Get-ChildItem dist/Open-NOTAM-Setup-*.exe) -ArgumentList '/S' -Wait
+          Get-Process 'Open-NOTAM' -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (!(Test-Path (Join-Path $env:USERPROFILE "$env:APP_DIR\Open-NOTAM.exe"))) { throw 'The app was not installed' }
+      - name: Use the installed app
+        shell: pwsh
+        run: |
+          $env:APP = Join-Path $env:USERPROFILE "$env:APP_DIR\Open-NOTAM.exe"
+          $env:SHOTS = 'screens'
+          node e2e/smoke.mjs
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Uninstall
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:USERPROFILE $env:APP_DIR
+          Get-Process 'Open-NOTAM' -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Process "$dir\Uninstall Open-NOTAM.exe" -ArgumentList '/S' -Wait
+          foreach ($i in 1..20) { if (!(Test-Path "$dir\Open-NOTAM.exe")) { exit 0 }; Start-Sleep 1 }
+          throw 'The app was not uninstalled'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: screens
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/*.exe
+
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AsoboStudio/glTF-Blender-IO-MSFS
+          ref: b3c2f174776ad9119999ce5b73106333a24bfeee # v3.3.2
+          path: .models/exporter
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: npm ci
+      - run: pip install bpy==4.5.18
+      - run: npm run models
+        env:
+          PYTHON: python
+          MSFS_EXPORTER: .models/exporter/addons
+      - uses: actions/upload-artifact@v4
+        with:
+          name: models
+          path: .models/msfs
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, models]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: installer
+          path: dist
+      - run: |
+          # The tag may come from git or from a release created on the GitHub page.
+          title="Open-NOTAM ${GITHUB_REF_NAME#v}"
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file "$notes"
+          fi
+          gh release upload "$GITHUB_REF_NAME" dist/*.exe --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -1,0 +1,31 @@
+/* Asphalt greys with the yellow of a closed runway X. */
+:root { --ground: #17191c; --panel: #212429; --line: #3a3f47; --text: #eceae4; --soft: #a9adb3; --yellow: #f5b81f; --ok: #7fd49a; color-scheme: dark }
+* { box-sizing: border-box; margin: 0 }
+body { background: var(--ground); color: var(--text); font: 14px/1.5 B612, sans-serif }
+#root { height: 100vh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 14px 20px; background: var(--panel); border-bottom: 3px solid var(--yellow) }
+h1 { font-size: 18px }
+header p { color: var(--soft) }
+header p::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: var(--yellow) }
+header p.connected::before { background: var(--ok) }
+form { display: flex; align-items: center; gap: 10px; margin-left: auto }
+input, button { font: 700 14px 'B612 Mono', monospace; padding: 8px 12px; border-radius: 4px; border: 1px solid var(--line) }
+input { width: 84px; background: var(--ground); color: var(--text) }
+button { background: var(--yellow); border-color: var(--yellow); color: #17191c; cursor: pointer }
+button:disabled { background: none; border-color: var(--line); color: var(--soft); cursor: default }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px }
+main { min-height: 0; display: flex; gap: 20px; padding: 20px }
+main svg { flex: 1; min-width: 0; min-height: 0 }
+aside { width: 230px; overflow: auto }
+h2 { font-size: 16px; font-weight: 400; margin-bottom: 16px }
+h3 { font-size: 13px; color: var(--soft) }
+ul { list-style: none; padding: 0 }
+li { padding: 8px 0; border-bottom: 1px solid var(--line) }
+li b { display: block; font-family: 'B612 Mono', monospace }
+.empty { margin: auto; max-width: 40ch; text-align: center; color: var(--soft); font-size: 16px }
+.runway { stroke: #6d737c }
+.taxi { stroke: #3f444c; stroke-linecap: round }
+.taxi.closed { stroke: var(--yellow) }
+main text { fill: var(--text); font-family: 'B612 Mono', monospace; font-weight: 700 }
+footer { padding: 8px 20px; color: var(--soft); font-size: 12px; border-top: 1px solid var(--line) }
+footer span { float: right }

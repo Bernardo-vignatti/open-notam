@@ -1,0 +1,86 @@
+<div align="center">
+
+<img src="resources/icon.png" width="88" alt="Open-NOTAM">
+
+# Open-NOTAM
+
+**Real NOTAMs, out on the runway, in Microsoft Flight Simulator 2020.**<br>
+A closed runway is no longer just a line in the briefing. Free and open source.
+
+[![Tests](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml/badge.svg)](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F5B81F)](LICENSE)
+![Windows](https://img.shields.io/badge/PC-Windows%2010%2F11-24272C)
+![MSFS](https://img.shields.io/badge/sim-MSFS%202020-24272C)
+![Electron](https://img.shields.io/badge/Electron-45-47848f?logo=electron&logoColor=white)
+
+[Leia em português](README.pt-BR.md) · [Plan (pt-BR)](docs/PLANO.md)
+
+<p align="center">
+  <img src="docs/airport.png" width="760" alt="App window with the two runways and the taxiways of Guarulhos, read from the simulator">
+</p>
+
+</div>
+
+> [!IMPORTANT]
+> **Early development.** There is nothing to download yet. Today the app connects to the simulator and reads an airport's layout. It does not read or place NOTAMs yet.
+
+## Why it exists
+
+The briefing says 10R/28L is closed for works. In the simulator, the runway is empty and looks open. Open-NOTAM will read the real NOTAMs of the airport and put what they say in front of you: the lighted X, the barriers, the machines at work.
+
+## Status
+
+| | |
+|---|---|
+| ✅ **Simulator link** | Finds MSFS, reads runways and taxiways, places and removes objects. Tested against a fake simulator, not yet in MSFS. |
+| ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. One prototype so far. |
+| 🔜 **Real NOTAMs** | Brazil first, from DECEA's AISWEB with your own free key. Pasted text for the rest of the world. |
+| 🔜 **Detailed 3D models** | Lighted X, barrier, cone, fence, crane, excavator, roller and truck. |
+| 🔜 **Easy to use** | Switches for each type of object, density, English and Portuguese. |
+
+## How it works
+
+```
+NOTAMs ──> reader ──> planner ──> SimConnect ──> objects in MSFS
+                         ▲
+          airport layout, read from the simulator
+```
+
+The layout comes from the scenery you have loaded, so objects follow the runways you see.
+
+## Development
+
+Needs Node.js 22.12 or newer. You do not need the simulator.
+
+```powershell
+npm install
+npm run sim        # fake MSFS on port 5010
+npm run dev        # opens the app; set OPEN_NOTAM_SIM=5010 to use the fake MSFS
+npm test           # SimConnect protocol, airport layout, geometry and translations
+npm run test:e2e   # drives the whole app (needs Playwright)
+npm run dist       # installer in dist\
+npm run models     # 3D models, see models/README.md
+```
+
+The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, what both sides share in `src/shared/` and the React interface in `src/renderer/`. Texts are written in English in the code and translated in `src/shared/pt.ts`.
+
+## Known limitations
+
+- A closed runway will be closed to your eyes only. The simulator's ATC and traffic will keep using it.
+- MSFS 2020 on Windows only.
+
+## Credits
+
+- [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
+- [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) for the 3D models.
+- [OurAirports](https://ourairports.com/data/) for the test runways (public domain).
+- [B612](https://b612-font.com/) typeface, designed by Airbus for cockpit displays (OFL).
+- Full list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Disclaimer
+
+For simulation only. Never use it for real flying. Open-NOTAM is an independent project, not affiliated with or endorsed by Microsoft, Asobo Studio, DECEA or the FAA.
+
+## License
+
+Code under [MIT](LICENSE), 3D models under [CC BY 4.0](models/LICENSE.md). © 2026 Bernardo Vignatti
