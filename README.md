@@ -28,6 +28,12 @@ A closed runway is no longer just a line in the briefing. Free and open source.
 
 The briefing says 10R/28L is closed for works. In the simulator, the runway is empty and looks open. Open-NOTAM will read the real NOTAMs of the airport and put what they say in front of you: the lighted X, the barriers, the machines at work.
 
+## Inspired by NOTAMO
+
+The idea comes from **[NOTAMO](https://notamo.flyingart.dev), by Flying Art**, who showed real NOTAMs as 3D objects in the simulator before this project did. All the credit for the idea is theirs.
+
+Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independent project with a much smaller scope, free and open source, for MSFS 2020. The code, the models and the textures here were made from scratch. Nothing was taken from NOTAMO, and nobody opened its files to see how it works. If you want the full product, go to theirs.
+
 ## Status
 
 | | |
@@ -78,6 +84,7 @@ The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, 
 
 ## Credits
 
+- [NOTAMO](https://notamo.flyingart.dev), by Flying Art, for the idea.
 - [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
 - [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) for the 3D models.
 - [OurAirports](https://ourairports.com/data/) for the test runways (public domain), and [DECEA's AISWEB](https://aisweb.decea.mil.br/) for the notices in the tests.
@@ -86,7 +93,7 @@ The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, 
 
 ## Disclaimer
 
-For simulation only. Never use it for real flying. Open-NOTAM is an independent project, not affiliated with or endorsed by Microsoft, Asobo Studio, DECEA or the FAA.
+For simulation only. Never use it for real flying. Open-NOTAM is an independent project, not affiliated with or endorsed by Flying Art, Microsoft, Asobo Studio, DECEA or the FAA.
 
 ## License
 

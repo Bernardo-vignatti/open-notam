@@ -7,6 +7,8 @@ Aprovado em 31 de dezembro de 2026.
 ## Decisões
 
 - **Código e modelos próprios.** O NOTAMO, da Flying Art, inspirou a ideia, mas a licença dele proíbe engenharia reversa e extração dos modelos. Só usamos o que está público no site deles. Não abrir, extrair nem copiar nada do pacote.
+- **Crédito ao NOTAMO sempre à vista:** nos dois READMEs, na tela "Sobre" do app (fase 3) e na página do projeto (fase 5). Deixar claro que é inspiração, não cópia, e que o escopo aqui é bem menor.
+- **Referências reais, sem marca.** Os modelos partem de medidas e fotos públicas de máquinas reais, só para acertar forma e proporção. Nada de logotipos, nomes ou desenho exclusivo de um fabricante.
 - **Layout lido do simulador**, para acompanhar o cenário que a pessoa tem instalado.
 - **X em pé, iluminado, em vez de pintado no chão.** Há relatos de que objetos estáticos não acompanham a inclinação do terreno.
 - **Teto de objetos baixo e ajustável.** A comunidade relata um limite de cerca de 1000, dividido com GSX e tráfego.
@@ -22,7 +24,7 @@ Aprovado em 31 de dezembro de 2026.
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
 | 2. Modelos 3D 🔨 | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de serviço e trabalhadores. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
 | 3. Interface | Identidade visual, lista de NOTAMs, tipos, densidade | Dá para usar sem ler manual |
-| 4. Prova no jogo | Pacote dos modelos e ajuste fino no MSFS | Objetos alinhados e no chão, no MSFS de verdade |
+| 4. Prova no jogo | Pacote dos modelos, luzes e sinalizadores funcionando, ajuste fino no MSFS | Objetos alinhados e no chão, luzes piscando, no MSFS de verdade |
 | 5. v1.0 | Instalador, atualização automática, página | Release publicada |
 
 A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetool` abre o próprio simulador. Ela pode vir antes, assim que houver um.
@@ -35,6 +37,15 @@ A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetoo
 - **Pista em uso fica livre.** Nenhum objeto entra na faixa de uma pista aberta, diga o NOTAM o que disser.
 - **Pista renumerada.** Se o cenário ainda tem 09R onde o NOTAM diz 10R, o app aceita um número de diferença, desde que só uma pista combine.
 - **Aviso repetido** em português e inglês conta uma vez só.
+
+## Luzes e sinalizadores
+
+Pedido na aprovação dos modelos. Hoje toda lâmpada só tem um brilho fixo na textura. Falta, na fase 4:
+
+- giroflex, barra de luz e lâmpadas de advertência piscando, cada uma no seu ritmo. A peça que pisca já sai separada das outras no arquivo do modelo (`beacon`);
+- X da pista piscando como o real, aceso de dia e de noite;
+- faróis, lanternas e refletores da torre acesos à noite, iluminando o chão;
+- conferir no jogo o brilho de dia, de noite e com neblina.
 
 ## A conferir sobre os NOTAMs
 

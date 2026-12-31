@@ -1,4 +1,0 @@
-body = white(box(1.80,5.2,0.62,at=(0,0.08,0.80)))
-cab = box(1.52,1.7,0.62,at=(0,0.10,1.42)) | mat("glass_dark", color=(0.12,0.13,0.14), roughness=0.08)
-wheels = rubber([box(1.80,0.70,0.4,at=(0,y,0.30)) for y in [-1.62,1.55]])
-beacon = beacon_glass(box(1.12,0.24,0.10,at=(0,0.20,1.80)))

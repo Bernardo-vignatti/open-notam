@@ -28,6 +28,12 @@ Uma pista fechada deixa de ser só uma linha no briefing. Gratuito e de código 
 
 O briefing diz que a 10R/28L está fechada para obras. No simulador, a pista está vazia e parece aberta. O Open-NOTAM vai ler os NOTAMs reais do aeroporto e colocar na sua frente o que eles dizem: o X iluminado, as barreiras, as máquinas trabalhando.
 
+## Inspirado no NOTAMO
+
+A ideia vem do **[NOTAMO](https://notamo.flyingart.dev), da Flying Art**, que mostrou NOTAMs reais como objetos 3D no simulador antes deste projeto. Todo o crédito pela ideia é deles.
+
+O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É um projeto independente, de escopo bem menor, gratuito e de código aberto, para o MSFS 2020. O código, os modelos e as texturas daqui foram feitos do zero. Nada foi tirado do NOTAMO, e ninguém abriu os arquivos dele para ver como funciona. Se você quer o produto completo, vá no deles.
+
 ## Situação
 
 | | |
@@ -78,6 +84,7 @@ A conexão com o simulador fica em `src/main/msfs/`, o simulador falso em `src/s
 
 ## Créditos
 
+- [NOTAMO](https://notamo.flyingart.dev), da Flying Art, pela ideia.
 - [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
 - [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) e o [exportador da Asobo](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) para os modelos 3D.
 - [OurAirports](https://ourairports.com/data/) pelas pistas dos testes (domínio público), e [AISWEB do DECEA](https://aisweb.decea.mil.br/) pelos avisos dos testes.
@@ -86,7 +93,7 @@ A conexão com o simulador fica em `src/main/msfs/`, o simulador falso em `src/s
 
 ## Aviso
 
-Só para simulação. Nunca use em voo real. O Open-NOTAM é um projeto independente, sem vínculo com Microsoft, Asobo Studio, DECEA ou FAA.
+Só para simulação. Nunca use em voo real. O Open-NOTAM é um projeto independente, sem vínculo com Flying Art, Microsoft, Asobo Studio, DECEA ou FAA.
 
 ## Licença
 

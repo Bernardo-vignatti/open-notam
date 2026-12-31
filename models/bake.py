@@ -18,6 +18,8 @@ import traceback
 import bpy
 import bmesh  # only there once bpy is
 import numpy as np
+from bpy_extras.mesh_utils import mesh_linked_uv_islands
+from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pieces import drop_hidden, shells  # noqa: E402
@@ -46,6 +48,7 @@ context = bpy.context
 # How each kind of surface looks. wear: chipped edges. dirt: splashed from the ground and in the corners. rust: streaks.
 KINDS = {
     "paint": dict(wear=0.9, dirt=0.75, rust=0.35, grain=0.06),
+    "carpaint": dict(wear=0.12, dirt=0.42, rust=0.0, grain=0.03),  # cars and cabs: glossy, washed now and then
     "metal": dict(wear=0.25, dirt=0.6, rust=0.25, grain=0.12),
     "chrome": dict(wear=0.0, dirt=0.2, rust=0.0, grain=0.02),
     "rubber": dict(wear=0.0, dirt=0.55, rust=0.0, grain=0.10),
@@ -71,6 +74,7 @@ def load(path):
     for o in parts:
         o.data = o.data.copy()  # instances share a mesh, and each needs its own place in the texture
         matrix = o.matrix_world.copy()
+        o["place"] = [list(row) for row in matrix]
         o.parent = None
         o.data.transform(matrix)
         if matrix.determinant() < 0:
@@ -117,11 +121,12 @@ def share_out(o):
     """More texture for small pieces, which have the detail, and less for long plain ones such as a boom."""
     b = bmesh.new()
     b.from_mesh(o.data)
-    layer = b.loops.layers.uv.active
+    layer, detail = b.loops.layers.uv.active, b.faces.layers.float["detail"]
     for faces in shells(b):
         spots = np.array([v.co for f in faces for v in f.verts])
-        scale = min(2.0, max(0.5, (0.9 / max(1e-3, (spots.max(0) - spots.min(0)).max())) ** 0.5))
+        size_ = min(2.0, max(0.5, (0.9 / max(1e-3, (spots.max(0) - spots.min(0)).max())) ** 0.5))
         for f in faces:
+            scale = size_ * f[detail]
             for corner in f.loops:
                 corner[layer].uv *= scale
     b.to_mesh(o.data)
@@ -134,6 +139,23 @@ def pack(o):
     bpy.ops.uv.select_all(action="SELECT")
     bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", margin_method="FRACTION", margin=2.0 / size, shape_method="CONCAVE" if len(o.data.polygons) < 60_000 else "AABB")
     bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def widen(o, least=3.0):
+    """Wires, blades and rims may be thinner than a pixel, and would take the colour of their neighbour. Gives each piece a few pixels."""
+    mesh = o.data
+    uv = np.empty(len(mesh.loops) * 2, np.float32)
+    mesh.uv_layers[0].data.foreach_get("uv", uv)
+    uv, found = uv.reshape(-1, 2), 0
+    for island in mesh_linked_uv_islands(mesh):
+        loops = np.concatenate([np.arange(mesh.polygons[i].loop_start, mesh.polygons[i].loop_start + mesh.polygons[i].loop_total) for i in island])
+        spots = uv[loops]
+        middle, extent = (spots.max(0) + spots.min(0)) / 2, spots.max(0) - spots.min(0)
+        if extent.min() * size < least:
+            found += 1
+            uv[loops] = middle + (spots - middle) * np.where(extent > 0, np.maximum(1, least / size / np.maximum(extent, 1e-9)), 1)
+    mesh.uv_layers[0].data.foreach_set("uv", uv.ravel())
+    return found
 
 
 def uv_report(o):
@@ -271,13 +293,13 @@ class Paint:
             color, rough = self.mix(faded, color, pale), m("ADD", rough, m("MULTIPLY", faded, 0.22))
             # Orange peel, the fine ripple of sprayed paint.
             height = m("ADD", height, m("MULTIPLY", self.noise(130, 2), 0.00022))
-        if self.kind in ("paint", "metal", "plastic", "chrome", "stripe", "reflect"):
+        if self.kind in ("paint", "carpaint", "metal", "plastic", "chrome", "stripe", "reflect"):
             # Thin scratches in three directions, only where something rubbed.
             lines = None
             for stretch in ((160, 9, 9), (9, 9, 160), (70, 70, 8)):
                 line = self.ramp(self.noise(1, 2, stretch), 0.70, 0.735)
                 lines = line if lines is None else m("MAXIMUM", lines, line)
-            scratch = m("MULTIPLY", m("MULTIPLY", lines, self.ramp(self.noise(3.1, 5), 0.50, 0.66)), {"chrome": 0.2, "paint": 0.32}.get(self.kind, 0.5))
+            scratch = m("MULTIPLY", m("MULTIPLY", lines, self.ramp(self.noise(3.1, 5), 0.50, 0.66)), {"chrome": 0.2, "paint": 0.32, "carpaint": 0.10}.get(self.kind, 0.5))
             color = self.mix(scratch, color, tuple(min(1, c * 0.55 + 0.16) for c in given["color"]))
             rough = m("ADD", rough, m("MULTIPLY", scratch, 0.2))
             height = m("SUBTRACT", height, m("MULTIPLY", scratch, 0.0003))
@@ -292,13 +314,13 @@ class Paint:
         if how["wear"]:
             chips = m("MULTIPLY", self.ramp(m("ADD", m("MULTIPLY", edge, 0.55), m("MULTIPLY", self.noise(16, 8), 0.75)), 0.66, 0.74), how["wear"])
             chips = m("MULTIPLY", chips, self.ramp(edge, 0.05, 0.4))
-            under = (0.23, 0.22, 0.21) if self.kind in ("paint", "metal") else tuple(c * 0.6 + 0.1 for c in given["color"])
+            under = (0.23, 0.22, 0.21) if self.kind in ("paint", "carpaint", "metal") else tuple(c * 0.6 + 0.1 for c in given["color"])
             if self.kind == "paint":
                 # A rim of primer and rust around the bare metal.
                 rim = self.ramp(m("ADD", m("MULTIPLY", edge, 0.55), m("MULTIPLY", self.noise(16, 8), 0.75)), 0.60, 0.68)
                 color = self.mix(m("MULTIPLY", m("MULTIPLY", rim, self.ramp(edge, 0.05, 0.4)), 0.7), color, (0.21, 0.085, 0.035))
             color, rough = self.mix(chips, color, under), self.blend(chips, rough, 0.55)
-            metal = self.blend(chips, metal, 0.75 if self.kind in ("paint", "metal") else 0.0)
+            metal = self.blend(chips, metal, 0.75 if self.kind in ("paint", "carpaint", "metal") else 0.0)
             height = m("SUBTRACT", height, m("MULTIPLY", chips, 0.0012))
         if how["rust"]:
             streak = self.noise(7, 5, (3.5, 3.5, 0.35))
@@ -306,7 +328,7 @@ class Paint:
             rust = m("MULTIPLY", m("MULTIPLY", self.ramp(streak, 0.56, 0.72), m("ADD", m("MULTIPLY", corner, 0.8), m("MULTIPLY", edge, 0.5))), how["rust"] * 1.6, clamp=True)
             color, rough, metal = self.mix(rust, color, (0.16, 0.055, 0.018)), self.blend(rust, rough, 0.85), self.blend(rust, metal, 0.1)
 
-        if self.kind in ("paint", "plastic", "concrete", "metal"):
+        if self.kind in ("paint", "carpaint", "plastic", "concrete", "metal"):
             # Rain drags the dirt down the sides.
             run = m("MULTIPLY", self.ramp(self.noise(3.2, 6, (3, 3, 0.35)), 0.50, 0.85), m("SUBTRACT", 1.0, m("ABSOLUTE", up), clamp=True))
             color, rough = self.mix(m("MULTIPLY", run, 0.30 * how["dirt"]), color, tuple(c * 0.5 + 0.025 for c in given["color"])), m("ADD", rough, m("MULTIPLY", run, 0.18))
@@ -383,14 +405,25 @@ for o in [o for group in far for o in group]:
     o.hide_render = True  # out of the way of the painting
 
 # --- LOD0: unwrap and paint
-clear = [o for o in parts if o.data.materials[0].name.startswith("glass_clear")]
+clear = [o for o in parts if o.data.materials[0].name.startswith(("glass_clear", "glass_lens"))]
 solid = [o for o in parts if o not in clear]
+# Wheels and the like are painted once. Their twins come back after that, with the same piece of the texture.
+twins = {}
+for o in solid:
+    if "twin" in o:
+        twins.setdefault(o["twin"], []).append(o)
+twins = list(twins.values())
+for i, (first, *rest) in enumerate(twins):
+    first.data.attributes.new("twin", "INT", "FACE").data.foreach_set("value", [i + 1] * len(first.data.polygons))
+    solid = [o for o in solid if o not in rest]
+places = [[Matrix(o["place"]) @ Matrix(first["place"]).inverted() for o in rest] for first, *rest in twins]
 hidden = drop_hidden(solid)
 solid = [o for o in solid if o.data.polygons]
 for i, o in enumerate(solid):
     small = max(o.dimensions) < 0.07
     marks = o.data.attributes.new("small", "INT", "FACE")
     marks.data.foreach_set("value", [int(small)] * len(o.data.polygons))
+    o.data.attributes.new("detail", "FLOAT", "FACE").data.foreach_set("value", [float(o.get("detail", 1)) if not o.data.materials[p.material_index].name.startswith("plastic_lining") else 0.4 for p in o.data.polygons])
 body = join(solid)
 for i, slot in enumerate(body.material_slots):  # copies of one material came in as .001, .002...
     original = bpy.data.materials.get(re.sub(r"\.\d{3}$", "", slot.material.name))
@@ -404,10 +437,12 @@ bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode="OBJECT")
 share_out(body)
 pack(body)
+if widen(body):
+    pack(body)
 
 uvs = uv_report(body)
 floor = min(v.co.z for v in body.data.vertices)
-glass = {o.name: look(o.data.materials[0]) for o in clear}
+glass = {o.data.materials[0].name: look(o.data.materials[0]) for o in clear}
 used = {s.material for s in body.material_slots}
 paints = [Paint(m, floor) for m in used]
 for o in clear:
@@ -464,7 +499,21 @@ def only(source, label, keep):
     return copy
 
 
+def with_twins(o):
+    copies = []
+    if twins:
+        marks = np.zeros(len(o.data.polygons), np.int32)
+        o.data.attributes["twin"].data.foreach_get("value", marks)
+        for i, others in enumerate(places):
+            for matrix in others if (marks == i + 1).any() else []:
+                copies.append(only(o, "twin", marks == i + 1))
+                copies[-1].data.transform(matrix)
+    return join([o, *copies])
+
+
 lods = [[], [], [], []]
+body = with_twins(body)
+is_beacon = [False] * len(body.data.polygons) if not any(is_beacon) else is_beacon + [False] * (len(body.data.polygons) - len(is_beacon))
 if any(is_beacon):
     # Apart, so the simulator can make it flash.
     lods[0].append(only(body, "beacon", is_beacon))
@@ -472,10 +521,13 @@ if any(is_beacon):
     bpy.data.objects.remove(whole)
 lods[0].insert(0, body)
 if clear:
-    pane = join(clear)
-    given = next(iter(glass.values()))
-    pane.data.materials.clear()
-    pane.data.materials.append(msfs_material("OpenNOTAM_Glass", {}, base_color_factor=(*given["color"], given["alpha"]), roughness_factor=0.05, metallic_factor=0.0, alpha_mode="BLEND"))
+    pane, sheets = join(clear), []
+    for i, slot in enumerate(pane.material_slots):  # windows are darker than the covers of the lamps
+        given, base = glass[slot.material.name], re.sub(r"\.\d{3}$", "", slot.material.name)
+        label = "OpenNOTAM_Glass" if base == "glass_clear" else "OpenNOTAM_" + base.title().replace("_", "")
+        sheets.append(bpy.data.materials.get(label) or msfs_material(label, {}, base_color_factor=(*given["color"], given["alpha"]), roughness_factor=0.05, metallic_factor=0.0, alpha_mode="BLEND"))
+    for slot, sheet in zip(pane.material_slots, sheets):
+        slot.material = sheet
     pane.name = pane.data.name = "glass"
     pane.hide_render = False
     lods[0].append(pane)
@@ -547,7 +599,7 @@ for lod, objects in enumerate(lods):
     for o in objects:
         o.hide_render = False
         o.select_set(True)
-        for extra in ("small",):
+        for extra in ("small", "twin", "detail"):
             if extra in o.data.attributes:
                 o.data.attributes.remove(o.data.attributes[extra])
     target = os.path.join(out, f"OpenNOTAM_{name}_LOD{lod}.gltf")

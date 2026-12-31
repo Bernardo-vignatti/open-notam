@@ -1,11 +1,13 @@
 # 3D models
 
-Each folder is one object, written in [Sculta](https://github.com/wrong-nebula/sculta), a language for 3D models. Units are metres, Z is up and the front faces -Y.
+Each folder is one object. Most are written in [Sculta](https://github.com/wrong-nebula/sculta), a language for 3D models. Units are metres, Z is up and the front faces -Y.
 
 | File | |
 |---|---|
 | `<object>/lod0.sculta` | Up close, with every detail. The first line may set the texture size. |
 | `<object>/lod2.sculta`, `lod3.sculta` | From far away: simple shapes. `lod1` is made from `lod0`. |
+| `<object>/model.py` | The road vehicles instead: their curved bodies are written in Python, with every version in one file. |
+| `shape.py` | What those use: outlines, solids, cuts, and `Bend`, which gives a straight drawing the curves of real bodywork. |
 | `lib.sculta` | Finishes and parts they share: paints, tyres, bolts, lamps. |
 | `check.py`, `pieces.py` | Fails when a piece goes through another, is hidden inside it, or floats without touching anything. |
 | `bake.py` | UVs, painted textures (wear, scratches, dirt, rust) and glTF for MSFS 2020. |

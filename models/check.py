@@ -13,6 +13,7 @@ import traceback
 
 import bpy
 import bmesh  # only there once bpy is
+import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -62,26 +63,32 @@ def root(i):
     return i
 
 
+def outline(piece):
+    """Its corners, and points along its edges every 2 cm."""
+    if not hasattr(piece, "outline"):
+        points = np.array(piece.points)
+        edges = np.array(sorted({(min(p), max(p)) for f in piece.faces for p in zip(f, f[1:] + f[:1])}))
+        p, q = points[edges[:, 0]], points[edges[:, 1]]
+        count = np.minimum(40, (np.linalg.norm(q - p, axis=1) / 0.02).astype(int))
+        which = np.repeat(np.arange(len(edges)), count)
+        along = np.concatenate([np.arange(1, n + 1) / (n + 1) for n in count] or [np.empty(0)])[:, None]
+        piece.outline = np.vstack([points, p[which] * (1 - along) + q[which] * along])
+    return piece.outline
+
+
 def gap(a, b, limit):
     """Metres between two pieces, or None beyond the limit: corners and points along the edges of one, against the faces of the other."""
     if a.tree.overlap(b.tree):
         return 0, a.points[0]
     best = None
     for one, two in ((a, b), (b, a)):
-        low, high = two.low - Vector([limit] * 3), two.high + Vector([limit] * 3)
-        spots = list(one.points)
-        for face in one.faces:
-            for i, j in zip(face, face[1:] + face[:1]):
-                p, q = one.points[i], one.points[j]
-                steps = min(40, int((q - p).length / 0.02))
-                spots += [p.lerp(q, k / (steps + 1)) for k in range(1, steps + 1)]
-        for p in spots:
-            if all(low[i] <= p[i] <= high[i] for i in range(3)):
-                spot, _, _, far = two.tree.find_nearest(p, limit)
-                if spot is not None and (best is None or far < best[0]):
-                    best = far, p
-                    if far <= GAP:
-                        return best
+        spots = outline(one)
+        for p in spots[((spots >= np.array(two.low) - limit) & (spots <= np.array(two.high) + limit)).all(axis=1)]:
+            spot, _, _, far = two.tree.find_nearest(p, limit)
+            if spot is not None and (best is None or far < best[0]):
+                best = far, Vector(p)
+                if far <= GAP:
+                    return best
     return best
 
 
