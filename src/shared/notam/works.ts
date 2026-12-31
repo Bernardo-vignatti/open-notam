@@ -92,16 +92,12 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
 
 /** Something in a work site: metres ahead of its centre, metres to the right, and where it points. */
 export interface Prop { kind: ObjectKind; ahead: number; right: number; heading: number }
-export interface Scene { radius: number; side: number; props: Prop[] }
+export interface Scene { props: Prop[] }
 
-const prop = (kind: ObjectKind, ahead: number, right: number, heading = 0): Prop => ({ kind, ahead, right, heading })
-const cones = (ends: number[], across: number[], sides: number, along: number[]) => [
-  ...ends.flatMap((a) => across.map((r) => prop('cone', a, r))), ...along.flatMap((a) => [prop('cone', a, -sides), prop('cone', a, sides)]),
-]
+export const prop = (kind: ObjectKind, ahead: number, right: number, heading = 0): Prop => ({ kind, ahead, right, heading })
 
 /** Cones around a point, wider ahead than across, and the operations car next to them, its beacons on. */
 const around = (long: number, wide: number, count: number, car: number): Scene => ({
-  radius: car + 3, side: wide,
   props: [
     ...Array.from({ length: count }, (_, i) => { const a = ((i + 0.5) / count) * 2 * Math.PI; return prop('cone', long * Math.cos(a), wide * Math.sin(a)) }),
     prop('pickup', -car, 0, 12),
@@ -110,25 +106,6 @@ const around = (long: number, wide: number, count: number, car: number): Scene =
 /** Water, something that fell. */
 export const AROUND_SPOT = around(3.2, 3.2, 8, 8)
 /** A hole has its own model inside the cones. */
-export const AROUND_HOLE: Scene = { ...AROUND_SPOT, props: [prop('pothole', 0, 0), ...AROUND_SPOT.props] }
+export const AROUND_HOLE: Scene = { props: [prop('pothole', 0, 0), ...AROUND_SPOT.props] }
 /** An aircraft that cannot leave by itself. */
 export const AROUND_AIRCRAFT = around(13, 8, 14, 18)
-
-/** On a runway: the excavator loads the lorry from the side. */
-export const WIDE: Scene = {
-  radius: 28, side: 15,
-  props: [
-    prop('excavator', 0, -6, 90), prop('dump-truck', -0.8, 4.5), prop('workers', 7, 0, 180), prop('roller', 14, -6), prop('pickup', 14, 7, 180), prop('light-tower', -10, 10.5, 270),
-    ...[-7.4, -3.7, 0, 3.7, 7.4].map((a) => prop('fence', a, -11.5, 270)),
-    ...cones([-22, 22], [-12, -7.2, -2.4, 2.4, 7.2, 12], 14, [-16, -8, 0, 8, 16]),
-  ],
-}
-
-/** On a taxiway or beside the pavement: everything in a line. */
-export const NARROW: Scene = {
-  radius: 21, side: 5.5,
-  props: [
-    prop('excavator', 0, 0), prop('dump-truck', 11, 0), prop('workers', 1, 3.4, 270), prop('light-tower', -7, -2.6), prop('pickup', -8, 2.4, 180),
-    ...cones([-15, 19.5], [-3.6, 0, 3.6], 5, [-10, -3.5, 3.5, 10, 16]),
-  ],
-}
