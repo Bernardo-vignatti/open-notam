@@ -2,18 +2,19 @@
 
 Aprovado em 31 de dezembro de 2026.
 
-**Objetivo:** mostrar no MSFS 2020, com objetos 3D, o que os NOTAMs reais dizem sobre pistas e aeroportos. Gratuito e de código aberto.
+**Objetivo:** um add-on que mostra no MSFS 2020, com objetos 3D, o que os NOTAMs reais dizem sobre pistas e aeroportos. Gratuito e de código aberto.
 
 ## Decisões
 
+- **Add-on puro, não um programa externo.** A pessoa copia uma pasta para a Community e abre o painel na barra do jogo. Nada para instalar nem abrir à parte. [Como fica](#o-add-on).
 - **Código e modelos próprios.** O NOTAMO, da Flying Art, inspirou a ideia, mas a licença dele proíbe engenharia reversa e extração dos modelos. Só usamos o que está público no site deles. Não abrir, extrair nem copiar nada do pacote.
-- **Crédito ao NOTAMO sempre à vista:** nos dois READMEs, na tela "Sobre" do app (fase 3) e na página do projeto (fase 5). Deixar claro que é inspiração, não cópia, e que o escopo aqui é bem menor.
+- **Crédito ao NOTAMO sempre à vista:** nos dois READMEs, na tela "Sobre" do painel (fase 3) e na página do projeto (fase 5). Deixar claro que é inspiração, não cópia, e que o escopo aqui é bem menor.
 - **Referências reais, sem marca.** Os modelos partem de medidas e fotos públicas de máquinas reais, só para acertar forma e proporção. Nada de logotipos, nomes ou desenho exclusivo de um fabricante.
 - **Layout lido do simulador**, para acompanhar o cenário que a pessoa tem instalado.
 - **X em pé, iluminado, em vez de pintado no chão.** Há relatos de que objetos estáticos não acompanham a inclinação do terreno.
 - **Teto de objetos baixo e ajustável.** A comunidade relata um limite de cerca de 1000, dividido com GSX e tráfego.
 - **Elementos do jogo chamados pelo nome**, sem copiar arquivos da Asobo.
-- **Ninguém precisa de chave para usar o app.** Os NOTAMs vêm do plano do SimBrief (só o nome de usuário) ou do texto colado. Para o mundo todo, sozinho, o projeto pede uma única chave à FAA. Ela fica nos segredos do GitHub, e uma tarefa agendada publica um arquivo por aeroporto. Nunca vai dentro do app. Os NOTAMs da IVAO ficam de fora: são da rede, não os reais.
+- **Ninguém precisa de chave para usar o add-on.** Os NOTAMs vêm do plano do SimBrief (só o nome de usuário) ou do texto colado. Para o mundo todo, sozinho, o projeto pede uma única chave à FAA. Ela fica nos segredos do GitHub, e uma tarefa agendada publica um arquivo por aeroporto. Nunca vai dentro do add-on. Os NOTAMs da IVAO ficam de fora: são da rede, não os reais.
 - **Modelos bem detalhados de perto**, com versões leves para longe.
 
 ## Fases
@@ -24,13 +25,29 @@ Aprovado em 31 de dezembro de 2026.
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
 | 2. Modelos 3D 🔨 (falta a caminhonete) | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de operações, trabalhadores, van de manutenção, pá carregadeira e itens de canteiro. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
 | 2b. Cenas | [Canteiros de obra](#canteiro-de-obra), com etapas e defeitos no piso, e [fechamentos sem obra](#fechamentos-sem-obra) | Cada cena foi aprovada por imagem |
-| 3. Interface | Identidade visual, lista de NOTAMs, tipos, densidade | Dá para usar sem ler manual |
-| 4. Prova no jogo | Pacote dos modelos, luzes e sinalizadores funcionando, ajuste fino no MSFS | Objetos alinhados e no chão, luzes piscando, no MSFS de verdade |
-| 5. v1.0 | Instalador, atualização automática, página | Release publicada |
+| 3. Painel no jogo | Identidade visual, lista de NOTAMs, tipos, densidade, num painel da barra do MSFS | Dá para usar sem ler manual |
+| 4. Prova no jogo | O módulo cria objetos de dentro do jogo, pacote dos modelos, luzes e sinalizadores funcionando, ajuste fino no MSFS | Objetos alinhados e no chão, luzes piscando, no MSFS de verdade |
+| 5. v1.0 | Pacote para a pasta Community, aviso de versão nova, página | Release publicada |
 
 A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetool` abre o próprio simulador. Ela pode vir antes, assim que houver um.
 
-**Depois da v1.0:** painel dentro do jogo, MSFS 2024, drones, balões e incêndios.
+**Depois da v1.0:** MSFS 2024, drones, balões e incêndios.
+
+## O add-on
+
+| Parte | O que faz | De onde vem |
+|---|---|---|
+| Painel na barra do jogo (HTML e TypeScript) | Mostra a lista, lê os NOTAMs e decide onde cada objeto fica | O leitor, o planejador e boa parte da tela atual |
+| Módulo dentro do jogo (C++ compilado para WASM) | Lê as pistas do cenário, cria e remove os objetos | Novo. Faz as mesmas chamadas do SimConnect que o app faz hoje |
+| Modelos | Os objetos 3D | Prontos, falta empacotar |
+
+O que a documentação do SDK diz: um módulo [usa o SimConnect por dentro](https://docs.flightsimulator.com/html/Programming_Tools/SimConnect/SimConnect_SDK.htm), [acessa sites por HTTPS](https://docs.flightsimulator.com/html/Programming_Tools/WASM/Network_API/Network_API.htm) e [troca mensagens com um painel](https://docs.flightsimulator.com/html/Programming_Tools/WASM/Communication_API/Communication_API.htm).
+
+O que ela **não** confirma: se um módulo consegue criar objetos. É o primeiro teste da fase 4, com um cone. O painel também tem pouca documentação oficial.
+
+**Reserva, se o cone não aparecer:** o mesmo painel, com um ajudante sem janela que abre junto com o MSFS e usa a ligação que já está pronta.
+
+O programa do Windows que existe hoje continua no repositório só para desenvolver e testar sem o jogo. Ele não será publicado.
 
 ## O que falta, em ordem
 
@@ -42,17 +59,18 @@ A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetoo
 4. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
 5. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
 6. Etapas pelas datas e trabalhadores pelo horário.
-7. Interface: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO.
+7. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
+8. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
 
 **Depende de algo de fora**
 
-8. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
-9. SimBrief: testar com um plano real que tenha NOTAMs.
-10. Prova no jogo: PC com o MSFS 2020 e o SDK, para empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
+9. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
+10. SimBrief: testar com um plano real que tenha NOTAMs.
+11. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
 
 **Para lançar**
 
-11. Instalador final, atualização automática, página do projeto e release da v1.0.
+12. Pacote final para a pasta Community, aviso de versão nova, página do projeto e release da v1.0.
 
 ## Como o app decide
 
@@ -151,6 +169,8 @@ A coluna "Falta" é sugestão e passa por aprovação de imagem, como as outras 
 
 O simulador falso responde como a documentação do SDK descreve. Falta ver no jogo:
 
+- se um módulo dentro do jogo consegue criar e remover objetos;
+- se o painel consegue ler o SimBrief e os arquivos de NOTAM, ou se o módulo tem que buscar por ele;
 - se `BIAS_X` é leste e `BIAS_Z` é norte, em metros;
 - o que chega quando o aeroporto não existe;
 - se os objetos ficam no chão, na altura e no rumo certos;

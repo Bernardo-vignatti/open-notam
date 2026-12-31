@@ -22,7 +22,7 @@ A closed runway is no longer just a line in the briefing. Free and open source.
 </div>
 
 > [!IMPORTANT]
-> **Early development.** There is nothing to download yet. Today the app reads NOTAMs and places closed runways and taxiways in a fake simulator. The 3D models are made but not in the game. It has not been tried in MSFS yet.
+> **Early development.** There is nothing to download yet. It will be an add-on: one folder in Community and a panel in the simulator's toolbar, with no program to run. Today a development app reads NOTAMs and places closed runways and taxiways in a fake simulator. The 3D models are made but not in the game. It has not been tried in MSFS yet.
 
 ## Why it exists
 
@@ -46,6 +46,7 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 | ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
 | 🧪 **Your SimBrief plan** | Type your username, no key and no password. The NOTAMs of your origin, destination and alternates come from your latest plan. Not tried with a real plan yet. |
 | 🔜 **Any airport, by itself** | Worldwide NOTAMs without a key for you, once the project has access to a source. |
+| 🔜 **Add-on inside the simulator** | A toolbar panel and a module, in place of the Windows app used for development. Whether a module can place objects is still to be tried in MSFS. |
 | 🔜 **Easy to use** | Switches for each type of object, density, English and Portuguese. |
 
 ## How it works
@@ -60,7 +61,7 @@ The layout comes from the scenery you have loaded, so objects follow the runways
 
 ## Development
 
-Needs Node.js 22.12 or newer. You do not need the simulator.
+Needs Node.js 22.12 or newer. You do not need the simulator. The Windows app is only for development and will not be released.
 
 ```powershell
 npm install
@@ -77,9 +78,9 @@ The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, 
 ## Known limitations
 
 - A closed runway will be closed to your eyes only. The simulator's ATC and traffic will keep using it.
-- When a notice closes only a part and the app cannot tell which, or its hours are not clear, it says so and places nothing.
+- When a notice closes only a part and Open-NOTAM cannot tell which, or its hours are not clear, it says so and places nothing.
 - Stands and aprons are listed, not shown.
-- You type the airport. The app does not follow the aircraft yet.
+- You type the airport. It does not follow the aircraft yet.
 - MSFS 2020 on Windows only.
 
 ## Credits

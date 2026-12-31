@@ -22,7 +22,7 @@ Uma pista fechada deixa de ser só uma linha no briefing. Gratuito e de código 
 </div>
 
 > [!IMPORTANT]
-> **Em começo de desenvolvimento.** Ainda não há nada para baixar. Hoje o app lê NOTAMs e coloca pistas e taxiways fechadas num simulador falso, com os modelos 3D já feitos mas ainda fora do jogo. Ainda não foi testado no MSFS.
+> **Em começo de desenvolvimento.** Ainda não há nada para baixar. Ele vai ser um add-on: uma pasta na Community e um painel na barra do jogo, sem programa para abrir. Hoje um app de desenvolvimento lê NOTAMs e coloca pistas e taxiways fechadas num simulador falso, com os modelos 3D já feitos mas ainda fora do jogo. Ainda não foi testado no MSFS.
 
 ## Por que existe
 
@@ -46,6 +46,7 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 | ✅ **NOTAMs colados** | De qualquer país, no formato da OACI. |
 | 🧪 **Seu plano do SimBrief** | Digite seu nome de usuário, sem chave e sem senha. Os NOTAMs da origem, do destino e das alternativas vêm do seu último plano. Ainda não testado com um plano real. |
 | 🔜 **Qualquer aeroporto, sozinho** | NOTAMs do mundo todo sem você precisar de chave, quando o projeto tiver acesso a uma fonte. |
+| 🔜 **Add-on dentro do jogo** | Um painel na barra e um módulo, no lugar do app do Windows usado no desenvolvimento. Falta provar no MSFS que um módulo consegue colocar objetos. |
 | 🔜 **Fácil de usar** | Liga e desliga por tipo de objeto, densidade, português e inglês. |
 
 ## Como funciona
@@ -60,7 +61,7 @@ O layout vem do cenário que você tem carregado, então os objetos seguem as pi
 
 ## Desenvolvimento
 
-Precisa do Node.js 22.12 ou mais novo. Não precisa do simulador.
+Precisa do Node.js 22.12 ou mais novo. Não precisa do simulador. O app do Windows é só para desenvolver e não será publicado.
 
 ```powershell
 npm install
@@ -77,9 +78,9 @@ A conexão com o simulador fica em `src/main/msfs/`, o simulador falso em `src/s
 ## Limitações conhecidas
 
 - A pista fechada vai estar fechada só para os seus olhos. O ATC e o tráfego do simulador vão continuar usando.
-- Quando o aviso fecha só uma parte e o app não sabe qual, ou o horário não está claro, ele avisa e não coloca nada.
+- Quando o aviso fecha só uma parte e o Open-NOTAM não sabe qual, ou o horário não está claro, ele avisa e não coloca nada.
 - Posições e pátios aparecem na lista, mas não no simulador.
-- Você digita o aeroporto. O app ainda não acompanha o avião.
+- Você digita o aeroporto. Ele ainda não acompanha o avião.
 - Só MSFS 2020, no Windows.
 
 ## Créditos
