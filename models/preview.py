@@ -1,6 +1,6 @@
 """Pictures of finished models, from the same glTF files MSFS gets.
 
-Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|dusk> <Name[:lod][@x,y,heading]> ...
+Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk> <Name[:lod][@x,y,heading]> ...
 A path to a .glb in place of a name shows a model that was not painted yet.
 """
 import faulthandler
@@ -10,6 +10,7 @@ import sys
 import traceback
 
 import bpy
+import mathutils.noise
 from mathutils import Vector
 
 faulthandler.dump_traceback_later(600, exit=True)
@@ -47,42 +48,64 @@ for material in bpy.data.materials:
         tree.links.new(together.outputs[0], n.inputs["Color"])
     for n in tree.nodes:
         if n.type == "BSDF_PRINCIPLED" and n.inputs["Emission Color"].is_linked:
-            n.inputs["Emission Strength"].default_value = 1.5 if light == "day" else 9
+            n.inputs["Emission Strength"].default_value = 1.5 if light != "dusk" else 9
 
-# An apron of concrete slabs, with grass and a line of trees far behind: the paint needs something to reflect.
-def surface(name, shade, rough):
+# An apron of old concrete slabs, with grass and a line of trees far behind: the paint needs something to reflect.
+def surface(name, shade, rough, bump=0.004, slabs=False):
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     tree = material.node_tree
-    shader, place = tree.nodes["Principled BSDF"], tree.nodes.new("ShaderNodeNewGeometry")
+    new, link = tree.nodes.new, tree.links.new
+    shader, place = tree.nodes["Principled BSDF"], new("ShaderNodeNewGeometry")
     shader.inputs["Roughness"].default_value = rough
+    shader.inputs["Specular IOR Level"].default_value = 0.3
 
-    def noise(scale, detail=6):
-        n = tree.nodes.new("ShaderNodeTexNoise")
-        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
-        tree.links.new(place.outputs["Position"], n.inputs["Vector"])
+    def noise(scale, detail=8, stretch=(1, 1, 1)):
+        n, m = new("ShaderNodeTexNoise"), new("ShaderNodeMapping")
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, m.inputs[3].default_value = scale, detail, stretch
+        link(place.outputs["Position"], m.inputs[0])
+        link(m.outputs[0], n.inputs["Vector"])
         return n.outputs[0]
+
+    def times(color, value):
+        mix = new("ShaderNodeMix")
+        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+        mix.inputs[0].default_value = 1
+        link(color, mix.inputs[6])
+        link(value, mix.inputs[7])
+        return mix.outputs[2]
+
+    def ramp(value, low, high, a=0.32, b=0.70):
+        r = new("ShaderNodeValToRGB")
+        r.color_ramp.elements[0].position, r.color_ramp.elements[1].position = a, b
+        r.color_ramp.elements[0].color, r.color_ramp.elements[1].color = (*low, 1), (*high, 1)
+        link(value, r.inputs[0])
+        return r.outputs[0]
 
     color = None
     for scale, low, high in shade:
-        ramp = tree.nodes.new("ShaderNodeValToRGB")
-        ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[1].position = 0.32, 0.70
-        ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*low, 1), (*high, 1)
-        tree.links.new(noise(scale), ramp.inputs[0])
-        if color is None:
-            color = ramp.outputs[0]
-            continue
-        mix = tree.nodes.new("ShaderNodeMix")
-        mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
-        mix.inputs[0].default_value = 1
-        tree.links.new(color, mix.inputs[6])
-        tree.links.new(ramp.outputs[0], mix.inputs[7])
-        color = mix.outputs[2]
-    bump = tree.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.35, 0.004
-    tree.links.new(noise(60, 4), bump.inputs["Height"])
-    tree.links.new(bump.outputs[0], shader.inputs["Normal"])
-    tree.links.new(color, shader.inputs["Base Color"])
+        layer = ramp(noise(scale), low, high)
+        color = layer if color is None else times(color, layer)
+    if slabs:
+        # Each slab was poured on its own day, and oil, rubber and cracks came later.
+        each = new("ShaderNodeObjectInfo").outputs["Random"]
+        color = times(color, ramp(each, (0.80, 0.79, 0.77), (1.04, 1.03, 1.0), 0, 1))
+        color = times(color, ramp(noise(0.8, 10), (1, 1, 1), (0.52, 0.50, 0.48), 0.60, 0.72))
+        crack = new("ShaderNodeTexVoronoi")
+        crack.feature = "DISTANCE_TO_EDGE"
+        crack.inputs["Scale"].default_value = 0.21
+        wavy, add = new("ShaderNodeVectorMath"), noise(2.2, 8)
+        wavy.operation = "MULTIPLY_ADD"
+        link(add, wavy.inputs[0])
+        wavy.inputs[1].default_value = (0.9, 0.9, 0)
+        link(place.outputs["Position"], wavy.inputs[2])
+        link(wavy.outputs[0], crack.inputs["Vector"])
+        color = times(color, ramp(crack.outputs[0], (0.35, 0.33, 0.31), (1, 1, 1), 0.0006, 0.0022))
+    rough_bump = new("ShaderNodeBump")
+    rough_bump.inputs["Strength"].default_value, rough_bump.inputs["Distance"].default_value = 0.5, bump
+    link(noise(60, 6), rough_bump.inputs["Height"])
+    link(rough_bump.outputs[0], shader.inputs["Normal"])
+    link(color, shader.inputs["Base Color"])
     return material
 
 
@@ -92,48 +115,80 @@ def plane(size, at, material):
     bpy.context.object.data.materials.append(material)
 
 
-plane((900, 900), (0, 0, -0.03), surface("grass", [(0.5, (0.055, 0.075, 0.022), (0.11, 0.125, 0.045)), (9, (0.6, 0.6, 0.6), (1, 1, 1))], 0.95))
-concrete = surface("concrete", [(0.45, (0.23, 0.225, 0.21), (0.33, 0.325, 0.305)), (14, (0.80, 0.80, 0.80), (1, 1, 1)), (170, (0.86, 0.86, 0.86), (1, 1, 1))], 0.82)
-for i in range(-6, 6):
-    for j in range(-6, 6):
+plane((1600, 1600), (0, 0, -0.05), surface("grass", [(0.07, (0.055, 0.062, 0.022), (0.115, 0.105, 0.045)), (1.5, (0.55, 0.55, 0.55), (1, 1, 1)), (30, (0.45, 0.45, 0.45), (1, 1, 1))], 1, 0.05))
+concrete = surface("concrete", [(0.45, (0.17, 0.165, 0.152), (0.27, 0.262, 0.245)), (9, (0.72, 0.72, 0.72), (1, 1, 1)), (150, (0.70, 0.70, 0.70), (1, 1, 1))], 0.85, slabs=True)
+for i in range(-8, 8):
+    for j in range(-8, 8):
         plane((5.985, 5.985), (i * 6 + 3.4, j * 6 + 3.4, 0), concrete)
-plane((72, 72), (0.4, 0.4, -0.012), surface("joints", [(2, (0.03, 0.03, 0.03), (0.05, 0.05, 0.05))], 0.9))
-trees = surface("trees", [(0.12, (0.012, 0.022, 0.008), (0.035, 0.05, 0.018))], 1)
-bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1)
-crown = bpy.context.object
-bpy.ops.object.shade_smooth()
-crown.data.materials.append(trees)
-for i in range(420):
-    angle, far = i * 0.01496, 205 + i * 37 % 29
-    tree = bpy.data.objects.new("tree", crown.data)
-    tree.location, tree.scale = (far * math.cos(angle), far * math.sin(angle), i * 13 % 5), (3 + i * 7 % 4, 3 + i * 5 % 4, 4 + i * 11 % 5)
-    scene.collection.objects.link(tree)
-bpy.data.objects.remove(crown)
+plane((96, 96), (0.4, 0.4, -0.012), surface("joints", [(2, (0.02, 0.02, 0.02), (0.04, 0.04, 0.04))], 0.9))
+
+
+def ring_of_trees(far, tall, shade, seed):
+    """A far wood is a ragged dark band, paler the farther it is."""
+    n, verts, faces = 2400, [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        spot = Vector((math.cos(a), math.sin(a), 0)) * far
+        height = tall * (0.62 + 0.30 * mathutils.noise.noise(spot * 0.013 + Vector((seed, 0, 0))) + 0.16 * mathutils.noise.noise(spot * 0.09) + 0.13 * abs(mathutils.noise.noise(spot * 0.31)) + 0.06 * mathutils.noise.noise(spot * 1.3))
+        verts += [spot, spot + Vector((0, 0, max(0.4, height)))]
+        faces.append((2 * i, 2 * ((i + 1) % n), 2 * ((i + 1) % n) + 1, 2 * i + 1))
+    band = bpy.data.meshes.new("trees")
+    band.from_pydata(verts, [], faces)
+    band.materials.append(surface("trees", [(0.25, tuple(c * 0.55 for c in shade), shade), (1.6, (0.55, 0.55, 0.55), (1, 1, 1))], 1, 0.5))
+    scene.collection.objects.link(bpy.data.objects.new("trees", band))
+
+
+ring_of_trees(330, 8, (0.040, 0.050, 0.026), 3)
+ring_of_trees(700, 20, (0.090, 0.105, 0.105), 11)
 
 world = scene.world = bpy.data.worlds.new("sky")
 world.use_nodes = True
-sky = world.node_tree.nodes.new("ShaderNodeTexSky")
+tree = world.node_tree
+sky = tree.nodes.new("ShaderNodeTexSky")
 sky.sky_type = "NISHITA"
-sky.sun_elevation, sky.sun_rotation = math.radians(38 if light == "day" else -1.5), math.radians(215)
-if light == "day":
+sky.sun_elevation, sky.sun_rotation = math.radians({"day": 30, "late": 11}.get(light, -1.5)), math.radians(215)
+if light != "dusk":
     # Over the photographer's left shoulder.
     back = Vector(numbers(eye)) - Vector(numbers(aim))
-    sky.sun_rotation = math.atan2(back.x, back.y) - math.radians(52)
-sky.sun_size, sky.dust_density = math.radians(1.2), 0.6
-world.node_tree.links.new(sky.outputs[0], world.node_tree.nodes["Background"].inputs[0])
-world.node_tree.nodes["Background"].inputs[1].default_value = 0.066 if light == "day" else 0.25
+    sky.sun_rotation = math.atan2(back.x, back.y) - math.radians(58)
+sky.sun_intensity = 0.42 if light == "day" else 0.6  # thin cloud: bright paint must not burn out
+sky.sun_size, sky.dust_density, sky.air_density = math.radians(1.2), 0.5, 1.2
+# Clouds: noise on a flat layer far above, stronger towards the horizon.
+way, apart, over = tree.nodes.new("ShaderNodeTexCoord"), tree.nodes.new("ShaderNodeSeparateXYZ"), tree.nodes.new("ShaderNodeMath")
+tree.links.new(way.outputs["Generated"], apart.inputs[0])
+over.operation, over.inputs[1].default_value = "MAXIMUM", 0.045
+tree.links.new(apart.outputs[2], over.inputs[0])
+flat, puffs, amount, mix = tree.nodes.new("ShaderNodeVectorMath"), tree.nodes.new("ShaderNodeTexNoise"), tree.nodes.new("ShaderNodeMapRange"), tree.nodes.new("ShaderNodeMix")
+flat.operation = "DIVIDE"
+spread = tree.nodes.new("ShaderNodeCombineXYZ")
+for i in range(3):
+    tree.links.new(over.outputs[0], spread.inputs[i])
+tree.links.new(way.outputs["Generated"], flat.inputs[0])
+tree.links.new(spread.outputs[0], flat.inputs[1])
+tree.links.new(flat.outputs[0], puffs.inputs["Vector"])
+puffs.inputs["Scale"].default_value, puffs.inputs["Detail"].default_value, puffs.inputs["Roughness"].default_value = 0.62, 9, 0.58
+amount.interpolation_type = "SMOOTHSTEP"
+for i, v in ((1, 0.44), (2, 0.66), (3, 0.0), (4, 0.85)):
+    amount.inputs[i].default_value = v
+tree.links.new(puffs.outputs[0], amount.inputs[0])
+mix.data_type = "RGBA"
+tree.links.new(amount.outputs[0], mix.inputs[0])
+tree.links.new(sky.outputs[0], mix.inputs[6])
+mix.inputs[7].default_value = {"day": (6.5, 6.7, 7.0, 1), "late": (3.4, 2.9, 2.6, 1)}.get(light, (0.25, 0.22, 0.26, 1))
+tree.links.new(mix.outputs[2], tree.nodes["Background"].inputs[0])
+tree.nodes["Background"].inputs[1].default_value = {"day": 0.10, "late": 0.15}.get(light, 0.25)
 
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 scene.collection.objects.link(camera)
-camera.location, camera.data.lens = numbers(eye), float(lens)
+camera.location, camera.data.lens, camera.data.clip_end = numbers(eye), float(lens), 3000
 camera.rotation_euler = (Vector(numbers(aim)) - camera.location).to_track_quat("-Z", "Y").to_euler()
 scene.camera = camera
 scene.render.engine = "CYCLES"
 scene.cycles.device = "CPU"
 scene.cycles.samples, scene.cycles.use_denoising = int(samples), True
 scene.cycles.max_bounces = 5
-scene.view_settings.view_transform = "AgX"
-scene.view_settings.look = "AgX - Medium High Contrast"
+scene.view_settings.view_transform = "Khronos PBR Neutral"  # keeps the hue of bright paint
+scene.view_settings.exposure = {"day": 0.25, "late": 0.35}.get(light, 0.4)
 scene.render.resolution_x, scene.render.resolution_y = int(width), int(height)
 scene.render.filepath = target
 bpy.ops.render.render(write_still=True)

@@ -68,7 +68,10 @@ export interface Closure {
 /** Something a notice puts at the airport. `at` is null when it does not say where. */
 export interface Site { kind: 'crane' | 'works'; at: Point | null; source?: string }
 
-export type ObjectKind = 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
+export type ObjectKind =
+  | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
+  // Modelled, and not placed by any scene yet: how a work site is laid out is still to be decided (docs/PLANO.md).
+  | 'van' | 'wheel-loader' | 'soil-heap' | 'gravel-heap' | 'traffic-drum' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 
 /** Why something in a notice is not in the simulator, or not all of it. */

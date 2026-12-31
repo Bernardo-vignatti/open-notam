@@ -1,6 +1,0 @@
-# The excavator as a silhouette. At most 150 vertices.
-tracks = black(box(3.0,4.3,0.9,at=(0,0,0.46)))
-house = yellow(box(2.5,2.9,0.95,at=(0,0.7,1.45)))
-boom = yellow(extrude2d([(-0.7,1.7),(-2.3,4.25),(-5.25,3.75),(-4.70,0.9),(-4.45,0.9),(-4.75,3.2),(-2.5,3.55),(-1.2,1.6)], -0.30, 0.06, plane="yz"))
-bucket = grey(box(1.12,1.0,0.95,at=(-0.12,-4.85,0.52)))
-cab = box(0.93,1.60,1.4,at=(0.795,-0.20,2.25)) | mat("glass_dark", color=(0.08,0.09,0.09), roughness=0.08)

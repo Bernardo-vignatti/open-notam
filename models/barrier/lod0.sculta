@@ -1,3 +1,4 @@
+# texture: 2048
 # Low barrier for a closed taxiway: hollow plastic, 3 m, filled with water. Metres, Z up, the front faces -Y.
 # joined: pin knuckle, panels shell_o, panels_o shell_w
 _side = fillet2d([(-0.42,0),(0.42,0),(0.42,0.10,0.03),(0.30,0.30,0.05),(0.27,0.50,0.05),(-0.27,0.50,0.05),(-0.30,0.30,0.05),(-0.42,0.10,0.03)], segs=4)

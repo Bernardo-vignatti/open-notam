@@ -1,0 +1,268 @@
+"""Parts that several machines share: hydraulic rams, hoses, pins, seats, wheels, lamps, heaps of earth. On top of shape.py."""
+from shape import *
+
+
+def hull(p, q, a, b, segs=7):
+    """The outline round two circles: a plate with a pin at each end."""
+    p, q = Vector(p[:2]), Vector(q[:2])
+    way = q - p
+    far, turn_ = way.length, math.degrees(math.atan2(way.y, way.x))
+    lean = math.degrees(math.acos(max(-1, min(1, (a - b) / far))))
+    return [(p.x + a * cos(turn_ + t), p.y + a * sin(turn_ + t)) for t in np.linspace(lean, 360 - lean, 2 * segs)] + [(q.x + b * cos(turn_ + t), q.y + b * sin(turn_ + t)) for t in np.linspace(-lean, lean, segs + 2)]
+
+
+def strip(points, widths):
+    """The outline of a line that is so wide at each point, half on each side."""
+    p = [Vector(q[:2]) for q in points]
+    left, right = [], []
+    for i, (q, w) in enumerate(zip(p, widths)):
+        a, b = p[max(0, i - 1)], p[min(len(p) - 1, i + 1)]
+        way = ((q - a).normalized() if i else Vector((0, 0))) + ((b - q).normalized() if i < len(p) - 1 else Vector((0, 0)))
+        way.normalize()
+        side = Vector((-way.y, way.x)) * (w / 2)
+        left.append(tuple(q + side))
+        right.append(tuple(q - side))
+    return left + right[::-1]
+
+
+def at_x(x, *points):
+    return [(x, *p) for p in points]
+
+
+def along(p, q, t):
+    """The point t metres from p towards q, both on a plane or in space. From q backwards when t is negative."""
+    p, q = Vector(p), Vector(q)
+    way = (q - p).normalized()
+    return tuple(p + way * t if t >= 0 else q + way * t)
+
+
+def pin(x0, x1, p, r, cap=True):
+    """Across the machine, with a wider head on each side."""
+    solid = [cyl(r, abs(x1 - x0), "x", ((x0 + x1) / 2, *p), 18)]
+    return solid + ([cyl(r * 1.45, 0.022, "x", (x, *p), 20, 0.006) for x in (x0, x1)] if cap else [])
+
+
+def ram(p, q, x, bore, bar, out):
+    """A hydraulic cylinder on the YZ plane, from its foot to the eye of its rod, which is out by so much. Gives painted, bright and dark pieces."""
+    p, q = Vector((x, *p)), Vector((x, *q))
+    way, far = (q - p).normalized(), (q - p).length
+    neck = far - out - bar * 2.2
+    aim = Vector((0, 1, 0)).rotation_difference(way).to_matrix().to_4x4()
+
+    def lay(m, d):
+        m.transform(Matrix.Translation(p + way * d) @ aim)
+        return m
+
+    long = neck - bore * 1.1
+    painted = [lay(turned([(0, 0), (0, bore * 0.80), (bore * 0.25, bore), (long - 0.002, bore), (long, bore * 0.9), (long, 0)], 24, "y"), bore * 1.1), cyl(bore * 1.05, bore * 1.7, "x", tuple(p), 24, 0.008)]
+    painted += [cyl(bar * 1.9, bar * 3.0, "x", tuple(q), 22, 0.008)]
+    dark = [lay(turned([(0, bar * 1.04), (0, bore * 1.14), (bore * 0.55, bore * 1.14), (bore * 0.70, bore * 0.92), (bore * 0.70, bar * 1.04)], 24, "y"), neck - bore * 0.5)]
+    ports = [p + way * (bore * 1.6), p + way * (neck - bore * 0.9)]
+    return painted, [lay(cyl(bar, out + bar * 1.6 + bore, "y", (0, (out + bar * 1.6 + bore) / 2 - bore, 0), 20), neck)], dark, ports
+
+
+def hose(*points, r=0.014, bend=0.12, n=7):
+    return tube(curve([tuple(p) for p in points], n) if len(points) > 2 else points, r, 6)
+
+
+def bolts(spots, axis="x", r=0.013, h=0.014):
+    return [cyl(r, h, axis, s, 6) for s in spots]
+
+
+def seat(x, y, z, turned_=0):
+    """A driver's seat that faces -Y, z at the cushion: cloth, and what it stands on."""
+    soft = [move(rot(bevel(box(0.50, 0.50, 0.14), (lambda p, d: True, 0.045), segs=3), 4), x, y, z), move(rot(bevel(box(0.48, 0.13, 0.62, (0, 0, 0.31)), (lambda p, d: True, 0.045), segs=3), -10), x, y + 0.24, z + 0.04), move(rot(bevel(box(0.27, 0.09, 0.17), (lambda p, d: True, 0.032), segs=3), -8), x, y + 0.365, z + 0.78)]
+    return soft, [box(0.36, 0.36, 0.20, (x, y, z - 0.165), 0.02), cyl(0.008, 0.16, "z", (x + 0.06, y + 0.35, z + 0.70), 8), cyl(0.008, 0.16, "z", (x - 0.06, y + 0.35, z + 0.70), 8)]
+
+
+def rail(*points, r=0.016, bend=0.07):
+    return tube(points, r, 10, bend)
+
+
+def work_lamp(x, y, z, flip=1, tilt=12):
+    """A square work lamp that looks at -Y (flip 1) or +Y: box, bracket, mirror, lens."""
+    turn_ = Matrix.Translation((x, y, z)) @ Matrix.Rotation(0 if flip > 0 else math.pi, 4, "Z") @ Matrix.Rotation(rad(tilt), 4, "X")
+    body = cut(bevel(box(0.13, 0.075, 0.10), (lambda p, d: p.y > -0.02 or abs(d.y) > 0.9, 0.018), segs=2), box(0.112, 0.03, 0.082, (0, -0.035, 0), 0.010))
+    lens = box(0.110, 0.006, 0.080, (0, -0.028, 0), 0.002)
+    for m in (body, lens):
+        m.transform(turn_)
+    return body, lens
+
+
+def beacon(p, size=1.0):
+    """An amber flashing lamp: its foot, and the part that lights."""
+    s = size
+    return (turned([(-0.02, 0), (-0.02, 0.085 * s), (0.035 * s, 0.080 * s), (0.045 * s, 0.072 * s), (0.045 * s, 0)], 24, "z", p),
+            turned([(0.044 * s, 0), (0.044 * s, 0.066 * s), (0.060 * s, 0.070 * s), (0.125 * s, 0.064 * s), (0.158 * s, 0.046 * s), (0.170 * s, 0.020 * s), (0.170 * s, 0)], 24, "z", p))
+
+
+def mirror_head(x, y, z, wide, tall, k=1):
+    """A mirror that looks back (+Y): its housing and its glass."""
+    head = outwards(loft([[(x + 0.5 * wide * u * f, y + d, z + 0.5 * tall * v * f) for u, v in rect(2, 2, r=0.35, segs=4)] for d, f in ((-0.085, 0.45), (-0.075, 0.72), (-0.045, 0.90), (0.0, 0.99), (0.045, 1.0), (0.055, 0.97))]))
+    return cut(head, box(wide - 0.03, 0.03, tall - 0.03, (x, y + 0.063, z), 0.012)), box(wide - 0.036, 0.005, tall - 0.036, (x, y + 0.050, z))
+
+
+# --- Wheels
+
+
+def big_tyre(R, half, rim, segs=36, bulge=1.0):
+    """An earthmover's tyre: outer radius under the lugs, half its width, radius of the rim."""
+    wall = [(0, R), (half * 0.62, R * 0.995), (half * 0.86, R * 0.965), (half * 0.97, R * 0.90), (half * 1.0 * bulge, (R + rim) / 2 + 0.03), (half * 0.95, rim + (R - rim) * 0.25), (half * 0.80, rim + 0.02), (half * 0.78, rim - 0.01)]
+    return turned([(-x, r) for x, r in wall[:0:-1]] + wall, segs)
+
+
+def chevrons(R, half, n, deep, wide):
+    """The bars of a tractor's or loader's tread, one side turned half a step against the other."""
+    bars = []
+    for k in SIDES:
+        for i in range(n):
+            a0 = 360 * (i + (0.5 if k > 0 else 0)) / n
+            rows = []
+            for f, up in ((0.0, -0.01), (0.80, -0.012), (1.0, -0.11)):
+                x, r, a = k * half * (0.03 + 0.97 * f), R + deep + up * R / 0.8, a0 + 360 / n * 0.62 * f
+                step = math.degrees(wide / R) * (1 + 0.25 * f)
+                under = r - deep - 0.02
+                rows.append([(x, r * cos(a - step / 2 * 0.86), r * sin(a - step / 2 * 0.86)), (x, r * cos(a + step / 2 * 0.86), r * sin(a + step / 2 * 0.86)), (x, under * cos(a + step / 2), under * sin(a + step / 2)), (x, under * cos(a - step / 2), under * sin(a - step / 2))])
+            bars.append(outwards(loft(rows)))
+    return bars
+
+
+def dished_rim(rim, half, deep, segs=30):
+    """A one-piece earthmover's rim: its barrel, and the disc set back by deep."""
+    return [turned([(-half * 0.82, rim - 0.012), (half * 0.80, rim - 0.012), (half * 0.86, rim + 0.022), (half * 0.90, rim + 0.018), (half * 0.84, rim - 0.035), (-half * 0.82, rim - 0.035)], segs),
+            turned([(half - deep - 0.03, 0), (half - deep, 0), (half - deep, rim * 0.52), (half - deep + 0.05, rim * 0.70), (half - deep + 0.05, rim - 0.020), (half - deep + 0.02, rim - 0.020), (half - deep - 0.03, rim * 0.52)], segs)]
+
+
+def ring_bolts(x, r, n, size=0.018):
+    return [cyl(size, 0.030, "x", (x, r * cos(360 * i / n), r * sin(360 * i / n)), 6) for i in range(n)]
+
+
+def standing(x, axles, z):
+    """Where wheels go, on both sides, with their outside outwards."""
+    return [Matrix.Translation((k * x, w, z)) @ Matrix.Rotation(0 if k > 0 else math.pi, 4, "Z") for k in SIDES for w in axles]
+
+
+# --- Earth and stones
+
+
+def mound(height, xs, ys, base=-0.03, closed_=True):
+    """A lump of loose material: height(x, y) over a grid, closed underneath."""
+    nx, ny = len(xs), len(ys)
+    ground = [(x, y, max(base + 0.004, height(x, y))) for y in ys for x in xs]
+    n = nx * ny
+    faces = [[j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i] for j in range(ny - 1) for i in range(nx - 1)]
+    rim = [i for i in range(nx)] + [j * nx + nx - 1 for j in range(1, ny)] + [(ny - 1) * nx + i for i in range(nx - 2, -1, -1)] + [j * nx for j in range(ny - 2, 0, -1)]
+    return outwards(mesh(ground + [(ground[i][0], ground[i][1], base) for i in rim], faces + [[rim[a], rim[(a + 1) % len(rim)], n + (a + 1) % len(rim), n + a] for a in range(len(rim))] + [[n + a for a in range(len(rim))]]))
+
+
+def rough(x, y, seed=0.0):
+    """Clods of every size, about 0 to 0.2 m."""
+    p = Vector((x + seed, y - seed, seed))
+    return 0.10 * noise.fractal(p * 1.6, 1, 2, 3) + 0.045 * abs(noise.fractal(p * 6.5, 1, 2, 3)) + 0.018 * noise.noise(p * 21)
+
+
+def tipped(lumps, slope=0.66, lump=1.0, seed=0.0, soft=0.30):
+    """The height of loads tipped from a lorry. lumps: (x, y, height) of each. They lie at their angle of rest, round on top."""
+    def height(x, y):
+        best = 0
+        for i, (a, b, h) in enumerate(lumps):
+            far = math.hypot(x - a, (y - b) * 1.06)
+            far *= 1 + 0.14 * math.sin(2 * math.atan2(y - b, x - a) + i + seed) + 0.06 * math.sin(5 * math.atan2(y - b, x - a) + 2 * i)
+            here = h + soft * slope - math.sqrt(far ** 2 + soft ** 2) * slope
+            best = 0.5 * (best + here + math.sqrt((best - here) ** 2 + 0.03))
+        return best - 0.10 + lump * (rough(x, y, seed) - 0.05)
+    return height
+
+
+def on_ground(m):
+    """Cut off where it meets the ground."""
+    return cut(m, box(40, 40, 2, (0, 0, -1)))
+
+
+def stone(size, flat=0.7):
+    b = bmesh.new()
+    bmesh.ops.create_icosphere(b, subdivisions=1, radius=size)
+    for v in b.verts:
+        v.co *= 0.72 + 0.5 * random.random()
+    m = bpy.data.meshes.new("m")
+    b.to_mesh(m)
+    b.free()
+    m.transform(Matrix.Diagonal((1, random.uniform(0.6, 1), random.uniform(flat - 0.2, flat + 0.15), 1)))
+    return rot(m, random.uniform(0, 360), random.uniform(0, 40), random.uniform(0, 360))
+
+
+def scattered(on, n, where, sizes, sink=0.25):
+    """Stones on a surface. where() gives x and y; sizes is the smallest and the largest."""
+    tree, stones = BVHTree.FromPolygons([v.co for v in on.vertices], [p.vertices for p in on.polygons]), []
+    for _ in range(n):
+        x, y = where()
+        hit = tree.ray_cast(Vector((x, y, 50)), Vector((0, 0, -1)))[0]
+        size = sizes[0] + (sizes[1] - sizes[0]) * random.random() ** 2.6
+        if hit:
+            stones.append(move(stone(size), x, y, hit.z + size * (0.45 - sink)))
+    return stones
+
+
+# --- Cabs with curved glass
+
+
+def cabin(look, outline, x0, x1, bend, front=(), back=(), left=(), right=(), top=(), doors=(), cuts=(), wall=0.052, detail=1.7, wipe=None, name="cab"):
+    """An operator's cab: its shell, the glass that follows it and the black rims. outline: the profile on the YZ plane.
+    The openings are outlines too: on XZ for front and back, on YZ for the sides (left is +X), on XY for the top. doors: (side, outline)."""
+    outline = list(outline)
+    y, z = ([p[i] for p in outline] for i in (0, 1))
+    y, z = (min(y) + max(y)) / 2, (min(z) + max(z)) / 2
+    skin = lambda a, b: cut(prism(offset(outline, a), "x", x0, x1), prism(offset(outline, b), "x", x0 - 1, x1 + 1))  # noqa: E731
+    holes, glass, rims = [], [], []
+    for some, axis, a, b in ((front, "y", y - 9, y), (back, "y", y, y + 9), (top, "z", z, z + 9)):
+        for o in some:
+            holes.append(prism(o, axis, a, b))
+            glass.append(common(skin(-0.010, -0.016), prism(offset(o, -0.020), axis, a, b)))
+            rims.append(common(skin(-0.004, -0.022), frame(offset(o, 0.001), offset(o, -0.028), axis, a, b)))
+    for some, x in ((left, x1 - 0.014), (right, x0 + 0.014)):
+        for o in some:
+            holes.append(prism(o, "x", x - 0.1, x + 0.1))
+            glass.append(prism(offset(o, -0.014), "x", x - 0.003, x + 0.003))
+            rims.append(ring(offset(o, 0.001), 0.020, "x", x - 0.010, x + 0.010))
+    gaps = [ring(offset(o, 0.004), 0.007, "x", *((x1 - 0.02, x1 + 0.1) if k > 0 else (x0 - 0.1, x0 + 0.02))) for k, o in doors]
+    shell = pillow(outline, "x", x0, x1, 0.042, 4)
+    part(name, look, bend(cut(shell, prism(offset(outline, -wall), "x", x0 + wall, x1 - wall), *holes, *gaps, *cuts)), detail=detail)
+    part("panes" if name == "cab" else name + "_panes", "glass_clear", bend(glass), wipe=wipe)
+    part("seals" if name == "cab" else name + "_seals", "rubber_seal", bend(rims), detail=0.6)
+
+
+def cab_roof(half, y0, y1, z, visor=0.09, lamp=0.42):
+    """A moulded roof that sits down over the top of a cab, a visor over the screen, and work lamps set into it at both ends.
+    half, y0, y1: the top of the cab. z: how high it is. Gives the roof, the black round the lamps, and their lenses."""
+    rows = [(-0.075, 0.004, 0.0), (-0.070, 0.046, 1.0), (-0.052, 0.062, 1.0), (0.012, 0.060, 0.92), (0.040, 0.040, 0.72), (0.058, 0.0, 0.40), (0.069, -0.09, 0.10), (0.073, -0.22, 0.0)]
+    body = outwards(loft([[(x, y, z + up - 0.030 * (x / half) ** 2) for x, y in rect(2 * (half + grow), y1 - y0 + 2 * grow + visor * ahead, (0, (y0 + y1 - visor * ahead) / 2), r=max(0.05, 0.15 + grow), segs=6)] for up, grow, ahead in rows]))
+    dark, lit, front, back = [], [], y0 - 0.061 - visor, y1 + 0.061
+    for k in SIDES:
+        for y, s in ((front, -1), (back, 1)):
+            at = (lamp * k, z - 0.026 - 0.030 * (lamp / half) ** 2)
+            body = cut(body, box(0.170, 0.110, 0.056, (at[0], y, at[1]), 0.010))
+            dark.append(cut(box(0.168, 0.030, 0.054, (at[0], y - s * 0.042, at[1]), 0.008), box(0.146, 0.030, 0.036, (at[0], y - s * 0.030, at[1]), 0.004)))
+            lit.append(box(0.148, 0.006, 0.038, (at[0], y - s * 0.042, at[1])))
+    return body, dark, lit
+
+
+def wiper(at, *way):
+    """A wiper on a curved screen. at(x, s, h): the point s up the glass and h in front of it. way: x of the pivot, of the arm's end, and the two ends of the blade as (x, s)."""
+    x0, x1, s1, a, b = way
+    return [cyl(0.018, 0.045, "y", at(x0, -0.02, 0.012), 12), tube([at(x0, -0.02, 0.032), at(x0 + (x1 - x0) * 0.3, s1 * 0.35, 0.034), at(x1, s1, 0.017)], 0.009, 7), tube([at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 0.006) for t in np.linspace(0, 1, 6)], 0.009, 6)]
+
+
+def flag(wave, across, up, n=5):
+    """A chequered flag. wave(u, v) is where the cloth is, both from 0 to 1. Gives the squares of each colour."""
+    cells = {0: [], 1: []}
+    for i in range(across):
+        for j in range(up):
+            rows = [[Vector(wave((i + a / n) / across, (j + b / 2) / up)) for a in range(n + 1)] for b in range(3)]
+            out = (rows[0][1] - rows[0][0]).cross(rows[1][0] - rows[0][0]).normalized() * 0.0015
+            spots = [tuple(p + out * d) for d in SIDES for row in rows for p in row]
+            at = lambda d, b, a: d * 3 * (n + 1) + b * (n + 1) + a  # noqa: E731
+            faces = [[at(d, b, a), at(d, b, a + 1), at(d, b + 1, a + 1), at(d, b + 1, a)] for d in (0, 1) for b in range(2) for a in range(n)]
+            rim = [(0, a) for a in range(n)] + [(b, n) for b in range(2)] + [(2, a) for a in range(n, 0, -1)] + [(b, 0) for b in range(2, 0, -1)]
+            faces += [[at(0, *p), at(0, *q), at(1, *q), at(1, *p)] for p, q in zip(rim, rim[1:] + rim[:1])]
+            cells[(i + j) % 2].append(mesh(spots, faces))
+    return cells

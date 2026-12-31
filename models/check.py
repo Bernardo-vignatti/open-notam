@@ -4,12 +4,13 @@ Usage: python check.py <lod0.sculta> <lod0.glb>
 Pieces that touch or sink a little into each other are fine: that is how a weld or a bolt looks. What fails is a piece
 that enters another on one side and leaves on the other, one that ends deep inside another, or one that is buried. Where that is meant (a pin through a
 plate), the .sculta file says so in a comment:   # joined: pin plate, axle rim
-Every piece must also touch another, and that one another, down to the ground. All in one, unless the source says how many there are:   # standing apart: 2
+Every piece must also touch another, and that one another, down to the ground. All in one, unless the source says how many there are, or any for a heap with loose stones:   # standing apart: 2
 """
 import os
 import re
 import sys
 import traceback
+from fnmatch import fnmatchcase
 
 import bpy
 import bmesh  # only there once bpy is
@@ -24,6 +25,13 @@ source, path = sys.argv[1:]
 DEEP = 0.06  # metres. A weld or a socket hides less than this.
 GAP = 0.004  # Closer than this is touching.
 joined = set()
+
+
+def meant(a, b):
+    """Named in the source as pieces that belong together. A name there may end in *."""
+    return (a, b) in joined or any("*" in p + q and fnmatchcase(a, p) and fnmatchcase(b, q) for p, q in joined)
+
+
 for line in re.findall(r"^# joined:(.*)$", open(source).read(), re.M):
     for pair in line.split(","):
         a, b = pair.split()
@@ -97,10 +105,11 @@ for i, a in enumerate(pieces):
         b = pieces[j]
         if root(i) != root(j) and all(a.low[k] <= b.high[k] + GAP and b.low[k] <= a.high[k] + GAP for k in range(3)) and gap(a, b, GAP):
             group[root(i)] = root(j)
-ground = min(p.low.z for p in pieces) + 0.01
+ground = max(0.0, min(p.low.z for p in pieces)) + 0.01  # tools may dig into it
 standing = {root(i) for i, p in enumerate(pieces) if p.low.z <= ground}
-apart = re.search(r"^# standing apart: (\d+)", open(source).read(), re.M)
-if len(standing) != (int(apart[1]) if apart else 1):
+apart = re.search(r"^# standing apart: (\d+|any)", open(source).read(), re.M)
+groups = len(standing) if apart and apart[1] == "any" else int(apart[1]) if apart else 1
+if len(standing) != groups:
     for some in standing:
         names = [p.name for i, p in enumerate(pieces) if root(i) == some]
         print(f"DETACHED {len(names)} pieces stand on their own: {', '.join(sorted(set(names))[:8])}")
@@ -115,7 +124,7 @@ for some in adrift.values():
 
 for i, a in enumerate(pieces):
     for b in pieces[i + 1:]:
-        if (a.name, b.name) in joined or not a.near(b):
+        if meant(a.name, b.name) or not a.near(b):
             continue
         crossing = a.tree.overlap(b.tree)
         for inner, outer in ((a, b), (b, a)):
@@ -140,4 +149,4 @@ for (a, what, b), where in found.items():
     print(f"CROSSING {a} {what} {b}" + (f" ({len(where)} times)" if len(where) > 1 else "") + f", near {c.x:.2f} {c.y:.2f} {c.z:.2f}")
 print(f"CHECKED {len(pieces)} pieces, {len(found)} crossings, {len(adrift)} floating")
 sys.stdout.flush()
-os._exit(1 if found or adrift or len(standing) != (int(apart[1]) if apart else 1) else 0)
+os._exit(1 if found or adrift or len(standing) != groups else 0)

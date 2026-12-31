@@ -15,19 +15,19 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 
 | Modelo | Nota | Situação |
 |---|---|---|
-| X iluminado | 9 | Aprovado |
-| Barreira | 9 | Aprovada |
-| Cone | 9 | Aprovado |
-| Cerca | 9 | Aprovada |
-| Torre de iluminação | 9 | Aprovada |
-| Caminhonete | 9 | Refeita do zero: a primeira parecia de brinquedo. Falta aprovar |
-| Caminhão basculante | 9 | Refeito do zero: o primeiro parecia de brinquedo. Falta aprovar |
-| Escavadeira | 8 | Aprovada, mas a cabine e a traseira são retas demais perto dos veículos novos |
-| Rolo compactador | 7 | Aprovado, mas a cabine e o quadro da frente são caixas |
-| Trabalhadores | 7 | Aprovados, com a prancheta corrigida. Rosto, braços e roupa ainda são lisos |
-| Guindaste | 6 | Aprovado, mas a cabine do caminhão é igual à que foi recusada no basculante |
+| X iluminado, barreira, cone, cerca, torre de iluminação | 9 | Aprovados. Só a pintura mudou |
+| Caminhão basculante | 9 | Aprovado |
+| Caminhonete | 9 | Mudou depois de aprovada: agora amarela, com xadrez preto, no estilo dos carros de pátio brasileiros. Falta aprovar |
+| Escavadeira | 9 | Refeita do zero. Falta aprovar |
+| Guindaste | 9 | Refeito do zero. Falta aprovar |
+| Rolo compactador | 9 | Refeito do zero, com o teto corrigido. Falta aprovar |
+| Trabalhadores | 9 | Refeitos do zero. O rosto não tem expressão, mas só se nota de muito perto. Falta aprovar |
+| Van de manutenção | 9 | Nova. Falta aprovar |
+| Pá carregadeira | 9 | Nova, com o teto corrigido. Falta aprovar |
+| Monte de terra, monte de brita | 8 | Novos. As bordas são recortadas no chão, sem terra espalhada em volta. Faltam aprovar |
+| Tambor, barreira de concreto, tubos, paletes, contêiner, banheiro químico, bobina de cabo, painel de seta | 9 | Novos. Faltam aprovar |
 
-As notas dos quatro últimos baixaram: os veículos novos subiram a régua. **Ordem sugerida para refazer:** guindaste, trabalhadores, rolo, escavadeira.
+**Peso:** cada veículo usa cerca de 66 MB da memória de vídeo com a textura no máximo. O próprio MSFS reduz isso conforme a opção de texturas da pessoa. O número certo só sai na fase 4.
 
 ### O que faz um veículo não parecer de brinquedo
 
@@ -38,9 +38,17 @@ As notas dos quatro últimos baixaram: os veículos novos subiram a régua. **Or
 - Roda com aro, porcas e freio, e pneu com lateral arredondada.
 - Medidas de veículos reais.
 
+### O que tirou o aspecto de plástico
+
+- **Textura quatro vezes maior** nos veículos (4096 px, contra 2048 antes). Era a causa principal: de perto, a pintura virava um borrão liso.
+- **Cor nunca igual:** cada peça tem um tom, o sol desbota o que olha para cima, a chuva deixa riscos e a poeira junta nos cantos.
+- **Chapa amassada de leve**, para o reflexo não ser reto como num desenho.
+- **Desgaste onde há uso:** lasca com ferrugem na borda, metal polido na caçamba e na esteira, graxa nos pinos, barro embaixo.
+- **Vidro com poeira**, limpo só onde o limpador passa.
+
 ## Para que serve cada peça
 
-Os nomes entre parênteses são os do arquivo `lod0.sculta`.
+Os nomes entre parênteses são os do arquivo do modelo, `lod0.sculta` ou `model.py`.
 
 ### X iluminado
 - **Sinal:** dois braços (`arm_a`, `arm_b`) com nervuras que os deixam rígidos (`ribs_a`, `ribs_b`), placa central parafusada (`hub`, `hub_bolt`), dobradiças para dobrar no transporte (`hinge`), faixa refletiva nas pontas (`tips`).
@@ -63,9 +71,9 @@ Os nomes entre parênteses são os do arquivo `lod0.sculta`.
 - Placa de obra com triângulo, figura e texto (`plate`, `tri*`, `man`, `lines`), placa zebrada (`board`), lacres que as prendem (`ties`), lâmpada (`lamp_box`, `ring`, `lens`).
 
 ### Trabalhadores
-- **Os dois:** calça, botas e solas, camisa, colete com zíper, bolsos e faixas refletivas, capacete com jugular.
-- **Com a pá:** óculos escuros, luvas, barba, cabo, punho e lâmina.
-- **Com o rádio:** abafador, crachá, prancheta virada para os olhos, com papel escrito e presilha, segurada pela lateral, rádio.
+- **Os dois:** rosto com nariz, boca, pálpebras e orelhas, capacete com nervuras, aba e jugular, óculos, camisa e calça com dobras nas juntas, colete com zíper, bolsos e faixas refletivas, calça com bolso lateral e faixa na canela, botas com cadarço e sola.
+- **Com a pá:** curvado sobre ela, com uma mão no punho e outra no cabo, luvas, barba, óculos escuros. Pá com lâmina curva, soquete e degraus para o pé (`blade`, `shaft`, `d_grip`), terra revirada (`soil`).
+- **Com o rádio:** prancheta virada para os olhos, segurada pela lateral, com papel escrito e presilha (`board`, `paper`, `lines`, `clip`), rádio com antena e botão (`radio`).
 
 ### Torre de iluminação
 - **Reboque:** chassi e bacia de contenção (`base`, `bund`), cambão e engate, roda de apoio, eixo com molas, rodas, para-lamas, estabilizadores com faixa de advertência (`tips`).
@@ -74,19 +82,33 @@ Os nomes entre parênteses são os do arquivo `lod0.sculta`.
 - **Topo:** barra, quatro refletores com aletas, suportes e LEDs (`bar`, `floods`, `yokes`, `leds`), luz de obstáculo (`beacon*`), caixa de ligação (`wind`).
 
 ### Caminhonete
-- **Carroceria:** cabine e capô numa chapa só, com vincos e folgas de porta de verdade (`cab`), caçamba separada, a um dedo da cabine (`bed`), vidros curvos com borda preta (`panes`, `seals`, `posts`), molduras dos para-lamas (`flares`), estribos com piso antiderrapante (`steps`, `step_pads`, `step_arms`), retrovisores com seta, maçanetas em rebaixo, tampa do tanque.
-- **Frente:** grade com colmeia (`grille*`), para-choque com entrada de ar, protetor inferior e ganchos (`bumper`, `intake`, `skid`, `hooks`), limpadores que acompanham a curva do vidro (`wipers`, `cowl`).
-- **Luzes:** faróis com caixa, refletores, lâmpadas e lente transparente (`lamp_*`, `reflectors`, `bulbs`), neblina, setas, lanternas em quatro cores (`tails`, `stops`, `turn_r`, `reverse`), barra de luz (`bar_base`, `bar_lens`).
+- **Carroceria:** cabine em arco e capô numa chapa só, com vincos e folgas de porta de verdade (`cab`), caçamba separada, a um dedo da cabine (`bed`), vidros curvos com borda preta (`panes`, `seals`, `posts`), estribos (`steps`), retrovisores com seta, maçanetas em rebaixo, tampa do tanque.
+- **Identificação de pátio:** amarela, com xadrez preto nas portas (`checks`), faixas inclinadas na frente (`slashes`) e atrás (`chevron`), número e placa de operações do aeroporto, com o X de pista fechada (`signs`, `words`, `mark`).
+- **Teto:** três giroflex (`beacon`) e a sirene (`siren`) num rack fino (`tray`), antenas.
+- **Frente:** grade com colmeia (`grille*`), quebra-mato (`bull`) que protege o guincho com cabo, guia e gancho (`winch`, `cable`, `fairlead`, `hook`), dois faróis de milha, neblina, protetor inferior e ganchos, limpadores.
+- **Luzes:** faróis com caixa, refletores, lâmpadas e lente transparente (`lamp_*`, `reflectors`, `bulbs`), setas, lanternas em quatro cores.
+- **Caçamba:** santantônio inclinado, preso na borda (`sport_bar`), caixa de ferramentas, três cones, engate.
 - **Embaixo:** longarinas, eixos, diferencial, feixes de mola, cardã, escapamento, para-barros, caixas de roda.
 - **Dentro:** bancos, encostos, painel com tela, volante, retrovisor, forro.
 - **Rodas:** pneu com blocos, roda de liga com seis raios, porcas, disco e pinça de freio.
-- **Serviço:** bandeira quadriculada exigida em pátio, santantônio com grade que protege o vidro, caixa de ferramentas, três cones, engate, antena, faixas refletivas e identificação de operações do aeroporto.
+
+### Van de manutenção
+- **Carroceria:** furgão de teto alto numa chapa só, porta de correr com trilho, portas traseiras com dobradiças e vidros, frisos, arcos de roda, para-choques com degrau, retrovisores grandes.
+- **Identificação:** xadrez laranja e branco, faixas inclinadas atrás, número e "Airport Maintenance".
+- **Teto:** barra de luz, giroflex traseiro, rack com escada e tubo para canos.
+- **Embaixo e dentro:** eixos, suspensão, escapamento, bancos, painel, volante.
+
+### Pá carregadeira
+- **Caçamba:** chapa curva com borda de corte, reforços e orelhas (`bucket`, `edge`, `ears`), cheia de brita (`gravel`, `stones`).
+- **Braço em Z:** dois braços, travessa, balancim e biela (`arms`, `cross`, `crank`, `link`), dois cilindros que levantam e um que inclina (`rams`, `rods`), pinos em toda junta.
+- **Chassi:** duas metades ligadas por um pino, por onde ela faz a curva (`frame_f`, `joint`, `frame_r`), eixos, contrapeso com faixas e pino de reboque (`tail`).
+- **Cabine e motor:** cabine curva, teto moldado com os faróis embutidos (`roof`), giroflex, corrimãos, escada, plataforma antiderrapante, capô inclinado com grelhas, escapamento, filtro de ar, para-lamas.
 
 ### Rolo compactador
-- **Tambor:** cilindro, cubos, parafusos, coxins que isolam a vibração (`rubber_mounts`), raspadores de barro (`scraper`), quadro e olhais (`rails`, `eyes_f`).
-- **Articulação:** `joint`, cilindros de direção (`steer_*`), mangueiras.
-- **Traseira:** chassi, eixo, pneus de trator, para-lamas, capô com grelhas, filtro de ar, escapamento, contrapeso com faixa.
-- **Cabine:** colunas, teto, vidros, banco, volante, alavanca, corrimãos, escada antiderrapante, retrovisores, faróis de trabalho, giroflex.
+- **Tambor:** casca de aço com os discos recuados (`drum`, `drum_plates`), coxins que isolam a vibração (`mounts`), tampa do motor hidráulico (`cap`), raspadores de barro (`scraper`), quadro (`frame`).
+- **Articulação:** placas e pino (`joint`, `pins`), cilindros de direção (`rams`, `rods`), mangueiras.
+- **Traseira:** chassi, eixo, pneus de trator, para-lamas, capô inclinado com grelhas, filtro de ar, escapamento, contrapeso com faixa.
+- **Cabine:** curva, sobre coxins, com teto moldado e faróis embutidos (`roof`), giroflex, banco, volante, alavanca, limpador, retrovisores, corrimãos, degraus, plataforma antiderrapante.
 
 ### Caminhão basculante
 - **Cabine:** chapa curva com para-brisa curvo, porta que acompanha o para-lama (`cab`, `panes`, `seals`), grade, quebra-sol, limpadores, corrimãos, maçanetas em rebaixo, retrovisores de caminhão, com o espelho extra que mostra a frente (`mirrors`, `front_mirror`), luzes de teto, dois giroflex.
@@ -100,16 +122,30 @@ Os nomes entre parênteses são os do arquivo `lod0.sculta`.
 - **Rodas:** discos de aço com furos, cubos e porcas. Simples na frente, duplas atrás.
 
 ### Escavadeira
-- **Esteiras:** 48 sapatas parafusadas de cada lado, roda motriz, roda guia, roletes, quadros.
-- **Giro:** base, coroa giratória com parafusos, plataforma.
-- **Corpo:** motor com grelhas, contrapeso, caixa de ferramentas, bocais, trincos, guarda-corpo, piso antiderrapante, escapamento.
-- **Cabine:** vidros, limpador, porta, banco, alavancas, pedais, monitor, retrovisores, faróis, giroflex.
-- **Braço:** lança, braço, quatro cilindros com hastes, pinos em toda junta, bielas, mangueiras com presilhas, farol.
+- **Esteiras:** 49 sapatas com três garras de cada lado, corrente, roda motriz, roda guia, roletes, quadros.
+- **Giro:** coroa giratória e plataforma.
+- **Corpo:** laterais curvas com portas e grelhas, capô do motor, contrapeso arredondado que acompanha o giro, corrimãos, pisos antiderrapantes, bocais, escapamento, filtro de ar.
+- **Cabine:** curva, com para-brisa em duas partes, escotilha no teto, limpador, porta, banco, alavancas, monitor, retrovisores, faróis, giroflex.
+- **Braço:** lança e braço em caixa, com abas soldadas, quatro cilindros com hastes, pinos em toda junta, bielas, mangueiras com presilhas, faróis.
 - **Caçamba:** orelhas, dentes, barras de desgaste, terra dentro.
 
 ### Guindaste
-- **Caminhão:** chassi, quatro eixos, convés antiderrapante, motor, escapamento, escada, armários, cabine completa, para-choques.
-- **Estabilizadores:** vigas, cilindros, sapatas sobre pranchas de madeira. Os pneus ficam 2 cm acima do chão, como numa operação real.
-- **Superestrutura:** coroa giratória, motor, contrapesos empilhados, tambor com as voltas do cabo, cabine do operador com alavancas.
-- **Lança:** quatro seções com guias, cilindro de elevação, extensão treliçada dobrada ao lado.
-- **Ponta:** roldanas nos seus eixos, oito pernas de cabo, moitão com gancho, luz vermelha de obstáculo e bandeira quadriculada.
+- **Caminhão:** chassi, quatro eixos, convés antiderrapante, motor com grelhas, escapamento com protetor, escada, armários, tanque, cabine curva completa, para-choques.
+- **Estabilizadores:** vigas com faixas, cilindros, sapatas sobre pranchas de madeira.
+- **Superestrutura:** coroa giratória, placas laterais, motor, contrapesos empilhados, tambor com as voltas do cabo, cabine curva do operador.
+- **Lança:** quatro seções com colares, cilindro de elevação, extensão treliçada dobrada ao lado.
+- **Ponta:** roldanas nos seus eixos, pernas de cabo, moitão com gancho, luz vermelha de obstáculo e bandeira quadriculada.
+
+### Itens de canteiro
+| Modelo | Para que serve | Peças que fazem sentido de perto |
+|---|---|---|
+| Monte de terra | O que saiu do buraco | torrões, pedras, pedaços do piso antigo |
+| Monte de brita | Base do piso novo | pedras soltas em volta |
+| Tambor | Fecha faixas largas | anel de borracha que dá peso, alça, lâmpada com bateria |
+| Barreira de concreto | Segura um veículo | vãos para a empilhadeira e para a água, alças de içar, encaixe nas pontas, refletivos, lascas |
+| Tubos | Drenagem da vala | bolsa e ponta para encaixar, calços, cunhas, cintas |
+| Paletes | Cimento em sacos e paletes vazios | sacos trançados, camada de cima já usada pela metade |
+| Contêiner | Depósito e ferramentas | travas, cadeado, dobradiças, cantoneiras, respiros, calços |
+| Banheiro químico | Exigido em obra | respiro, trinco com indicador, base para arrastar |
+| Bobina de cabo | Cabo das luzes da pista | tábuas cruzadas, eixo, parafusos, ponta solta, cunhas |
+| Painel de seta | Avisa de longe para que lado desviar | viseiras, mastro com guincho, painel solar, baterias, pés, engate |

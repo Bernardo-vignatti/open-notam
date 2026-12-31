@@ -13,13 +13,15 @@ import math
 import os
 import re
 import sys
+import time
 import traceback
 
 import bpy
 import bmesh  # only there once bpy is
 import numpy as np
 from bpy_extras.mesh_utils import mesh_linked_uv_islands
-from mathutils import Matrix
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pieces import drop_hidden, shells  # noqa: E402
@@ -45,24 +47,29 @@ os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 context = bpy.context
 
-# How each kind of surface looks. wear: chipped edges. dirt: splashed from the ground and in the corners. rust: streaks.
+# How each kind of surface ages, from 0 to about 1. wear: chipped edges. rust: streaks. dust: pale, dry, on top and low down.
+# grime: dark grease in the corners. mud: lumps thrown up from the ground. streak: what the rain drags down.
+# dent: how far the plate is from flat, in metres. grain: how uneven the colour is.
 KINDS = {
-    "paint": dict(wear=0.9, dirt=0.75, rust=0.35, grain=0.06),
-    "carpaint": dict(wear=0.12, dirt=0.42, rust=0.0, grain=0.03),  # cars and cabs: glossy, washed now and then
-    "metal": dict(wear=0.25, dirt=0.6, rust=0.25, grain=0.12),
-    "chrome": dict(wear=0.0, dirt=0.2, rust=0.0, grain=0.02),
-    "rubber": dict(wear=0.0, dirt=0.55, rust=0.0, grain=0.10),
-    "plastic": dict(wear=0.2, dirt=0.6, rust=0.0, grain=0.05),
-    "reflect": dict(wear=0.0, dirt=0.35, rust=0.0, grain=0.02),
-    "stripe": dict(wear=0.35, dirt=0.45, rust=0.0, grain=0.03),
-    "concrete": dict(wear=0.0, dirt=0.8, rust=0.0, grain=0.22),
-    "earth": dict(wear=0.0, dirt=0.3, rust=0.0, grain=0.45),
-    "fabric": dict(wear=0.0, dirt=0.5, rust=0.0, grain=0.10),
-    "skin": dict(wear=0.0, dirt=0.05, rust=0.0, grain=0.05),
-    "wood": dict(wear=0.0, dirt=0.6, rust=0.0, grain=0.30),
-    "glass": dict(wear=0.0, dirt=0.25, rust=0.0, grain=0.0),
-    "lamp": dict(wear=0.0, dirt=0.05, rust=0.0, grain=0.0),
+    "paint": dict(wear=0.9, rust=0.5, dust=0.70, grime=1.0, mud=0.8, streak=1.45, dent=0.0026, grain=0.13),
+    "carpaint": dict(wear=0.10, dust=0.30, grime=0.65, mud=0.35, streak=0.35, dent=0.0004, grain=0.03),  # cars and cabs: washed now and then
+    "metal": dict(wear=0.25, rust=0.45, dust=0.62, grime=1.0, mud=0.8, streak=0.5, grain=0.16),
+    "chrome": dict(dust=0.18, grime=0.7, grain=0.02),
+    "rubber": dict(dust=0.85, mud=1.0, grain=0.12),
+    "plastic": dict(wear=0.2, dust=0.65, grime=0.8, mud=0.5, streak=0.5, dent=0.0006, grain=0.08),
+    "shell": dict(wear=0.10, dust=0.35, grime=0.35, mud=0.10, streak=0.15, dent=0.0002, grain=0.04),  # hard hats
+    "reflect": dict(dust=0.45, grime=0.5, mud=0.3, streak=0.4, grain=0.03),
+    "stripe": dict(wear=0.35, dust=0.55, grime=0.6, mud=0.4, streak=0.5, grain=0.04),
+    "concrete": dict(dust=0.2, grime=0.7, mud=0.5, streak=0.9, grain=0.25),
+    "earth": dict(grime=0.5, grain=0.5),
+    "fabric": dict(dust=0.24, grime=0.4, mud=0.3, grain=0.10),
+    "skin": dict(grain=0.05),
+    "wood": dict(dust=0.45, grime=0.8, mud=0.4, streak=0.3, grain=0.30),
+    "glass": dict(dust=0.25),
+    "lamp": dict(dust=0.12, grime=0.35),
 }
+DUST, MUD, GREASE = ((0.27, 0.225, 0.165), (0.38, 0.33, 0.26)), ((0.105, 0.072, 0.044), (0.185, 0.135, 0.088)), (0.030, 0.026, 0.022)
+NEAR_LIMIT = 46_000  # vertices of LOD1
 # Second colour and width in metres of the diagonal stripes.
 STRIPES = {"red": ((0.85, 0.85, 0.83), 0.14), "orange": ((0.85, 0.85, 0.83), 0.15), "yellow": ((0.02, 0.02, 0.02), 0.12)}
 
@@ -117,16 +124,33 @@ def corners(mesh):
     return place.reshape(-1, 3)[verts].reshape(-1, 3, 3), uv.reshape(-1, 2)[loops].reshape(-1, 3, 2)
 
 
+SKY = [Vector((math.cos(a) * math.cos(h), math.sin(a) * math.cos(h), math.sin(h))) for h, n in ((-0.12, 8), (0.30, 8), (0.80, 6), (1.35, 3)) for a in (2 * math.pi * (i + h) / n for i in range(n))]
+
+
 def share_out(o):
-    """More texture for small pieces, which have the detail, and less for long plain ones such as a boom."""
+    """More texture for small pieces, which have the detail, and less for long plain ones such as a boom.
+    Much less for what hardly anybody sees: under the chassis, inside a tank, between two wheels."""
     b = bmesh.new()
     b.from_mesh(o.data)
+    b.faces.ensure_lookup_table()
     layer, detail = b.loops.layers.uv.active, b.faces.layers.float["detail"]
+    tree, seen = BVHTree.FromBMesh(b), {}
+    for island in mesh_linked_uv_islands(o.data):
+        faces = sorted((b.faces[i] for i in island), key=lambda f: -f.calc_area())[:5]
+        free = most = 0
+        for f in faces:
+            ways = [w for w in SKY if w.dot(f.normal) > 0.05]
+            spot = f.calc_center_median() + f.normal * 0.002
+            area = f.calc_area()
+            free += area * sum(tree.ray_cast(spot, w, 12)[0] is None for w in ways) / 12
+            most += area
+        share = min(1.0, free / max(1e-9, most) / 0.40)
+        seen.update(dict.fromkeys(island, 0.32 + 0.68 * share * share * (3 - 2 * share)))
     for faces in shells(b):
         spots = np.array([v.co for f in faces for v in f.verts])
-        size_ = min(2.0, max(0.5, (0.9 / max(1e-3, (spots.max(0) - spots.min(0)).max())) ** 0.5))
+        size_ = min(2.0, max(0.6, (0.9 / max(1e-3, (spots.max(0) - spots.min(0)).max())) ** 0.5))
         for f in faces:
-            scale = size_ * f[detail]
+            scale = size_ * f[detail] * seen[f.index]
             for corner in f.loops:
                 corner[layer].uv *= scale
     b.to_mesh(o.data)
@@ -137,7 +161,7 @@ def pack(o):
     """Fits the pieces in the texture as large as they go. Small and hidden things may have less room than the rest."""
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", margin_method="FRACTION", margin=2.0 / size, shape_method="CONCAVE" if len(o.data.polygons) < 60_000 else "AABB")
+    bpy.ops.uv.pack_islands(rotate=True, rotate_method="CARDINAL", margin_method="FRACTION", margin=2.4 / size, shape_method="CONCAVE")
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
@@ -174,16 +198,16 @@ def uv_report(o):
 class Paint:
     """The painted look of one material, as shader nodes whose result can be baked one channel at a time."""
 
-    def __init__(self, material, floor):
+    def __init__(self, material, floor, reach, wipes=None):
         self.tree = material.node_tree
         self.given = look(material)
         base = re.sub(r"\.\d{3}$", "", material.name)
         kind, _, rest = base.partition("_")
         if kind not in KINDS:
             raise ValueError(f"{name}: no such kind of material: {base}")
-        self.kind, self.rest, self.how, self.floor = kind, rest, KINDS[kind], floor
+        self.kind, self.rest, self.how, self.floor, self.reach = kind, rest, KINDS[kind], floor, reach
         self.tree.nodes.clear()
-        self.build()
+        self.build() if wipes is None else self.dirty_glass(wipes)
 
     def node(self, type_, **settings):
         n = self.tree.nodes.new(type_)
@@ -223,38 +247,61 @@ class Paint:
             self.link(v, socket)
         return n.outputs[0]
 
-    def noise(self, scale, detail=4.0, stretch=(1, 1, 1)):
+    def noise(self, scale, detail=4.0, stretch=(1, 1, 1), rough=0.62):
         place = self.node("ShaderNodeMapping")
         self.link(self.position, place.inputs[0])
         place.inputs[3].default_value = stretch
         n = self.node("ShaderNodeTexNoise")
         self.link(place.outputs[0], n.inputs["Vector"])
-        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value = scale, detail
+        n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value = scale, detail, rough
         return n.outputs[0]
 
+    def spread(self, value, low, high, amount=1.0):
+        return self.math("MULTIPLY", self.ramp(value, low, high), amount)
+
+    def near(self, distance, samples):
+        """How open a place is: 1 in the clear, 0 in a corner."""
+        n = self.node("ShaderNodeAmbientOcclusion", samples=samples, only_local=False)
+        n.inputs["Distance"].default_value = distance
+        return n.outputs["AO"]
+
     def build(self):
-        given, how, m = self.given, self.how, self.math
+        given, how, m = self.given, {**dict.fromkeys(("wear", "rust", "dust", "grime", "mud", "streak", "dent", "grain"), 0.0), **KINDS[self.kind]}, self.math
         geometry = self.node("ShaderNodeNewGeometry")
         self.position = geometry.outputs["Position"]
-        x, y, z = self.node("ShaderNodeSeparateXYZ"), None, None
+        x = self.node("ShaderNodeSeparateXYZ")
         self.link(self.position, x.inputs[0])
         x, y, z = x.outputs
         up = self.node("ShaderNodeSeparateXYZ")
         self.link(geometry.outputs["Normal"], up.inputs[0])
         up = up.outputs[2]
+        side = m("SUBTRACT", 1.0, m("ABSOLUTE", up), clamp=True)
+        each = geometry.outputs["Random Per Island"]
 
+        # Corners and edges are slow to find: baked first, on their own, and read from that picture by the rest.
         bevel = self.node("ShaderNodeBevel", samples=4)
         bevel.inputs["Radius"].default_value = 0.008
         dot = self.node("ShaderNodeVectorMath", operation="DOT_PRODUCT")
         self.link(geometry.outputs["Normal"], dot.inputs[0])
         self.link(bevel.outputs[0], dot.inputs[1])
-        edge = self.ramp(m("SUBTRACT", 1.0, dot.outputs["Value"]), 0.01, 0.12)
-        shade = self.node("ShaderNodeAmbientOcclusion", samples=6, only_local=False)
-        shade.inputs["Distance"].default_value = 0.35
-        ao = shade.outputs["AO"]
+        found = self.node("ShaderNodeCombineColor")
+        for value, socket in zip((self.near(0.40, 3), self.near(0.055, 2), self.ramp(m("SUBTRACT", 1.0, dot.outputs["Value"]), 0.01, 0.12)), found.inputs):
+            self.link(value, socket)
+        self.shade = found.outputs[0]
+        kept, apart = self.node("ShaderNodeTexImage", image=shade_picture), self.node("ShaderNodeSeparateColor")
+        self.link(kept.outputs[0], apart.inputs[0])
+        ao, tight, edge = apart.outputs
+        corner = m("SUBTRACT", 1.0, tight)
 
-        big, fine = self.noise(1.7, 6), self.noise(38, 5)
-        color, rough, metal, height = given["color"], given["rough"], given["metal"], m("MULTIPLY", fine, 0.0006)
+        broad, fine = self.noise(0.9, 8), self.noise(38, 5)
+        # On a wall dirt lies in upright smears, on a floor in patches.
+        mid = self.blend(side, self.noise(6.5, 10, rough=0.68), self.noise(1, 10, (11, 11, 2.4), 0.68))
+        if self.kind in ("paint", "carpaint", "stripe", "plastic"):
+            # Nothing outdoors keeps the pure colour of the tin.
+            grey = sum(given["color"]) / 3
+            given = {**given, "color": tuple((c * 0.90 + grey * 0.10) * 0.93 for c in given["color"])}
+        base = given["color"]
+        color, rough, metal, height = base, given["rough"], given["metal"], m("MULTIPLY", fine, 0.0005)
         if self.kind == "stripe":
             other, width = STRIPES[self.rest.split("_")[0]]
             band = m("FRACT", m("DIVIDE", m("ADD", m("ADD", x, y), z), width * 2))
@@ -271,79 +318,122 @@ class Paint:
             flakes.inputs["Scale"].default_value = 45
             tint = self.node("ShaderNodeSeparateColor")
             self.link(flakes.outputs["Color"], tint.inputs[0])
-            color = self.mix(m("MULTIPLY", tint.outputs[0], 0.35), color, tuple(c * 0.62 for c in given["color"]))
+            color = self.mix(m("MULTIPLY", tint.outputs[0], 0.35), color, tuple(c * 0.62 for c in base))
             rough = m("ADD", rough, m("MULTIPLY", m("SUBTRACT", tint.outputs[0], 0.5), 0.22))
-        if self.kind in ("concrete", "earth"):
-            height = m("MULTIPLY", self.noise(22 if self.kind == "concrete" else 9, 9), 0.006 if self.kind == "concrete" else 0.05)
+        if self.kind == "concrete":
+            height = m("MULTIPLY", self.noise(22, 9), 0.006)
+        if self.kind == "earth":
+            # Clods, gravel and dust: dark and damp in the hollows, pale and dry on top.
+            clods, grit = self.noise(7, 10), self.node("ShaderNodeTexVoronoi")
+            self.link(self.position, grit.inputs["Vector"])
+            grit.inputs["Scale"].default_value = 26
+            tint = self.node("ShaderNodeSeparateColor")
+            self.link(grit.outputs["Color"], tint.inputs[0])
+            height = m("ADD", m("MULTIPLY", clods, 0.06), m("MULTIPLY", m("SUBTRACT", 0.6, grit.outputs["Distance"]), 0.012))
+            color = self.mix(self.spread(clods, 0.30, 0.62), tuple(c * 0.42 for c in base), tuple(min(1, c * 1.25) for c in base))
+            color = self.mix(self.spread(tint.outputs[0], 0.72, 0.92, 0.6), color, tuple(min(1, 0.6 * c + 0.16) for c in base))
+            color = self.mix(self.spread(tint.outputs[1], 0.75, 0.95, 0.5), color, tuple(c * 0.4 for c in base))
         if self.kind == "fabric":
             height = m("ADD", m("MULTIPLY", self.noise(9, 4, (1, 1, 0.45)), 0.016), height)
         if self.kind == "wood":
-            color = self.mix(self.noise(14, 6, (1, 1, 9)), color, tuple(c * 0.45 for c in given["color"]))
+            color = self.mix(self.noise(14, 6, (1, 1, 9)), color, tuple(c * 0.45 for c in base))
+        if how["dent"]:
+            # Plate that was bent, welded and hit. Without this every reflection is as straight as in a drawing.
+            height = m("ADD", height, m("MULTIPLY", self.noise(3.2, 2, rough=0.45), how["dent"] * 2.6))
 
-        # Uneven tone, so no surface is a flat colour.
-        color = self.mix(m("MULTIPLY", self.ramp(big, 0.35, 0.7), how["grain"] * 1.6), color, tuple(c * 0.55 for c in given["color"]))
-        color = self.mix(m("MULTIPLY", self.ramp(fine, 0.45, 0.75), how["grain"]), color, tuple(min(1, c * 1.5 + 0.03) for c in given["color"]))
+        # Uneven tone, so no surface is one flat colour and no two parts are quite the same.
+        color = self.mix(self.spread(broad, 0.35, 0.68, how["grain"] * 2.2), color, tuple(c * 0.58 for c in base))
+        color = self.mix(self.spread(fine, 0.45, 0.75, how["grain"]), color, tuple(min(1, c * 1.5 + 0.03) for c in base))
+        if self.kind not in ("lamp", "skin", "glass"):
+            color = self.mix(m("MULTIPLY", each, how["grain"] * 1.3), color, tuple(c * 0.6 for c in base))
         if self.kind not in ("lamp", "skin", "fabric", "concrete", "earth"):
-            rough = m("ADD", rough, m("MULTIPLY", m("SUBTRACT", big, 0.5), 0.18))
+            smear = m("ADD", m("MULTIPLY", m("SUBTRACT", broad, 0.5), 0.30), m("MULTIPLY", m("SUBTRACT", mid, 0.5), 0.34))
+            rough = m("ADD", rough, m("MULTIPLY", smear, {"carpaint": 0.45, "chrome": 0.4}.get(self.kind, 1.0)))
 
-        if self.kind == "paint":
+        if self.kind in ("paint", "plastic"):
             # Sun and age: the top fades and goes chalky.
-            faded = m("MULTIPLY", self.ramp(up, 0.3, 0.95), m("ADD", 0.25, m("MULTIPLY", big, 0.35)))
-            pale = tuple(min(1, 0.72 * c + 0.28 * (0.35 + 0.4 * sum(given["color"]) / 3)) for c in given["color"])
-            color, rough = self.mix(faded, color, pale), m("ADD", rough, m("MULTIPLY", faded, 0.22))
-            # Orange peel, the fine ripple of sprayed paint.
-            height = m("ADD", height, m("MULTIPLY", self.noise(130, 2), 0.00022))
+            faded = m("MULTIPLY", self.ramp(up, 0.2, 0.95), m("ADD", 0.22, m("MULTIPLY", broad, 0.45)))
+            pale = tuple(min(1, 0.70 * c + 0.30 * (0.35 + 0.4 * sum(base) / 3)) for c in base)
+            color, rough = self.mix(faded, color, pale), m("ADD", rough, m("MULTIPLY", faded, 0.30))
         if self.kind in ("paint", "carpaint", "metal", "plastic", "chrome", "stripe", "reflect"):
             # Thin scratches in three directions, only where something rubbed.
             lines = None
             for stretch in ((160, 9, 9), (9, 9, 160), (70, 70, 8)):
-                line = self.ramp(self.noise(1, 2, stretch), 0.70, 0.735)
+                line = self.ramp(self.noise(1, 2, stretch), 0.68, 0.725)
                 lines = line if lines is None else m("MAXIMUM", lines, line)
-            scratch = m("MULTIPLY", m("MULTIPLY", lines, self.ramp(self.noise(3.1, 5), 0.50, 0.66)), {"chrome": 0.2, "paint": 0.32, "carpaint": 0.10}.get(self.kind, 0.5))
-            color = self.mix(scratch, color, tuple(min(1, c * 0.55 + 0.16) for c in given["color"]))
+            scratch = m("MULTIPLY", m("MULTIPLY", lines, self.ramp(self.noise(3.1, 5), 0.46, 0.62)), {"chrome": 0.2, "paint": 0.5, "carpaint": 0.10}.get(self.kind, 0.55))
+            color = self.mix(scratch, color, tuple(min(1, c * 0.55 + 0.16) for c in base))
             rough = m("ADD", rough, m("MULTIPLY", scratch, 0.2))
             height = m("SUBTRACT", height, m("MULTIPLY", scratch, 0.0003))
-        if self.kind == "metal" and self.rest in ("worn", "black"):
+        if self.kind == "metal" and self.rest in ("worn", "black", "track", "bucket", "teeth"):
             # Grease and handled steel: patches that shine and patches that do not.
             patch = self.ramp(self.noise(3.0, 8), 0.25, 0.80)
-            rough = m("ADD", rough, m("MULTIPLY", m("SUBTRACT", patch, 0.5), 0.16))
-            color = self.mix(m("MULTIPLY", patch, 0.22), color, tuple(c * 0.62 for c in given["color"]))
+            rough = m("ADD", rough, m("MULTIPLY", m("SUBTRACT", patch, 0.5), 0.22))
+            color = self.mix(m("MULTIPLY", patch, 0.35), color, tuple(c * 0.55 for c in base))
         if self.kind == "rubber":
             # Grey, dry rubber with darker, scrubbed patches.
-            color = self.mix(m("MULTIPLY", self.ramp(self.noise(6, 6), 0.35, 0.7), 0.6), color, (0.075, 0.072, 0.068))
+            color = self.mix(self.spread(mid, 0.35, 0.65, 0.6), color, (0.028, 0.027, 0.026))
         if how["wear"]:
-            chips = m("MULTIPLY", self.ramp(m("ADD", m("MULTIPLY", edge, 0.55), m("MULTIPLY", self.noise(16, 8), 0.75)), 0.66, 0.74), how["wear"])
-            chips = m("MULTIPLY", chips, self.ramp(edge, 0.05, 0.4))
-            under = (0.23, 0.22, 0.21) if self.kind in ("paint", "carpaint", "metal") else tuple(c * 0.6 + 0.1 for c in given["color"])
+            worn = m("ADD", m("MULTIPLY", edge, 0.55), m("MULTIPLY", self.noise(16, 8), 0.75))
+            chips = m("MULTIPLY", m("MULTIPLY", self.ramp(worn, 0.64, 0.72), how["wear"]), m("MULTIPLY", self.ramp(edge, 0.05, 0.4), self.ramp(broad, 0.42, 0.60)))
+            under = (0.20, 0.185, 0.17) if self.kind in ("paint", "carpaint", "metal") else tuple(c * 0.6 + 0.1 for c in base)
             if self.kind == "paint":
-                # A rim of primer and rust around the bare metal.
-                rim = self.ramp(m("ADD", m("MULTIPLY", edge, 0.55), m("MULTIPLY", self.noise(16, 8), 0.75)), 0.60, 0.68)
-                color = self.mix(m("MULTIPLY", m("MULTIPLY", rim, self.ramp(edge, 0.05, 0.4)), 0.7), color, (0.21, 0.085, 0.035))
+                # Stones leave small pits, and each chip has a rim of primer and rust around the bare metal.
+                pits = m("MULTIPLY", self.ramp(self.noise(48, 3), 0.685, 0.73), self.spread(broad, 0.45, 0.62, how["wear"]))
+                chips = m("MAXIMUM", chips, pits)
+                rim = m("MULTIPLY", self.ramp(worn, 0.57, 0.66), self.ramp(edge, 0.05, 0.4))
+                color = self.mix(m("MULTIPLY", m("MAXIMUM", rim, pits), 0.75), color, (0.17, 0.068, 0.028))
             color, rough = self.mix(chips, color, under), self.blend(chips, rough, 0.55)
-            metal = self.blend(chips, metal, 0.75 if self.kind in ("paint", "carpaint", "metal") else 0.0)
+            metal = self.blend(chips, metal, 0.7 if self.kind in ("paint", "carpaint", "metal") else 0.0)
             height = m("SUBTRACT", height, m("MULTIPLY", chips, 0.0012))
         if how["rust"]:
-            streak = self.noise(7, 5, (3.5, 3.5, 0.35))
-            corner = self.ramp(m("SUBTRACT", 1.0, ao), 0.25, 0.8)
-            rust = m("MULTIPLY", m("MULTIPLY", self.ramp(streak, 0.56, 0.72), m("ADD", m("MULTIPLY", corner, 0.8), m("MULTIPLY", edge, 0.5))), how["rust"] * 1.6, clamp=True)
-            color, rough, metal = self.mix(rust, color, (0.16, 0.055, 0.018)), self.blend(rust, rough, 0.85), self.blend(rust, metal, 0.1)
+            streak = self.noise(7, 6, (3.5, 3.5, 0.35))
+            rust = m("ADD", self.spread(corner, 0.20, 0.7, 0.8), m("MULTIPLY", edge, 0.5))
+            rust = m("MULTIPLY", m("MULTIPLY", self.ramp(streak, 0.53, 0.68), rust), how["rust"] * 1.7, clamp=True)
+            color = self.mix(rust, color, self.mix(fine, (0.085, 0.030, 0.012), (0.24, 0.088, 0.028)))
+            rough, metal = self.blend(rust, rough, 0.9), self.blend(rust, metal, 0.05)
+        if how["streak"]:
+            # Rain drags the dirt down the sides: narrow lines inside wide, soft ones.
+            narrow, wide = self.ramp(self.noise(1, 4, (30, 30, 0.8)), 0.50, 0.70), self.ramp(self.noise(1, 5, (7, 7, 0.6)), 0.42, 0.72)
+            run = m("MULTIPLY", m("ADD", m("MULTIPLY", narrow, 0.55), m("MULTIPLY", wide, 0.45)), m("MULTIPLY", side, m("ADD", 0.35, m("MULTIPLY", broad, 0.9))))
+            run = m("MULTIPLY", run, 0.62 * how["streak"], clamp=True)
+            color, rough = self.mix(run, color, tuple(c * 0.36 + 0.022 for c in base)), m("ADD", rough, m("MULTIPLY", run, 0.35))
 
-        if self.kind in ("paint", "carpaint", "plastic", "concrete", "metal"):
-            # Rain drags the dirt down the sides.
-            run = m("MULTIPLY", self.ramp(self.noise(3.2, 6, (3, 3, 0.35)), 0.50, 0.85), m("SUBTRACT", 1.0, m("ABSOLUTE", up), clamp=True))
-            color, rough = self.mix(m("MULTIPLY", run, 0.30 * how["dirt"]), color, tuple(c * 0.5 + 0.025 for c in given["color"])), m("ADD", rough, m("MULTIPLY", run, 0.18))
-
-        # Dirt: splashed up from the ground, settled on top, and kept in the corners.
-        low = m("SUBTRACT", 1.0, self.ramp(m("ADD", z, m("MULTIPLY", big, -0.9)), self.floor - 0.35, self.floor + 0.55))
-        top = m("MULTIPLY", self.ramp(up, 0.55, 0.95), m("MULTIPLY", self.ramp(big, 0.38, 0.75), 0.32))
-        corner = m("MULTIPLY", self.ramp(m("SUBTRACT", 1.0, ao), 0.30, 0.9), 0.55)
-        dirt = m("ADD", m("ADD", m("MULTIPLY", low, m("ADD", 0.30, m("MULTIPLY", fine, 0.55))), top), corner)
-        # Specks of mud thrown up by the wheels.
-        specks = m("MULTIPLY", self.ramp(self.noise(26, 3), 0.64, 0.69), m("SUBTRACT", 1.0, self.ramp(z, self.floor + 0.3, self.floor + 1.5)))
-        dirt = m("ADD", dirt, m("MULTIPLY", specks, 0.75))
-        dirt = m("MULTIPLY", dirt, how["dirt"] * 0.72, clamp=True)
-        color, rough = self.mix(dirt, color, (0.165, 0.128, 0.092)), self.blend(dirt, rough, 0.92)
-        metal = self.blend(dirt, metal, 0.0)
+        if self.kind in ("paint", "plastic", "stripe"):
+            # Grease that dripped and dried, and rubs from chains, boots and shovels.
+            drips = m("MULTIPLY", self.ramp(self.noise(1, 3, (17, 17, 1.6)), 0.63, 0.68), m("MULTIPLY", side, self.ramp(broad, 0.46, 0.60)))
+            rubs = m("MULTIPLY", self.ramp(self.noise(1, 6, (3, 3, 13), 0.75), 0.60, 0.66), self.ramp(self.noise(1.7, 5), 0.52, 0.62))
+            color, rough = self.mix(m("MULTIPLY", drips, 0.65), color, (0.032, 0.026, 0.020)), self.blend(drips, rough, 0.45)
+            color, rough = self.mix(m("MULTIPLY", rubs, 0.35), color, tuple(c * 0.45 + 0.05 for c in base)), self.blend(rubs, rough, 0.75)
+        low = lambda a, b: m("SUBTRACT", 1.0, self.ramp(m("ADD", z, m("MULTIPLY", m("SUBTRACT", broad, 0.5), -1.3 * self.reach)), self.floor + a * self.reach, self.floor + b * self.reach))  # noqa: E731
+        if how["dust"]:
+            film = m("ADD", self.spread(mid, 0.40, 0.68, 0.16), self.spread(fine, 0.35, 0.75, 0.08))
+            settled = m("MULTIPLY", self.ramp(up, 0.30, 0.92), m("ADD", 0.18, self.spread(m("ADD", m("MULTIPLY", broad, 0.5), m("MULTIPLY", mid, 0.5)), 0.38, 0.62, 0.62)))
+            kept = m("MULTIPLY", self.spread(corner, 0.10, 0.55, 0.55), self.ramp(up, -0.35, 0.35))
+            dust = m("ADD", m("ADD", film, settled), m("ADD", kept, m("MULTIPLY", low(0.0, 1.5), m("ADD", 0.25, m("MULTIPLY", mid, 0.65)))))
+            if self.kind == "rubber":
+                # What the ground presses into the tread and dries on the walls.
+                dust = m("ADD", dust, self.spread(corner, 0.05, 0.45, 0.9))
+            dust = m("MULTIPLY", dust, how["dust"], clamp=True)
+            color, rough, metal = self.mix(dust, color, self.mix(mid, *DUST)), self.blend(dust, rough, 0.95), self.blend(dust, metal, 0.0)
+        if how["grime"]:
+            # Old oil and dirt where no brush gets to: around bolts, in gaps, under ribs.
+            dark = m("ADD", self.spread(corner, 0.30, 0.80, 0.85), m("MULTIPLY", self.spread(corner, 0.04, 0.40, 0.45), self.ramp(broad, 0.25, 0.60)))
+            dark = m("MULTIPLY", dark, how["grime"], clamp=True)
+            color, rough, metal = self.mix(dark, color, GREASE if self.kind != "earth" else tuple(c * 0.3 for c in base)), self.blend(dark, rough, 0.78), self.blend(dark, metal, 0.0)
+        if how["mud"]:
+            lumps = m("ADD", m("ADD", m("MULTIPLY", mid, 0.55), m("MULTIPLY", fine, 0.35)), m("MULTIPLY", corner, 0.10))
+            mud = m("MULTIPLY", self.ramp(m("ADD", lumps, m("MULTIPLY", low(0.05, 1.35), 0.22)), 0.625, 0.68), low(0.45, 1.7))
+            mud = m("MULTIPLY", mud, how["mud"], clamp=True)
+            color, rough, metal = self.mix(mud, color, self.mix(self.noise(16, 6), *MUD)), self.blend(mud, rough, 0.96), self.blend(mud, metal, 0.0)
+            height = m("ADD", height, m("MULTIPLY", mud, m("ADD", 0.0015, m("MULTIPLY", fine, 0.003))))
+        if self.kind == "metal" and self.rest in ("track", "bucket", "teeth"):
+            # What digs and rolls polishes its edges, whatever sticks to the rest.
+            shine = m("MULTIPLY", self.ramp(edge, 0.10, 0.55), self.ramp(self.noise(9, 6), 0.30, 0.55))
+            color, rough, metal = self.mix(shine, color, (0.42, 0.39, 0.36)), self.blend(shine, rough, 0.34), self.blend(shine, metal, 0.95)
+        if self.kind not in ("lamp", "glass"):
+            # Light hardly gets into a seam, and the simulator does not know that when the sun is on it.
+            color = self.mix(self.spread(corner, 0.25, 0.95, 0.45), color, (0.006, 0.005, 0.005))
 
         channels = self.node("ShaderNodeCombineColor")
         for value, socket in zip((ao, m("MAXIMUM", rough, 0.05), metal), channels.inputs):
@@ -363,6 +453,40 @@ class Paint:
         self.link(bevel.outputs[0], bump.inputs["Normal"])
         self.plain = self.node("ShaderNodeBsdfDiffuse")
         self.link(bump.outputs[0], self.plain.inputs["Normal"])
+        self.finish()
+
+    def dirty_glass(self, wipes):
+        """Dust on a pane, thicker near its frame, and the arcs the wipers keep clean. wipes: x, y, z and reach of each one."""
+        m, given = self.math, self.given
+        geometry = self.node("ShaderNodeNewGeometry")
+        self.position = geometry.outputs["Position"]
+        x = self.node("ShaderNodeSeparateXYZ")
+        self.link(self.position, x.inputs[0])
+        broad, mid, frame = self.noise(1.6, 4, rough=0.5), self.noise(7, 3, rough=0.5), m("SUBTRACT", 1.0, self.near(0.12, 6))
+        runs = self.ramp(self.noise(1, 4, (22, 22, 1.2), 0.5), 0.45, 0.75)
+        dust = m("ADD", self.spread(broad, 0.30, 0.75, 0.09), m("ADD", self.spread(mid, 0.40, 0.75, 0.05), self.spread(frame, 0.05, 0.60, 0.42)))
+        dust = m("ADD", dust, m("MULTIPLY", runs, m("MULTIPLY", dust, 0.6)))
+        sideways = self.node("ShaderNodeSeparateXYZ")
+        self.link(geometry.outputs["Normal"], sideways.inputs[0])
+        facing = m("SUBTRACT", 1.0, self.ramp(m("ABSOLUTE", sideways.outputs[0]), 0.6, 0.8))
+        for at in wipes:
+            far = self.node("ShaderNodeVectorMath", operation="DISTANCE")
+            self.link(self.position, far.inputs[0])
+            far.inputs[1].default_value = at[:3]
+            far = far.outputs["Value"]
+            inside = m("MULTIPLY", self.ramp(far, at[3] * 0.24, at[3] * 0.26), m("SUBTRACT", 1.0, self.ramp(far, at[3] * 0.985, at[3])))
+            inside = m("MULTIPLY", m("MULTIPLY", inside, facing), self.ramp(x.outputs[2], at[2] + 0.02, at[2] + 0.06))
+            dust = m("MULTIPLY", dust, m("SUBTRACT", 1.0, m("MULTIPLY", inside, 0.86)))
+        dust = m("MULTIPLY", dust, 1.0 if self.rest.startswith("clear") else 0.45, clamp=True)
+        self.alpha = m("SUBTRACT", 1.0, m("MULTIPLY", 1.0 - given["alpha"], m("SUBTRACT", 1.0, dust)))
+        self.color = self.mix(m("DIVIDE", dust, self.alpha, clamp=True), given["color"], DUST[1])
+        channels = self.node("ShaderNodeCombineColor")
+        for value, socket in zip((1.0, m("ADD", 0.05, m("MULTIPLY", dust, 0.75)), 0.0), channels.inputs):
+            self.link(value, socket)
+        self.packed = channels.outputs[0]
+        self.finish()
+
+    def finish(self):
         self.emit = self.node("ShaderNodeEmission")
         self.out = self.node("ShaderNodeOutputMaterial")
         self.target = self.node("ShaderNodeTexImage")
@@ -375,12 +499,12 @@ class Paint:
             return
         for old in list(self.emit.inputs[0].links):
             self.tree.links.remove(old)
-        self.link({"ALBEDO": self.color, "COMP": self.packed, "EMISSIVE": self.glow}[what], self.emit.inputs[0])
+        self.link(getattr(self, {"ALBEDO": "color", "COMP": "packed", "EMISSIVE": "glow", "ALPHA": "alpha", "SHADE": "shade"}[what]), self.emit.inputs[0])
         self.link(self.emit.outputs[0], self.out.inputs[0])
 
 
-def picture(kind, side, color):
-    image = bpy.data.images.new(f"OpenNOTAM_{name}_{kind}", side, side, alpha=False)
+def picture(kind, side, color, alpha=False):
+    image = bpy.data.images.new(f"OpenNOTAM_{name}_{kind}", side, side, alpha=alpha)
     image.colorspace_settings.name = "sRGB" if color else "Non-Color"
     image.filepath_raw, image.file_format = os.path.join(out, image.name + ".png"), "PNG"
     return image
@@ -430,8 +554,8 @@ for i, slot in enumerate(body.material_slots):  # copies of one material came in
     slot.material = original or slot.material
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
-# Below 45 degrees, no face is squeezed by more than about a quarter.
-bpy.ops.uv.smart_project(angle_limit=math.radians(44), island_margin=0.0, area_weight=0.6, correct_aspect=True, scale_to_bounds=False)
+# A steeper limit squeezes some faces, but fewer and larger pieces leave less of the texture empty.
+bpy.ops.uv.smart_project(angle_limit=math.radians(55), island_margin=0.0, area_weight=0.6, correct_aspect=True, scale_to_bounds=False)
 bpy.ops.uv.select_all(action="SELECT")
 bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode="OBJECT")
@@ -442,9 +566,11 @@ if widen(body):
 
 uvs = uv_report(body)
 floor = min(v.co.z for v in body.data.vertices)
-glass = {o.data.materials[0].name: look(o.data.materials[0]) for o in clear}
+# Mud climbs a truck to the doors, and a cone only to its foot.
+reach = min(1.0, (max(v.co.z for v in body.data.vertices) - floor) / 2.0)
 used = {s.material for s in body.material_slots}
-paints = [Paint(m, floor) for m in used]
+shade_picture = picture("SHADE", size, False)
+paints = [Paint(m, floor, reach) for m in used]
 for o in clear:
     o.hide_render = True  # it does not darken what is behind it
 scene = context.scene
@@ -459,15 +585,47 @@ body.select_set(True)
 context.view_layer.objects.active = body
 images = {}
 quick = bool(os.environ.get("QUICK"))  # for trying things out
-for what, slot, samples in (("ALBEDO", "base_color", 9), ("COMP", "occlusion_metallic_roughness", 9), ("NORMAL", "normal", 9), ("EMISSIVE", "emissive", 1)):
+for what, slot, samples in (("SHADE", "shade", 12), ("ALBEDO", "base_color", 4), ("COMP", "occlusion_metallic_roughness", 4), ("NORMAL", "normal", 6), ("EMISSIVE", "emissive", 1)):
     if what == "EMISSIVE" and not any(isinstance(p.glow, bpy.types.NodeSocket) or max(p.glow) > 0 for p in paints):
         continue
-    images[slot] = picture(what, size if what != "EMISSIVE" else size // 2, what in ("ALBEDO", "EMISSIVE"))
+    images[slot] = shade_picture if what == "SHADE" else picture(what, size if what != "EMISSIVE" else size // 2, what in ("ALBEDO", "EMISSIVE"))
     for p in paints:
         p.show(what, images[slot])
-    scene.cycles.samples = 1 if quick else samples
+    scene.cycles.samples = 1 if quick else max(1, samples // max(1, size // 1024))
+    began = time.time()
     bpy.ops.object.bake(type="NORMAL" if what == "NORMAL" else "EMIT")
-    images[slot].save()
+    print("BAKED", what, scene.cycles.samples, round(time.time() - began), "s")
+    if what != "SHADE":
+        images[slot].save()
+images.pop("shade")
+
+# The glass has its own small texture, with how clear it is.
+panes = {}
+if clear:
+    wipes = [[float(v) for v in o["wipe"]][i:i + 4] for o in clear if "wipe" in o for i in range(0, len(o["wipe"]), 4)]
+    pane = join(clear)
+    pane.hide_render = False
+    for slot in pane.material_slots:
+        slot.material = bpy.data.materials.get(re.sub(r"\.\d{3}$", "", slot.material.name)) or slot.material
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    side = max(512, size // 4)
+    paints = [Paint(m, floor, reach, wipes) for m in {s.material for s in pane.material_slots}]
+    for what, slot in (("ALBEDO", "base_color"), ("ALPHA", "alpha"), ("COMP", "occlusion_metallic_roughness")):
+        panes[slot] = picture("GLASS_" + what, side, what == "ALBEDO", what == "ALBEDO")
+        for p in paints:
+            p.show(what, panes[slot])
+        scene.cycles.samples = 1 if quick else 6
+        bpy.ops.object.bake(type="EMIT")
+    pixels, clearness = (np.empty(side * side * 4, np.float32) for _ in range(2))
+    panes["base_color"].pixels.foreach_get(pixels)
+    panes.pop("alpha").pixels.foreach_get(clearness)
+    pixels[3::4] = clearness[0::4]
+    panes["base_color"].pixels.foreach_set(pixels)
+    for image in panes.values():
+        image.save()
 
 # --- The materials MSFS sees
 sys.path.insert(0, addons)
@@ -521,15 +679,10 @@ if any(is_beacon):
     bpy.data.objects.remove(whole)
 lods[0].insert(0, body)
 if clear:
-    pane, sheets = join(clear), []
-    for i, slot in enumerate(pane.material_slots):  # windows are darker than the covers of the lamps
-        given, base = glass[slot.material.name], re.sub(r"\.\d{3}$", "", slot.material.name)
-        label = "OpenNOTAM_Glass" if base == "glass_clear" else "OpenNOTAM_" + base.title().replace("_", "")
-        sheets.append(bpy.data.materials.get(label) or msfs_material(label, {}, base_color_factor=(*given["color"], given["alpha"]), roughness_factor=0.05, metallic_factor=0.0, alpha_mode="BLEND"))
-    for slot, sheet in zip(pane.material_slots, sheets):
-        slot.material = sheet
+    pane.data.materials.clear()
+    pane.data.materials.append(msfs_material(f"OpenNOTAM_{name}_Glass", panes, alpha_mode="BLEND"))
+    pane.data.polygons.foreach_set("material_index", [0] * len(pane.data.polygons))
     pane.name = pane.data.name = "glass"
-    pane.hide_render = False
     lods[0].append(pane)
 
 small = [0] * len(body.data.polygons)
@@ -545,7 +698,8 @@ for faces in shells(b):
             simple[f.index] = 1
 b.free()
 lighter = only(body, "body.001", [not s and not k for s, k in zip(small, simple)])
-lods[1].append(only(body, "simple", [not s and k for s, k in zip(small, simple)]))
+if any(k and not s for s, k in zip(small, simple)):
+    lods[1].append(only(body, "simple", [not s and k for s, k in zip(small, simple)]))
 for piece, ratio in [(lighter, 0.34)] + [(o, 0.6) for o in lods[0][1:]]:
     if piece is not lighter:
         original, piece = piece, piece.copy()
@@ -554,6 +708,25 @@ for piece, ratio in [(lighter, 0.34)] + [(o, 0.6) for o in lods[0][1:]]:
     less = piece.modifiers.new("less", "DECIMATE")
     less.ratio = ratio
     lods[1].append(piece)
+
+
+def points_in(o):
+    """How many vertices the simulator gets: one for each place, normal and spot on the texture."""
+    m = o.evaluated_get(context.evaluated_depsgraph_get()).to_mesh()
+    n = len(m.loops)
+    spots, ways, uvs = np.empty(n, np.int32), np.empty(n * 3, np.float32), np.empty(n * 2, np.float32)
+    m.loops.foreach_get("vertex_index", spots)
+    m.corner_normals.foreach_get("vector", ways)
+    m.uv_layers[0].data.foreach_get("uv", uvs)
+    return len(np.unique(np.column_stack([spots, np.round(ways.reshape(-1, 3) * 500), np.round(uvs.reshape(-1, 2) * 16384)]), axis=0))
+
+
+rest = sum(points_in(o) for o in lods[1] if o is not lighter)
+for _ in range(4):
+    here = points_in(lighter)
+    if here + rest <= NEAR_LIMIT:
+        break
+    lighter.modifiers["less"].ratio *= max(0.5, 0.97 * (NEAR_LIMIT - rest) / here)
 
 # --- LOD2 and LOD3: a small palette, one square for each material
 looks = {}

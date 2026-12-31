@@ -13,6 +13,9 @@ import { UnknownUser } from './simbrief.ts'
 export const TITLES: Record<ObjectKind, string> = {
   'runway-x': 'OpenNOTAM_RunwayX', barrier: 'OpenNOTAM_Barrier', cone: 'OpenNOTAM_Cone', fence: 'OpenNOTAM_Fence', excavator: 'OpenNOTAM_Excavator', roller: 'OpenNOTAM_Roller',
   'dump-truck': 'OpenNOTAM_DumpTruck', crane: 'OpenNOTAM_Crane', 'light-tower': 'OpenNOTAM_LightTower', pickup: 'OpenNOTAM_Pickup', workers: 'OpenNOTAM_Workers',
+  van: 'OpenNOTAM_Van', 'wheel-loader': 'OpenNOTAM_WheelLoader', 'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum',
+  'concrete-barrier': 'OpenNOTAM_ConcreteBarrier', pipes: 'OpenNOTAM_Pipes', pallets: 'OpenNOTAM_Pallets', container: 'OpenNOTAM_Container', 'portable-toilet': 'OpenNOTAM_PortableToilet',
+  'cable-drum': 'OpenNOTAM_CableDrum', 'arrow-board': 'OpenNOTAM_ArrowBoard',
 }
 
 interface Options {

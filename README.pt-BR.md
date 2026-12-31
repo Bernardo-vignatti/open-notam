@@ -42,7 +42,7 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 | ✅ **Produção dos modelos** | Do texto ao glTF do MSFS 2020, com o exportador da Asobo. |
 | ✅ **Pistas e taxiways fechadas** | Pelo texto do aviso, em português ou inglês, no horário dele. Inteiras ou só um trecho. |
 | ✅ **Obras e guindastes** | Máquinas, cones e trabalhadores no trecho fechado para obras, longe do que está em uso. O guindaste fica na coordenada do aviso. |
-| ✅ **Modelos 3D** | X iluminado, barreira, cone, cerca, escavadeira, rolo, caminhão, guindaste, torre de iluminação, caminhonete e trabalhadores. Ainda não vistos no MSFS. |
+| ✅ **Modelos 3D** | X iluminado, barreira, cone, cerca, escavadeira, rolo, caminhão, guindaste, torre de iluminação, caminhonete e trabalhadores. Uma van, uma pá carregadeira e dez itens de canteiro também estão modelados, mas ainda não entram em cena. Ainda não vistos no MSFS. |
 | ✅ **NOTAMs colados** | De qualquer país, no formato da OACI. |
 | 🧪 **Seu plano do SimBrief** | Digite seu nome de usuário, sem chave e sem senha. Os NOTAMs da origem, do destino e das alternativas vêm do seu último plano. Ainda não testado com um plano real. |
 | 🔜 **Qualquer aeroporto, sozinho** | NOTAMs do mundo todo sem você precisar de chave, quando o projeto tiver acesso a uma fonte. |

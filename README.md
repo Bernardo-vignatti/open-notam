@@ -42,7 +42,7 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 | ✅ **Model pipeline** | From source text to glTF for MSFS 2020, with Asobo's exporter. |
 | ✅ **Closed runways and taxiways** | From the text of the notice, in English or Portuguese, during its hours. Whole, or only a stretch. |
 | ✅ **Works and cranes** | Machines, cones and workers on the stretch closed for works, away from what is in use. A crane stands at the position in the notice. |
-| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. Not seen in MSFS yet. |
+| ✅ **3D models** | Lighted X, barrier, cone, fence, excavator, roller, dump truck, crane, light tower, pickup and workers. A van, a wheel loader and ten site items are modelled too, and not placed yet. Not seen in MSFS yet. |
 | ✅ **Pasted NOTAMs** | From any country, in the ICAO format. |
 | 🧪 **Your SimBrief plan** | Type your username, no key and no password. The NOTAMs of your origin, destination and alternates come from your latest plan. Not tried with a real plan yet. |
 | 🔜 **Any airport, by itself** | Worldwide NOTAMs without a key for you, once the project has access to a source. |

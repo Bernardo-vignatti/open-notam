@@ -116,7 +116,10 @@ def pillow(points, axis, a, b, r, segs=4):
     turns = [90 * i / segs for i in range(segs + 1)]
     rings = [(a + r * (1 - sin(t)), r * (1 - cos(t))) for t in reversed(turns)] + [(b - r * (1 - sin(t)), r * (1 - cos(t))) for t in turns]
     rings.sort()
-    return loft([[place(axis, p, along) for p in offset(points, -d)] for along, d in rings])
+    m = loft([[place(axis, p, along) for p in offset(points, -d)] for along, d in rings])
+    if not sound(m):
+        raise ValueError(f"pillow: a corner is tighter than {r}, near {min(points, key=lambda p: p[0])}")
+    return m
 
 
 def frame(points, inner, axis, a, b):
@@ -269,11 +272,14 @@ def both(*many):
     return [n for m in many for n in (m, mirrored(m))]
 
 
+def each(many):
+    return [n for m in many for n in (each(m) if isinstance(m, (list, tuple)) else [m])]
+
+
 def merged(many):
-    """Several solids in one mesh, without joining them."""
-    many = [n for m in many for n in (m if isinstance(m, (list, tuple)) else [m])]
+    """Several solids in one mesh, without joining them. Lists of solids may hold lists."""
     b, m = bmesh.new(), bpy.data.meshes.new("m")
-    for n in many:
+    for n in each(many):
         b.from_mesh(n)
     b.to_mesh(m)
     b.free()
@@ -297,6 +303,18 @@ def solve(m, operation, others):
     for o in (a, b):
         bpy.data.objects.remove(o)
     return result
+
+
+def sound(m):
+    """No face folds over itself: the fast solver sometimes joins the faces round a hole or an arch in a way that fills it."""
+    m.calc_loop_triangles()
+    count = len(m.loop_triangles)
+    small, owner = np.empty(count, np.float32), np.empty(count, np.int32)
+    m.loop_triangles.foreach_get("area", small)
+    m.loop_triangles.foreach_get("polygon_index", owner)
+    whole = np.empty(len(m.polygons), np.float32)
+    m.polygons.foreach_get("area", whole)
+    return bool((np.abs(np.bincount(owner, small, len(whole)) - whole) < 1e-4).all())
 
 
 def closed(m):
@@ -352,30 +370,43 @@ def bevel(m, *rules, segs=3, above=20):
     return result
 
 
-def clean(m, flat=0.5):
-    """Without the points and edges that booleans leave on flat faces."""
+def area(m):
+    m.calc_loop_triangles()
+    return sum(t.area for t in m.loop_triangles)
+
+
+def clean(m, flat=0.5, keep=False):
+    """Without the points and edges that booleans leave on flat faces. keep: not the edges marked as seams."""
     b = bmesh.new()
     b.from_mesh(m)
     bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5)
-    bmesh.ops.dissolve_limit(b, angle_limit=rad(flat), verts=b.verts, edges=b.edges)
-    m = bpy.data.meshes.new("m")
-    b.to_mesh(m)
+    plain, tidy = bpy.data.meshes.new("m"), bpy.data.meshes.new("m")
+    b.to_mesh(plain)
+    bmesh.ops.dissolve_limit(b, angle_limit=rad(flat), verts=b.verts, edges=b.edges, delimit={"SEAM"} if keep else set())
+    b.to_mesh(tidy)
     b.free()
-    return m
+    # Joining the faces round a hole sometimes fills the hole. Then the faces stay as they were.
+    before = area(plain)
+    return tidy if abs(area(tidy) - before) < 1e-4 * max(1, before) else plain
 
 
 def grid(m, x=(), y=(), z=()):
-    """More points, along planes, so that the mesh can bend."""
+    """More points, along planes, so that the mesh can bend. In triangles first: cutting a face with a bay in it may bridge the bay."""
     b = bmesh.new()
     b.from_mesh(m)
+    bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5)
+    bmesh.ops.triangulate(b, faces=[f for f in b.faces if len(f.verts) > 4], ngon_method="EAR_CLIP")
     for i, spots in enumerate((x, y, z)):
         way = Vector([float(k == i) for k in range(3)])
         for s in spots:
-            bmesh.ops.bisect_plane(b, geom=[*b.verts, *b.edges, *b.faces], dist=1e-5, plane_co=way * s, plane_no=way)
+            cut_ = bmesh.ops.bisect_plane(b, geom=[*b.verts, *b.edges, *b.faces], dist=1e-5, plane_co=way * s, plane_no=way)["geom_cut"]
+            for e in cut_:
+                if isinstance(e, bmesh.types.BMEdge):
+                    e.seam = True
     m = bpy.data.meshes.new("m")
     b.to_mesh(m)
     b.free()
-    return m
+    return clean(m, keep=True)
 
 
 def lined(m, outline, half):
@@ -443,7 +474,7 @@ class Bend:
     def __call__(self, m, sharp=32, fine=True):
         if isinstance(m, (list, tuple)):
             m = merged(m)
-        m = grid(clean(m), *self.planes) if fine else m
+        m = grid(m, *self.planes) if fine else m
         soft = normals(m, sharp)
         spots = np.empty(len(m.vertices) * 3, np.float32)
         m.vertices.foreach_get("co", spots)
@@ -465,14 +496,29 @@ class Bend:
 # --- Finishes. bake.py paints them by the first word of their name. Colours as on a screen.
 FINISHES = {
     "carpaint_white": dict(color=(0.86, 0.87, 0.87), rough=0.22),
+    "carpaint_yellow": dict(color=(0.93, 0.62, 0.05), rough=0.24),
+    "carpaint_black": dict(color=(0.045, 0.045, 0.050), rough=0.28),
     "carpaint_orange": dict(color=(0.86, 0.33, 0.04), rough=0.30),
     "paint_orange": dict(color=(0.76, 0.28, 0.04), rough=0.42),
     "paint_white": dict(color=(0.80, 0.80, 0.78), rough=0.4),
+    "paint_yellow": dict(color=(0.88, 0.60, 0.06), rough=0.40),
+    "paint_dark": dict(color=(0.17, 0.175, 0.18), rough=0.5),
+    "paint_decal": dict(color=(0.06, 0.06, 0.065), rough=0.45),
     "paint_grey": dict(color=(0.42, 0.44, 0.45), rough=0.45),
+    "paint_blue": dict(color=(0.16, 0.30, 0.42), rough=0.45),
+    "plastic_blue": dict(color=(0.12, 0.33, 0.52), rough=0.5),
+    "plastic_pale": dict(color=(0.80, 0.83, 0.84), rough=0.45),
+    "concrete_grey": dict(color=(0.60, 0.59, 0.565), rough=0.88),
+    "wood_pine": dict(color=(0.72, 0.59, 0.42), rough=0.8),
+    "wood_plank": dict(color=(0.58, 0.47, 0.35), rough=0.85),
+    "fabric_sack": dict(color=(0.74, 0.70, 0.62), rough=0.85),
     "metal_galvanised": dict(color=(0.56, 0.58, 0.60), metal=0.85, rough=0.45),
     "metal_zinc": dict(color=(0.62, 0.62, 0.60), metal=0.9, rough=0.35),
     "metal_black": dict(color=(0.11, 0.11, 0.115), metal=0.3, rough=0.5),
     "metal_worn": dict(color=(0.55, 0.54, 0.52), metal=0.95, rough=0.32),
+    "metal_track": dict(color=(0.20, 0.175, 0.155), metal=0.6, rough=0.6),
+    "metal_bucket": dict(color=(0.22, 0.18, 0.15), metal=0.6, rough=0.6),
+    "metal_teeth": dict(color=(0.50, 0.48, 0.46), metal=0.95, rough=0.35),
     "metal_rusty": dict(color=(0.36, 0.25, 0.18), metal=0.6, rough=0.75),
     "metal_aluminium": dict(color=(0.78, 0.79, 0.80), metal=0.95, rough=0.28),
     "metal_rim": dict(color=(0.66, 0.67, 0.68), metal=0.75, rough=0.34),
@@ -493,10 +539,33 @@ FINISHES = {
     "reflect_orange": dict(color=(0.96, 0.36, 0.03), rough=0.3),
     "reflect_red": dict(color=(0.75, 0.04, 0.03), rough=0.3),
     "stripe_red_white": dict(color=(0.80, 0.05, 0.03), rough=0.3),
+    "stripe_yellow_black": dict(color=(0.93, 0.62, 0.02), rough=0.35),
+    "wood_mat": dict(color=(0.66, 0.54, 0.39), rough=0.8),
     "earth_rubble": dict(color=(0.34, 0.31, 0.275), rough=0.95),
+    "earth_soil": dict(color=(0.43, 0.32, 0.225), rough=0.95),
+    "earth_gravel": dict(color=(0.50, 0.48, 0.45), rough=0.95),
     "earth_stone": dict(color=(0.50, 0.47, 0.43), rough=0.95),
     "glass_clear": dict(color=(0.10, 0.13, 0.13), rough=0.05, alpha=0.42),
     "glass_lens": dict(color=(0.75, 0.80, 0.82), rough=0.04, alpha=0.14),
+    "fabric_navy": dict(color=(0.115, 0.145, 0.205), rough=0.92),
+    "fabric_grey": dict(color=(0.40, 0.42, 0.44), rough=0.9),
+    "fabric_orange": dict(color=(0.98, 0.36, 0.05), rough=0.8),
+    "fabric_lime": dict(color=(0.76, 0.93, 0.14), rough=0.8),
+    "fabric_glove": dict(color=(0.56, 0.47, 0.33), rough=0.9),
+    "fabric_hair": dict(color=(0.085, 0.060, 0.045), rough=0.85),
+    "fabric_paper": dict(color=(0.90, 0.90, 0.87), rough=0.9),
+    "skin_tan": dict(color=(0.70, 0.52, 0.41), rough=0.52),
+    "skin_brown": dict(color=(0.47, 0.32, 0.235), rough=0.52),
+    "skin_lips": dict(color=(0.55, 0.33, 0.28), rough=0.45),
+    "skin_eye": dict(color=(0.86, 0.84, 0.81), rough=0.2),
+    "skin_iris": dict(color=(0.10, 0.065, 0.045), rough=0.12),
+    "rubber_boot": dict(color=(0.22, 0.175, 0.135), rough=0.75),
+    "plastic_white": dict(color=(0.88, 0.88, 0.86), rough=0.32),
+    "shell_yellow": dict(color=(0.94, 0.74, 0.06), rough=0.32),
+    "shell_white": dict(color=(0.88, 0.88, 0.86), rough=0.32),
+    "plastic_yellow": dict(color=(0.94, 0.74, 0.06), rough=0.4),
+    "plastic_red": dict(color=(0.70, 0.07, 0.05), rough=0.4),
+    "wood_handle": dict(color=(0.70, 0.54, 0.36), rough=0.55),
     # Far versions: one flat colour for what is glass, lamp or cloth up close.
     "glass_dark": dict(color=(0.12, 0.14, 0.15), rough=0.08),
     "glass_far": dict(color=(0.36, 0.38, 0.39), rough=0.2),
@@ -507,6 +576,7 @@ FINISHES = {
     "lamp_stop": dict(color=(0.80, 0.03, 0.02), rough=0.12, glow=(0.62, 0.02, 0.01)),
     "lamp_white": dict(color=(0.88, 0.88, 0.88), rough=0.12),
     "lamp_amber": dict(color=(0.93, 0.42, 0.03), rough=0.14, glow=(0.36, 0.13, 0.0)),
+    "lamp_red": dict(color=(0.75, 0.01, 0.01), rough=0.10, glow=(0.95, 0.02, 0.01)),
     "lamp_beacon": dict(color=(0.95, 0.36, 0.01), rough=0.10, glow=(0.80, 0.25, 0.01)),
 }
 
@@ -531,13 +601,14 @@ def finish(name):
     return m
 
 
-def part(name, look, *many, sharp=32, at=None, detail=1.0):
+def part(name, look, *many, sharp=32, at=None, detail=1.0, wipe=None):
     """Adds a named part to the model. at: where its copies stand, as matrices. They share one piece of the texture.
-    detail: how much of the texture it gets, next to the others."""
+    detail: how much of the texture it gets, next to the others. wipe: for glass, the (x, y, z, reach) of each wiper."""
     m = merged(many) if len(many) > 1 or isinstance(many[0], (list, tuple)) else many[0]
     if "bent" not in m:
         m = clean(m, 0.05)
         m.normals_split_custom_set(normals(m, sharp).tolist())
+    m.validate()
     m.materials.clear()
     m.materials.append(finish(look))
     inside = [0] * len(m.polygons)
@@ -549,6 +620,8 @@ def part(name, look, *many, sharp=32, at=None, detail=1.0):
         o = bpy.data.objects.new(name if at is None else f"{name}_{i}", m)
         o.matrix_world = matrix
         o["detail"] = detail
+        if wipe:
+            o["wipe"] = [float(v) for one in wipe for v in one]
         if at and len(at) > 1:
             o["twin"] = name
         scene.collection.objects.link(o)

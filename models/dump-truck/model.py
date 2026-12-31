@@ -1,4 +1,4 @@
-# texture: 2048
+# texture: 4096
 # Construction tipper, 6x4, day cab over the engine, with a heap of rubble. Metres, Z up, it drives to -Y.
 # joined: tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, disc disc, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame ram_foot, frame drum_r, frame drum, drum_r rim_in, stones stones, stones load, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms
 from shape import *
@@ -74,7 +74,7 @@ handle = (-2.42, 1.56)
 shell = cut(shell, cabin, *arch, on_slope(screen, *GLASS, -0.14, 0.06), prism(window, "y", -1.9, -1.6), [prism(pane, "x", k * 1.0, k * 1.4) for k in SIDES], *gaps, prism(grille, "y", -3.9, -3.58), prism(slot, "y", -3.9, -3.60),
             [ball(1, (k * 1.245, *handle), 20, (0.05, 0.12, 0.05)) for k in SIDES], box(0.96, 3, 0.4, (0, -2.4, 0.98)))
 part("cab", "carpaint_white", bend(lined(shell, offset(room, 0.006), W - 0.05)), detail=2.0)
-part("panes", "glass_clear", bend([on_slope(offset(screen, -0.03), *GLASS, -0.010, -0.004), prism(offset(window, -0.02), "y", -1.712, -1.707)] + [prism(offset(pane, -0.012), "x", k * 1.202, k * 1.208) for k in SIDES]))
+part("panes", "glass_clear", bend([on_slope(offset(screen, -0.03), *GLASS, -0.010, -0.004), prism(offset(window, -0.02), "y", -1.712, -1.707)] + [prism(offset(pane, -0.012), "x", k * 1.202, k * 1.208) for k in SIDES]), wipe=[(*bend.point(x, *GLASS[0]), 0.78) for x in (0.72, -0.10)])
 part("seals", "rubber_seal", bend([on_slope((offset(screen, 0.001), offset(screen, -0.055)), *GLASS, -0.022, -0.003), frame(offset(window, 0.001), offset(window, -0.03), "y", -1.722, -1.696)] + [ring(offset(pane, 0.001), 0.022, "x", k * 1.188, k * 1.216) for k in SIDES]), detail=0.6)
 part("door_bars", "plastic_gloss", bend([prism(fillet([(-3.028, 1.80), (-3.000, 1.80), (-3.000, 2.65), (-3.028, 2.65)]), "x", k * 1.196, k * 1.213) for k in SIDES]))
 part("grille_box", "plastic_black", bend(prism(offset(grille, 0.001), "y", -3.600, -3.578)), detail=0.4)
