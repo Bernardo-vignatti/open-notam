@@ -17,17 +17,35 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 |---|---|---|
 | X iluminado, barreira, cone, cerca, torre de iluminação | 9 | Aprovados. Só a pintura mudou |
 | Caminhão basculante | 9 | Aprovado |
-| Caminhonete | 9 | Mudou depois de aprovada: agora amarela, com xadrez preto, no estilo dos carros de pátio brasileiros. Falta aprovar |
-| Escavadeira | 9 | Refeita do zero. Falta aprovar |
-| Guindaste | 9 | Refeito do zero. Falta aprovar |
-| Rolo compactador | 9 | Refeito do zero, com o teto corrigido. Falta aprovar |
-| Trabalhadores | 9 | Refeitos do zero. O rosto não tem expressão, mas só se nota de muito perto. Falta aprovar |
-| Van de manutenção | 9 | Nova. Falta aprovar |
-| Pá carregadeira | 9 | Nova, com o teto corrigido. Falta aprovar |
-| Monte de terra, monte de brita | 8 | Novos. As bordas são recortadas no chão, sem terra espalhada em volta. Faltam aprovar |
-| Tambor, barreira de concreto, tubos, paletes, contêiner, banheiro químico, bobina de cabo, painel de seta | 9 | Novos. Faltam aprovar |
+| Caminhonete | 5 | **Reprovada, vai ser refeita.** A cor e os acessórios ficam; a forma tem cara de sedã com caçamba. [O que muda](#caminhonete-o-que-refazer) |
+| Escavadeira | 9 | Refeita do zero. Aprovada |
+| Guindaste | 9 | Refeito do zero. Aprovado |
+| Rolo compactador | 9 | Refeito do zero, com o teto corrigido. Aprovado |
+| Trabalhadores | 9 | Refeitos do zero. O rosto não tem expressão, mas só se nota de muito perto. Aprovados |
+| Van de manutenção | 9 | Nova. Aprovada |
+| Pá carregadeira | 9 | Nova, com o teto corrigido. Aprovada |
+| Monte de terra, monte de brita | 8 | Novos. As bordas são recortadas no chão, sem terra espalhada em volta. Aprovados |
+| Tambor, barreira de concreto, tubos, paletes, contêiner, banheiro químico, bobina de cabo, painel de seta | 9 | Novos. Aprovados |
 
 **Peso:** cada veículo usa cerca de 66 MB da memória de vídeo com a textura no máximo. O próprio MSFS reduz isso conforme a opção de texturas da pessoa. O número certo só sai na fase 4.
+
+### Caminhonete: o que refazer
+
+Comparada lado a lado com a foto de referência, do mesmo ângulo e de perfil:
+
+| Parte | Como está | Como deve ficar |
+|---|---|---|
+| Teto | Cúpula redonda, de sedã | Longo e quase reto, caindo só nas pontas |
+| Para-brisa | Deitado demais, avança sobre o capô | Mais em pé, com o capô mais alto e mais curto |
+| Janelas | Pequenas, com moldura amarela grossa. A da frente vira um triângulo | Altas, quase até o teto, com colunas pretas e finas |
+| Laterais | Lisas e altas, com arcos de roda que parecem colados | Vinco na altura das maçanetas e para-lamas que nascem da própria chapa |
+| Altura | Carroceria baixa sobre as rodas | Mais alta do chão, com espaço visível em volta do pneu |
+| Frente | Faróis quadrados e grade estreita | Faróis grandes e inclinados, que dobram para a lateral, e para-choque alto |
+| Xadrez | Quadrados pequenos demais | Quadrados grandes, poucos por porta |
+| Rack e santantônio | Rack em pernas finas sobre a cúpula. Santantônio solto da cabine | Rack rente ao teto. Santantônio encostado na cabine |
+| Rodas | Pneu todo marrom de barro | Borracha escura, com barro só na banda e nos sulcos |
+
+Continua sem marca, sem logo e sem o desenho exclusivo de um fabricante.
 
 ### O que faz um veículo não parecer de brinquedo
 

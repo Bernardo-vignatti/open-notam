@@ -22,8 +22,8 @@ Aprovado em 31 de dezembro de 2026.
 |---|---|---|
 | 0. Base ✅ | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
-| 2. Modelos 3D 🔨 | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de operações, trabalhadores, van de manutenção, pá carregadeira e itens de canteiro. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
-| 2b. Canteiros | Montagem das obras, etapas e defeitos no piso. Proposta [mais abaixo](#canteiro-de-obra-proposta) | As decisões estão tomadas e cada cena foi aprovada por imagem |
+| 2. Modelos 3D 🔨 (falta a caminhonete) | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de operações, trabalhadores, van de manutenção, pá carregadeira e itens de canteiro. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
+| 2b. Cenas | [Canteiros de obra](#canteiro-de-obra), com etapas e defeitos no piso, e [fechamentos sem obra](#fechamentos-sem-obra) | Cada cena foi aprovada por imagem |
 | 3. Interface | Identidade visual, lista de NOTAMs, tipos, densidade | Dá para usar sem ler manual |
 | 4. Prova no jogo | Pacote dos modelos, luzes e sinalizadores funcionando, ajuste fino no MSFS | Objetos alinhados e no chão, luzes piscando, no MSFS de verdade |
 | 5. v1.0 | Instalador, atualização automática, página | Release publicada |
@@ -31,6 +31,28 @@ Aprovado em 31 de dezembro de 2026.
 A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetool` abre o próprio simulador. Ela pode vir antes, assim que houver um.
 
 **Depois da v1.0:** painel dentro do jogo, MSFS 2024, drones, balões e incêndios.
+
+## O que falta, em ordem
+
+**Dá para fazer agora**
+
+1. Refazer a caminhonete ([o que muda](MODELOS.md#caminhonete-o-que-refazer)).
+2. Fechamentos sem obra: pátio, posição de estacionamento e algo bloqueando.
+3. Modelos dos defeitos no piso: trincas, buraco, remendo, faixa fresada, vala e corte para cabo.
+4. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
+5. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
+6. Etapas pelas datas e trabalhadores pelo horário.
+7. Interface: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO.
+
+**Depende de algo de fora**
+
+8. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
+9. SimBrief: testar com um plano real que tenha NOTAMs.
+10. Prova no jogo: PC com o MSFS 2020 e o SDK, para empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
+
+**Para lançar**
+
+11. Instalador final, atualização automática, página do projeto e release da v1.0.
 
 ## Como o app decide
 
@@ -48,9 +70,9 @@ Pedido na aprovação dos modelos. Hoje toda lâmpada só tem um brilho fixo na 
 - faróis, lanternas e refletores da torre acesos à noite, iluminando o chão;
 - conferir no jogo o brilho de dia, de noite e com neblina.
 
-## Canteiro de obra (proposta)
+## Canteiro de obra
 
-**Nada daqui está decidido nem feito.** Hoje o app usa duas cenas fixas, uma para pista e outra para taxiway, com os 11 primeiros modelos. A van, a pá carregadeira e os itens de canteiro estão prontos, mas ainda não entram em cena nenhuma.
+**Aprovado, ainda não feito.** Hoje o app usa duas cenas fixas, uma para pista e outra para taxiway, com os 11 primeiros modelos. A van, a pá carregadeira e os itens de canteiro estão prontos, mas ainda não entram em cena nenhuma.
 
 ### Como um canteiro é montado
 
@@ -99,14 +121,26 @@ São modelos rasos, colados na pista: trincas, buraco, remendo, faixa fresada, v
 - Nada entra na faixa de uma pista aberta.
 - O teto de objetos vale para tudo. Se faltar espaço, saem primeiro o apoio e o estoque; o isolamento e o aviso ficam.
 
-### Para decidir
+### Decidido
 
-| Pergunta | Sugestão |
-|---|---|
-| A obra muda de etapa com o tempo? | Sim, pelas datas do NOTAM |
-| Uma cena por tipo de obra, ou uma genérica para tudo? | Por tipo, começando por recapeamento, buraco e vala |
-| À noite e fora do horário do NOTAM, os trabalhadores somem? | Somem fora do horário. De noite, em horário de obra, ficam, com a torre acesa |
-| Máquinas paradas ou se mexendo? | Paradas na v1.0. Movimento depois de ver os modelos no jogo |
+- A obra muda de etapa com o tempo, pelas datas do NOTAM.
+- Cada tipo de obra tem a sua cena, começando por recapeamento, buraco e vala.
+- Fora do horário do NOTAM, os trabalhadores somem. De noite, em horário de obra, ficam, com a torre acesa.
+- Máquinas paradas na v1.0. Movimento só depois de ver os modelos no jogo.
+
+## Fechamentos sem obra
+
+Pedido na aprovação dos modelos: muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. Nesses casos **não entra máquina, trabalhador, material nem defeito no piso**, a não ser que o NOTAM fale em obra ou reparo.
+
+| Situação | Hoje | Falta |
+|---|---|---|
+| Pista fechada | X nas cabeceiras e barreiras nas entradas | Nada além de ver no jogo |
+| Trecho de pista fechado | Barreiras no começo e no fim | Nada além de ver no jogo |
+| Taxiway fechada, inteira ou um trecho | Barreiras em cada entrada | Variar com cones e tambores, para não ficar tudo igual |
+| Pátio ou posição de estacionamento fechada | Só aparece na lista, com o motivo | Cones ou barreiras na entrada da posição |
+| Algo bloqueando: aeronave parada, objeto, buraco, água | Mostra só o fechamento, se o NOTAM fechar algo | Cones em volta do ponto e a caminhonete de operações ao lado, quando o NOTAM disser onde é |
+
+A coluna "Falta" é sugestão e passa por aprovação de imagem, como as outras cenas. Se o NOTAM não disser onde é o bloqueio, ele fica só na lista.
 
 ## A conferir sobre os NOTAMs
 
