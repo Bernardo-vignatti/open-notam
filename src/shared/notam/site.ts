@@ -81,26 +81,29 @@ const lights: Plan = (lane) => ({
     prop('cable-cut', 2.6, 0), prop('cable-cut', 10.2, 0), prop('workers', 4.2, 2.3, 270), prop('workers', 11.8, -2.3, 90), prop('cable-drum', 7.6, 2.6), prop('van', 5, -lane),
   ],
 })
-/** New asphalt on one end, the old surface gone on the other, and the lorry brings more where they meet. Each piece has 6 metres. */
+/** New asphalt on one end, the old surface gone on the other, and the paver where they meet, fed by the lorry in front of it.
+ * Further on, the milling machine loads the next one. Each piece has 6 metres. */
 const paving = (fresh: number, milled: number): Plan => (lane) => {
-  const meet = 6 * fresh, end = meet + 6 * milled, each = (n: number) => Array.from({ length: n }, (_, i) => 6 * i + 3), long = fresh + milled > 5
+  const meet = 6 * fresh, end = meet + 6 * milled, each = (n: number) => Array.from({ length: n }, (_, i) => 6 * i + 3)
+  const mills = milled > 3, fed = meet + 9.9, last = mills ? end + 16 : Math.max(end, fed + 4)
   return {
-    length: end + 0.2,
+    length: last + 0.2,
     props: [
       ...each(fresh).map((a) => prop('fresh-asphalt', a, 0)), ...each(milled).flatMap((a) => [prop('milled-strip', meet + a, -1.04), prop('milled-strip', meet + a, 1.04)]),
-      prop('roller', 3.2, 0.7), ...(fresh > 2 ? [prop('roller', 9.6, -0.7)] : []), prop('dump-truck', meet + (milled > 1 ? 5.6 : 1.6), 0),
-      prop('workers', meet - 3, 3.6, 270), prop('workers', meet - 0.4, -3.6, 90), ...(long ? [prop('workers', milled > 2 ? end - 9 : 8, 3.4, 270), prop('dump-truck', 15, -lane)] : []),
-      prop('pickup', 3.2, -lane), prop('light-tower', 4, lane, 270), prop('wheel-loader', end - 5, -lane), prop('gravel-heap', end - 4, lane),
+      prop('paver', meet + 2, 0), prop('dump-truck', fed, 0), prop('roller', meet - 4.8, 0.7), ...(fresh > 2 ? [prop('roller', meet - 11.2, -0.7)] : []),
+      prop('workers', meet - 2, 3.6, 270), prop('workers', meet + 0.6, -3.6, 90), prop('pickup', 3.2, -lane), prop('light-tower', 4, lane, 270),
+      ...(mills ? [prop('milling-machine', end, 0), prop('dump-truck', end + 12, 0), prop('workers', end - 1, 3.2, 270), prop('light-tower', end + 3, lane, 270), prop('dump-truck', end - 4, -lane)]
+        : [prop('wheel-loader', last - 5, -lane), prop('gravel-heap', last - 4, lane)]),
     ],
   }
 }
 /** The loader takes from the gravel. The middle stays free, for machines to come and go. */
-const stock = (stage: Stage): Plan => (lane) => ({
+const stock = (stage: Stage, digs = true): Plan => (lane) => ({
   length: 15, stock: true,
   props: [
-    prop('gravel-heap', 11.6, lane), prop('pallets', 3, -lane), prop('pipes', 5.6, -lane, 90), ...(stage > 1 ? [prop('wheel-loader', 4, lane)] : []),
+    prop('gravel-heap', 11.6, lane), prop('pallets', 3, -lane), ...(digs ? [prop('pipes', 5.6, -lane, 90)] : []), ...(stage > 1 ? [prop('wheel-loader', 4, lane)] : []),
     // The earth goes away as the hole is filled.
-    ...(stage === 2 ? [prop('soil-heap', 11.4, -lane - 0.2, 90)] : []),
+    ...(digs && stage === 2 ? [prop('soil-heap', 11.4, -lane - 0.2, 90)] : []),
   ],
 })
 
@@ -113,13 +116,13 @@ const WORK: Record<Exclude<Job, 'resurfacing'>, [Plan[], Plan[], Plan[], Plan[]]
   lights: [[lights], [lights], [lights], [lights]],
 }
 /** Pieces of 6 metres, and how many of them have new asphalt by then. */
-const PIECES: Record<Size, number> = { small: 3, medium: 7, large: 10 }
+const PIECES: Record<Size, number> = { small: 4, medium: 7, large: 10 }
 const RELAID = [0, 0.35, 0.65, 0.9]
 
 function plansFor(job: Job, size: Size, stage: Stage): Plan[] {
-  const material = size === 'small' || stage === 4 ? [] : [stock(stage)]
+  const material = size === 'small' || stage === 4 ? [] : [stock(stage, job !== 'resurfacing')]
   if (job === 'resurfacing') {
-    const fresh = Math.min(PIECES[size] - 1, Math.max(1, Math.round(PIECES[size] * RELAID[stage - 1])))
+    const fresh = Math.min(PIECES[size] - 1, Math.max(2, Math.round(PIECES[size] * RELAID[stage - 1])))
     return [...(stage === 1 ? [survey, survey] : [paving(fresh, PIECES[size] - fresh)]), ...(size === 'large' || stage === 1 ? material : [])]
   }
   const main = WORK[job][stage - 1]

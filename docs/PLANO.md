@@ -26,8 +26,8 @@ A versão para o público, com o que está pronto, é o [ROADMAP](../ROADMAP.pt-
 | 0. Base ✅ | Repositório, testes, simulador falso, produção dos modelos | Os testes passam no GitHub |
 | 1. NOTAM real ✅ | Pista e taxiway fechadas, com horários, e onde cada objeto fica | Um NOTAM real do Brasil vira objetos no simulador falso |
 | 2. Modelos 3D ✅ | X iluminado, barreira, cone, cerca, guindaste, escavadeira, rolo, caminhão, torre de iluminação, caminhonete de operações, trabalhadores, van de manutenção, pá carregadeira e itens de canteiro. Reconhecer obras e guindastes no texto | Cada um aprovado por imagem. Avaliação em [MODELOS.md](MODELOS.md) |
-| 2b. Cenas 🔨 | [Canteiros de obra](#canteiro-de-obra), com etapas e defeitos no piso, e [fechamentos sem obra](#fechamentos-sem-obra) | Cada cena foi aprovada por imagem |
-| 2c. Mais veículos e mecânicas | Ainda faltam muitos. [Lista aberta](#mais-veículos-e-mecânicas), a definir | Cada um aprovado por imagem. Continua durante o beta |
+| 2b. Cenas ✅ | [Canteiros de obra](#canteiro-de-obra), com etapas e defeitos no piso, e [fechamentos sem obra](#fechamentos-sem-obra) | Cada cena foi aprovada por imagem |
+| 2c. Mais veículos e mecânicas 🔨 | Nove modelos novos, e depois uma [lista aberta](#mais-veículos-e-mecânicas) | Cada um aprovado por imagem. Continua durante o beta |
 | 3. Painel no jogo | Identidade visual, lista de NOTAMs, tipos, densidade, num painel da barra do MSFS | Dá para usar sem ler manual |
 | 4. Prova no jogo | O módulo cria objetos de dentro do jogo, pacote dos modelos, luzes e sinalizadores funcionando, ajuste fino no MSFS | Objetos alinhados e no chão, luzes piscando, no MSFS de verdade |
 | 5. Beta | Primeira versão pública: pacote para a pasta Community, marcada como beta no GitHub | Outras pessoas usam nos cenários delas e dizem o que ficou errado |
@@ -57,37 +57,36 @@ O programa do Windows que existe hoje continua no repositório só para desenvol
 
 **Dá para fazer agora**
 
-1. Aprovar as imagens do [canteiro de obra](#canteiro-de-obra): tamanhos, tipos e etapas.
-2. Modelar os [veículos novos](#mais-veículos-e-mecânicas) e pôr cada um na sua cena.
-3. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
-4. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
+1. Modelar os [veículos novos](#mais-veículos-e-mecânicas) e pôr cada um na sua cena. Feitas e à espera de aprovação: vibroacabadora e fresadora.
+2. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
+3. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
 
 **Depende de algo de fora**
 
-5. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
-6. SimBrief: testar com um plano real que tenha NOTAMs.
-7. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
+4. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
+5. SimBrief: testar com um plano real que tenha NOTAMs.
+6. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
 
 **Para lançar**
 
-8. Beta: pacote para a pasta Community, publicado como pré-lançamento no GitHub.
-9. v1.0: correções do beta, aviso de versão nova e página do projeto.
+7. Beta: pacote para a pasta Community, publicado como pré-lançamento no GitHub.
+8. v1.0: correções do beta, aviso de versão nova e página do projeto.
 
 ## Mais veículos e mecânicas
 
-**Aprovados, a modelar.** Máquinas comuns de obra, com desenho próprio e sem marca:
+Máquinas comuns de obra, com desenho próprio e sem marca:
 
-| Modelo | Onde entra |
-|---|---|
-| Vibroacabadora | Recapeamento, onde o asfalto novo encontra o piso fresado |
-| Fresadora | Recapeamento, na ponta da faixa fresada |
-| Retroescavadeira | Vala, reparo e posição de estacionamento |
-| Betoneira | Reparo de piso de concreto |
-| Caminhão com guindaste | Tubos e barreiras de concreto |
-| Grua de torre | NOTAM de guindaste alto ou fixo |
-| Gerador de reboque | Ao lado de qualquer frente de trabalho |
-| Cavalete zebrado com luz | Mais um tipo de fila, na entrada de posições e taxiways |
-| Trabalhadores em outras posições | Ajoelhado na luz da pista, sinalizando, andando |
+| Modelo | Onde entra | Situação |
+|---|---|---|
+| Vibroacabadora | Recapeamento, onde o asfalto novo encontra o piso fresado | Feita, falta aprovar |
+| Fresadora | Recapeamento, na ponta da faixa fresada, carregando um caminhão | Feita, falta aprovar |
+| Retroescavadeira | Vala, reparo e posição de estacionamento | A fazer |
+| Betoneira | Reparo de piso de concreto | A fazer |
+| Caminhão com guindaste | Tubos e barreiras de concreto | A fazer |
+| Grua de torre | NOTAM de guindaste alto ou fixo | A fazer |
+| Gerador de reboque | Ao lado de qualquer frente de trabalho | A fazer |
+| Cavalete zebrado com luz | Mais um tipo de fila, na entrada de posições e taxiways | A fazer |
+| Trabalhadores em outras posições | Ajoelhado na luz da pista, sinalizando, andando | A fazer |
 
 **Ideias, nada decidido.** Não precisa estar completo para lançar o beta:
 
@@ -112,7 +111,7 @@ Pedido na aprovação dos modelos. Hoje toda lâmpada só tem um brilho fixo na 
 
 ## Canteiro de obra
 
-**Feito, falta aprovar as imagens.**
+**Feito e aprovado.**
 
 ### Como um canteiro é montado
 
@@ -140,7 +139,7 @@ Se o tamanho certo não cabe, entra o menor. Numa **posição de estacionamento*
 
 | O NOTAM fala em | O que se vê |
 |---|---|
-| Recapeamento, fresagem | asfalto novo de um lado, piso fresado do outro, caminhão onde os dois se encontram e rolos em cima do novo |
+| Recapeamento, fresagem | em fila, como na obra real: rolos sobre o asfalto novo, vibroacabadora onde ele acaba, caminhão que a abastece, piso fresado, fresadora e o caminhão que ela carrega. A fresadora sai quando tudo já foi fresado |
 | Buraco, remendo, reparo do piso | buraco, trincas e remendos, com caminhão e brita |
 | Drenagem, vala, cabos | valas com a terra ao lado, tubos esperando e a escavadeira recuando |
 | Luzes, balizamento | caixas de luz abertas com o cabo exposto, uma depois da outra, van e bobina |

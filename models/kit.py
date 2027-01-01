@@ -142,6 +142,48 @@ def standing(x, axles, z):
     return [Matrix.Translation((k * x, w, z)) @ Matrix.Rotation(0 if k > 0 else math.pi, 4, "Z") for k in SIDES for w in axles]
 
 
+# --- Crawler tracks and screws
+
+
+def crawler(spots, y0, y1, z, r, wide, count, groups=4, tag="", rollers=4):
+    """Crawler tracks with rubber pads, on machines that must not mark the pavement. spots: (x, y) of each one. y0 and y1: its two wheels, from there.
+    z: how high their axles are. r: the line of the chain round them. The pads stand 8 cm outside it."""
+    line = [(y0 - r * sin(t), z - r * cos(t)) for t in np.linspace(0, 180, 40)] + [(y0 + (y1 - y0) * t, z + r) for t in np.linspace(0.01, 0.99, 60)] + [(y1 + r * sin(t), z + r * cos(t)) for t in np.linspace(0, 180, 40)] + [(y1 + (y0 - y1) * t, z - r) for t in np.linspace(0.01, 0.99, 60)]
+    p = np.array(line + line[:1])
+    far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    at, step = lambda s: np.array([np.interp(s % far[-1], far, p[:, i]) for i in (0, 1)]), far[-1] / count  # noqa: E731
+    pad = bevel(box(wide, step - 0.020, 0.046, (0, 0, 0.057)), (lambda *_: True, 0.009), segs=1)
+    plates = merged([box(wide - 0.03, step - 0.008, 0.016, (0, 0, 0.0265))] + [box(0.030, step * 1.04, 0.062, (0.055 * k, 0, -0.012)) for k in SIDES])
+    places = []
+    for x, y in spots:
+        for i in range(count):
+            way = at(step * (i + 0.4)) - at(step * (i - 0.4))
+            middle = (at(step * (i + 0.4)) + at(step * (i - 0.4))) / 4 + at(step * i) / 2
+            places.append(Matrix.Translation((x, y + middle[0], middle[1])) @ Matrix.Rotation(math.atan2(way[1], way[0]), 4, "X"))
+    for g in range(groups):
+        some = [m for i, m in enumerate(places) if i % count % groups == g]
+        some = some[g % 5:] + some[:g % 5]
+        part(f"{tag}pads{g}", "rubber_tyre", copy(pad), at=some, sharp=25)
+        part(f"{tag}chain{g}", "metal_track", copy(plates), at=some, detail=0.5)
+    inner, half = r - 0.043, wide / 2
+    for name, look, *what in (
+        ("beam", "paint_dark", lambda x, y: [bevel(prism(fillet([(y + y0 + 0.10, z - 0.100, 0.03), (y + y1 - 0.10, z - 0.100, 0.03), (y + y1 - 0.10, z + 0.070, 0.05), (y + y0 + 0.10, z + 0.070, 0.05)]), "x", x - half * 0.62, x + half * 0.62), (lambda *_: True, 0.010), segs=1)]),
+        ("rolls", "metal_track", lambda x, y: [cyl(0.055, half * 1.3, "x", (x, y + w, z - inner + 0.055), 12, 0.008) for w in np.linspace(y0 + 0.24, y1 - 0.24, rollers)] + [cyl(inner + 0.002, 0.150, "x", (x, y + w, z), 26, 0.008) for w in (y0, y1)]),
+        ("hubs", "paint_dark", lambda x, y: [cyl(inner * 0.66, half * 1.36, "x", (x, y + w, z), 24, 0.016) for w in (y0, y1)]),
+        ("hub_nuts", "metal_zinc", lambda x, y: [cyl(0.011, half * 1.36 + 0.022, "x", (x, y + w + inner * 0.50 * cos(a), z + inner * 0.50 * sin(a)), 6) for w in (y0, y1) for a in range(0, 360, 45)]),
+    ):
+        part(tag + name, look, [what[0](x, y) for x, y in spots], detail=0.8)
+
+
+def screw(r, core, pitch, a, b, at=(0, 0), hand=1, segs=14, thick=0.014):
+    """The blade of an auger along X, from a to b, round the point (y, z)."""
+    n, rows = int(abs(b - a) / pitch * segs), []
+    for i in range(n + 1):
+        x, t = a + (b - a) * i / n, 360 * hand * i / segs
+        rows.append([(x + d, at[0] + w * cos(t), at[1] + w * sin(t)) for d, w in ((-thick / 2, core), (-thick / 2, r), (thick / 2, r), (thick / 2, core))])
+    return outwards(loft(rows))
+
+
 # --- Earth and stones
 
 

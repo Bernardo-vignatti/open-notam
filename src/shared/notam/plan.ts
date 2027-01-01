@@ -2,7 +2,7 @@
 import { alongRunway, delta, distance, offset } from '../geo.ts'
 import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
 import { standWork, workSite, type Size, type WorkSite } from './site.ts'
-import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, SIZE, type Prop } from './works.ts'
+import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, type Prop } from './works.ts'
 
 /** One barrier unit, and the room between units. Metres. */
 export const BARRIER = { length: 3, gap: 1 }
@@ -43,11 +43,11 @@ function row(centre: Point, facing: number, width: number, lasts: Lasts = 'days'
 /** Whether two objects, seen from above, take the same place. Machines may stand on what is flat on the ground. */
 export function touching(a: PlannedObject, b: PlannedObject): boolean {
   if (FLAT.includes(a.kind) !== FLAT.includes(b.kind)) return false
-  const corners = (o: PlannedObject) => {
-    const { front, back, side } = SIZE[o.kind], { east, north } = delta(a, o), h = (o.heading * Math.PI) / 180
+  const corners = (o: PlannedObject, other: PlannedObject) => {
+    const { front, back, side } = roomOf(o.kind, other.kind), { east, north } = delta(a, o), h = (o.heading * Math.PI) / 180
     return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [east + f * Math.sin(h) + s * Math.cos(h), north + f * Math.cos(h) - s * Math.sin(h)])
   }
-  const one = corners(a), two = corners(b)
+  const one = corners(a, b), two = corners(b, a)
   return [a.heading, a.heading + 90, b.heading, b.heading + 90].every((h) => {
     const x = Math.sin((h * Math.PI) / 180), y = Math.cos((h * Math.PI) / 180), along = (c: number[][]) => c.map((p) => p[0] * x + p[1] * y)
     const p = along(one), q = along(two)

@@ -27,7 +27,8 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 | Monte de terra, monte de brita | 8 | Novos. As bordas são recortadas no chão, sem terra espalhada em volta. Aprovados |
 | Tambor, barreira de concreto, tubos, paletes, contêiner, banheiro químico, bobina de cabo, painel de seta | 9 | Novos. Aprovados |
 | Trincas, buraco, remendo, faixa fresada, corte para cabo | 9 | Novos. Aprovados |
-| Asfalto novo | 9 | Novo. **Falta aprovar** |
+| Asfalto novo | 9 | Novo. Aprovado |
+| Vibroacabadora, fresadora | 9 | Novas. **Falta aprovar** |
 | Vala | 8 | Nova. De perto e bem de lado, nota-se que o fundo é plano. Aprovada |
 
 **Peso:** cada veículo usa cerca de 66 MB da memória de vídeo com a textura no máximo. O próprio MSFS reduz isso conforme a opção de texturas da pessoa. O número certo só sai na fase 4.
@@ -120,6 +121,22 @@ Os nomes entre parênteses são os do arquivo do modelo, `lod0.sculta` ou `model
 - **Braço em Z:** dois braços, travessa, balancim e biela (`arms`, `cross`, `crank`, `link`), dois cilindros que levantam e um que inclina (`rams`, `rods`), pinos em toda junta.
 - **Chassi:** duas metades ligadas por um pino, por onde ela faz a curva (`frame_f`, `joint`, `frame_r`), eixos, contrapeso com faixas e pino de reboque (`tail`).
 - **Cabine e motor:** cabine curva, teto moldado com os faróis embutidos (`roof`), giroflex, corrimãos, escada, plataforma antiderrapante, capô inclinado com grelhas, escapamento, filtro de ar, para-lamas.
+
+### Vibroacabadora
+Espalha o asfalto novo numa faixa de 4,2 m. O caminhão encosta de ré e é empurrado enquanto despeja.
+- **Na frente:** rolos que encostam nas rodas do caminhão (`push`), caçamba com abas que levantam (`wings`, `tip_rams`), chapa de desgaste (`liner`), avental de borracha (`apron`), correntes e barras que levam a massa para trás (`slats`), a massa (`mix`, `lumps`).
+- **Meio:** esteiras com sapatas de borracha, para não marcar o piso (`pads*`, `chain*`), capô com portas e grelhas, escapamento, filtro de ar.
+- **Atrás:** rosca que espalha a massa de ponta a ponta (`auger`, `heap`), mesa que alisa e compacta (`screed`, `plates`), com duas extensões que correm em barras (`slides`), chapas que seguram a borda (`gates`), passarelas vazadas (`walkway`) e um painel em cada ponta (`panels`).
+- **Ligação:** dois braços longos puxam a mesa, que flutua sobre a massa (`arms`), cilindros que acertam a espessura e que levantam a mesa (`rams`).
+- **Operação:** plataforma aberta, dois bancos, mesa de comando que desliza entre eles (`desk`), extintor, teto com faróis e giroflex.
+
+### Fresadora
+Raspa 2 m de piso velho de cada vez e carrega o caminhão que vai à frente.
+- **Apoio:** quatro esteiras, cada uma numa coluna que sobe e desce (`columns`, `legs`, `yokes`).
+- **Tambor:** fica fechado no meio da máquina (`housing`), entre duas chapas que correm no chão (`skids`, `shoes`), com régua de profundidade (`depth`) e um raspador atrás (`scraper`). Com a máquina trabalhando o tambor não aparece, então não foi modelado.
+- **Correias:** uma curta tira o material de baixo (`feed_*`), e a longa o joga no caminhão (`belt`, `load`), com taliscas (`cleats`), tampas contra poeira (`covers`), abas de borracha na ponta (`flap`), mastro e cilindros que a levantam (`mast`, `rams`).
+- **Corpo:** tanques de água que resfriam os dentes e baixam a poeira (`tanks`), motor atrás com grelhas, escadas dos dois lados, botões de emergência por fora (`stop_knobs`).
+- **Operação:** dois postos iguais, para olhar qualquer um dos lados (`desks`, `screens`), bancos, teto com faróis e giroflex.
 
 ### Rolo compactador
 - **Tambor:** casca de aço com os discos recuados (`drum`, `drum_plates`), coxins que isolam a vibração (`mounts`), tampa do motor hidráulico (`cap`), raspadores de barro (`scraper`), quadro (`frame`).

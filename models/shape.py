@@ -549,6 +549,7 @@ FINISHES = {
     "earth_soil": dict(color=(0.43, 0.32, 0.225), rough=0.95),
     "earth_gravel": dict(color=(0.50, 0.48, 0.45), rough=0.95),
     "earth_asphalt": dict(color=(0.27, 0.262, 0.252), rough=0.92),
+    "earth_mix": dict(color=(0.175, 0.170, 0.165), rough=0.80),
     "earth_stone": dict(color=(0.50, 0.47, 0.43), rough=0.95),
     "glass_clear": dict(color=(0.10, 0.13, 0.13), rough=0.05, alpha=0.42),
     "glass_lens": dict(color=(0.75, 0.80, 0.82), rough=0.04, alpha=0.14),

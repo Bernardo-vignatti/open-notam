@@ -4,7 +4,7 @@ import { readClosures } from '../src/shared/notam/closures.ts'
 import { onRunway, planNotices } from '../src/shared/notam/plan.ts'
 import { stageAt } from '../src/shared/notam/active.ts'
 import { standWork, workSite } from '../src/shared/notam/site.ts'
-import { FLAT, readPositions, readSites, SIZE, worksIn, type Prop } from '../src/shared/notam/works.ts'
+import { FLAT, readPositions, readSites, roomOf, worksIn, type Prop } from '../src/shared/notam/works.ts'
 import type { Airport, Closure, Job, Notam, PlannedObject, Point, Stage, TaxiSegment } from '../src/shared/types.ts'
 
 const origin = { lat: -23.43, lon: -46.47 }
@@ -32,11 +32,11 @@ const written = (p: Point) => {
 /** Whether two models, seen from above, touch. Machines may stand on what is flat. */
 function touch(a: Prop, b: Prop): boolean {
   if (FLAT.includes(a.kind) !== FLAT.includes(b.kind)) return false
-  const corners = (p: Prop) => {
-    const { front, back, side } = SIZE[p.kind], h = (p.heading * Math.PI) / 180
+  const corners = (p: Prop, other: Prop) => {
+    const { front, back, side } = roomOf(p.kind, other.kind), h = (p.heading * Math.PI) / 180
     return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [p.ahead + f * Math.cos(h) - s * Math.sin(h), p.right + f * Math.sin(h) + s * Math.cos(h)])
   }
-  const [one, two] = [corners(a), corners(b)]
+  const [one, two] = [corners(a, b), corners(b, a)]
   return [a.heading, a.heading + 90, b.heading, b.heading + 90].every((h) => {
     const along = (c: number[][]) => c.map(([x, y]) => x * Math.cos((h * Math.PI) / 180) + y * Math.sin((h * Math.PI) / 180))
     const [p, q] = [along(one), along(two)]
@@ -75,6 +75,19 @@ describe('a work site', () => {
     expect([1, 2, 3, 4].map((n) => kinds('trench', n as Stage).has('trench'))).toEqual([false, true, true, false])
     expect([1, 2, 3, 4].map((n) => workSite('resurfacing', 'medium', 45, 'days', n as Stage).front.filter((p) => p.kind === 'fresh-asphalt').length)).toEqual([0, 2, 5, 6])
     expect([1, 2, 3, 4].map((n) => kinds('general', n as Stage).has('excavator'))).toEqual([false, true, false, false])
+  })
+  it('resurfaces in the order of a real one: new asphalt, rollers, paver, lorry, milled surface, milling machine, lorry', () => {
+    const line = (stage: Stage) => workSite('resurfacing', 'medium', 45, 'days', stage).front.filter((p) => Math.abs(p.right) < 1.1), where = (stage: Stage, kind: string) => line(stage).filter((p) => p.kind === kind).map((p) => p.ahead)
+    const [fresh, milled, [paver], [mill], lorries, rollers] = ['fresh-asphalt', 'milled-strip', 'paver', 'milling-machine', 'dump-truck', 'roller'].map((kind) => where(2, kind)), joint = Math.max(...fresh) + 3
+    expect(Math.min(...milled) - 3).toBeCloseTo(joint)
+    expect(Math.abs(paver - joint)).toBeLessThan(3)
+    expect(Math.max(...rollers)).toBeLessThan(paver)
+    // The surface ends under the drum, and the conveyor, 10 m long, ends over the bed of its lorry.
+    expect(mill).toBeCloseTo(Math.max(...milled) + 3)
+    expect(lorries).toHaveLength(2)
+    expect([lorries[0] > paver && lorries[0] < mill, mill + 10 > lorries[1] - 4 && mill + 10 < lorries[1] + 1]).toEqual([true, true])
+    // By then everything is milled.
+    expect([1, 3, 4].map((n) => [where(n as Stage, 'paver').length, where(n as Stage, 'milling-machine').length])).toEqual([[0, 0], [1, 0], [1, 0]])
   })
   it('shows what the notice says is being done', () => {
     const jobs: [string, Job][] = [

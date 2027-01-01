@@ -8,7 +8,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `<object>/lod2.sculta`, `lod3.sculta` | From far away: simple shapes. `lod1` is made from `lod0`. |
 | `<object>/model.py` | The newer ones instead: written in Python, with every version in one file. |
 | `shape.py` | What those use: outlines, solids, cuts, finishes, and `Bend`, which gives a straight drawing the curves of real bodywork. |
-| `kit.py` | Parts that several share: cabs, roofs, hydraulics, tyres, lamps, heaps, stones. |
+| `kit.py` | Parts that several share: cabs, roofs, hydraulics, tyres, crawler tracks, lamps, heaps, stones. |
 | `figure.py` | People and cloth: shapes that melt into one another, folds, hands that hold things. |
 | `ground.py` | Damage to a pavement. It is carved as a relief, and the relief becomes the picture on a thin sheet over the simulator's ground, with real stones and earth on top. |
 | `lib.sculta` | Finishes and parts the Sculta ones share: paints, tyres, bolts, lamps. |
@@ -20,7 +20,7 @@ Pieces that are meant to go into each other, like a bolt into a plate, are liste
 
 What each part is for, and the score of each model: [docs/MODELOS.md](../docs/MODELOS.md) (in Portuguese). A model needs an 8 to be accepted.
 
-`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 30 take about 30 minutes on four cores. It needs:
+`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 32 take about 30 minutes on four cores. It needs:
 
 - Python 3.11 with `pip install bpy==4.5.18`, in the `PYTHON` variable
 - [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2, with its `addons` folder in the `MSFS_EXPORTER` variable

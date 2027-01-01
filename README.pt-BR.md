@@ -41,8 +41,8 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 | 0. Base | ✅ Pronta |
 | 1. NOTAM real | ✅ Pronta |
 | 2. Primeiros modelos 3D | ✅ Pronta, 30 modelos |
-| 2b. Cenas | 🔨 As cinco feitas, três em avaliação |
-| 2c. Mais veículos e mecânicas | ⏳ A seguir: nove modelos novos |
+| 2b. Cenas | ✅ Pronta |
+| 2c. Mais veículos e mecânicas | 🔨 Dois de nove feitos, em avaliação |
 | 3. Painel no jogo | ⏳ |
 | 4. Prova no jogo | ⏳ Precisa de um PC com o simulador |
 | 5. Beta | ⏳ Primeira versão para baixar |

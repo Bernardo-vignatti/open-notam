@@ -106,7 +106,7 @@ export interface Site {
 
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
-  | 'traffic-drum' | 'van' | 'wheel-loader' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
+  | 'traffic-drum' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
   | 'cracks' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'trench' | 'cable-cut'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 

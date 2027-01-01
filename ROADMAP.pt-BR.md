@@ -4,15 +4,15 @@
 
 Onde o Open-NOTAM está e o que vem a seguir. Esta página muda junto com o código.
 
-**Agora: cenas, fase 2b.** Três de nove fases estão prontas. Ainda não há nada para baixar, e nada foi visto dentro do MSFS: todas as imagens daqui foram geradas no computador.
+**Agora: mais veículos, fase 2c.** Quatro de nove fases estão prontas. Ainda não há nada para baixar, e nada foi visto dentro do MSFS: todas as imagens daqui foram geradas no computador.
 
 | | Fase | Situação |
 |---|---|---|
 | 0 | [Base](#0-base-) | ✅ Pronta |
 | 1 | [NOTAM real](#1-notam-real-) | ✅ Pronta |
 | 2 | [Primeiros modelos 3D](#2-primeiros-modelos-3d-) | ✅ Pronta, 30 modelos |
-| 2b | [Cenas](#2b-cenas-) | 🔨 As cinco feitas, três em avaliação |
-| 2c | [Mais veículos e mecânicas](#2c-mais-veículos-e-mecânicas-) | ⏳ A seguir: nove modelos novos |
+| 2b | [Cenas](#2b-cenas-) | ✅ Pronta |
+| 2c | [Mais veículos e mecânicas](#2c-mais-veículos-e-mecânicas-) | 🔨 Dois de nove feitos, em avaliação |
 | 3 | [Painel no jogo](#3-painel-no-jogo-) | ⏳ |
 | 4 | [Prova no jogo](#4-prova-no-jogo-) | ⏳ Precisa de um PC com o simulador |
 | 5 | [Beta](#5-beta-) | ⏳ Primeira versão para baixar |
@@ -42,29 +42,29 @@ Não há datas. É um projeto de tempo livre, e cada fase termina quando fica bo
 
 ![Seis defeitos no piso: trincas, buraco, remendo, faixas fresadas, vala e corte para cabo](docs/pavement.jpg)
 
-## 2b. Cenas 🔨
+## 2b. Cenas ✅
 
 - [x] Fechamentos sem obra: taxiways, posições, pátios e algo no caminho
 - [x] Modelos dos defeitos no piso
-Feitas, em avaliação:
-
-- [ ] Canteiro de obra em três tamanhos, ao longo do piso: caminhões de um lado, máquinas no meio, terra e brita do outro
-- [ ] Uma cena para cada tipo de obra: recapeamento, reparo, vala, luzes e uma genérica
-- [ ] Etapas: o canteiro muda conforme as datas do aviso passam
+- [x] Canteiro de obra em três tamanhos, ao longo do piso: caminhões de um lado, máquinas no meio, terra e brita do outro
+- [x] Uma cena para cada tipo de obra: recapeamento, reparo, vala, luzes e uma genérica
+- [x] Etapas: o canteiro muda conforme as datas do aviso passam
 
 ![Obra de drenagem numa taxiway fechada: vala aberta, tubos, escavadeira, caminhão e trabalhadores atrás das barreiras](docs/works.jpg)
 
 ![Uma taxiway fechada por causa de um buraco: cones em volta e a caminhonete de operações ao lado](docs/scene.jpg)
 
-## 2c. Mais veículos e mecânicas ⏳
+## 2c. Mais veículos e mecânicas 🔨
 
 Ainda falta muita coisa, e isso continua durante o beta. Os próximos:
 
-- [ ] Vibroacabadora e fresadora
+- [ ] Vibroacabadora e fresadora (feitas, em avaliação)
 - [ ] Retroescavadeira, betoneira e caminhão com guindaste
 - [ ] Grua de torre
 - [ ] Gerador de reboque e cavalete zebrado com luz
 - [ ] Trabalhadores em outras posições
+
+![Recapeamento de uma pista fechada: rolo, vibroacabadora abastecida por um caminhão, piso fresado e a fresadora carregando outro caminhão](docs/resurfacing.jpg)
 
 Depois deles a lista está aberta: são ideias, não promessas. [Sugira uma](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose).
 

@@ -334,7 +334,7 @@ class Paint:
             self.link(grit.outputs["Color"], tint.inputs[0])
             height = m("ADD", m("MULTIPLY", clods, 0.06), m("MULTIPLY", m("SUBTRACT", 0.6, grit.outputs["Distance"]), 0.012))
             color = self.mix(self.spread(clods, 0.30, 0.62), tuple(c * 0.42 for c in base), tuple(min(1, c * 1.25) for c in base))
-            color = self.mix(self.spread(tint.outputs[0], 0.72, 0.92, 0.6), color, tuple(min(1, 0.6 * c + 0.16) for c in base))
+            color = self.mix(self.spread(tint.outputs[0], 0.72, 0.92, 0.6), color, tuple(min(1, 0.6 * c + (0.025 if self.rest == "mix" else 0.16)) for c in base))
             color = self.mix(self.spread(tint.outputs[1], 0.75, 0.95, 0.5), color, tuple(c * 0.4 for c in base))
         if self.kind == "fabric":
             height = m("ADD", m("MULTIPLY", self.noise(9, 4, (1, 1, 0.45)), 0.016), height)

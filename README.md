@@ -41,8 +41,8 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 | 0. Foundation | ✅ Done |
 | 1. Real NOTAMs | ✅ Done |
 | 2. First 3D models | ✅ Done, 30 models |
-| 2b. Scenes | 🔨 All five made, three being reviewed |
-| 2c. More vehicles and mechanics | ⏳ Next: nine new models |
+| 2b. Scenes | ✅ Done |
+| 2c. More vehicles and mechanics | 🔨 Two of nine made, being reviewed |
 | 3. Panel in the simulator | ⏳ |
 | 4. Proof in MSFS | ⏳ Needs a PC with the simulator |
 | 5. Beta | ⏳ First public download |
