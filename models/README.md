@@ -34,7 +34,7 @@ npm run scene -- out.png 51,52,53 "STAND 52 CLSD" hours 151,-24,3.2 161,-41,0.5
 
 The second argument is which stands the airport has (51 to 53 along a taxiway, 60 to 62 in an apron of their own, or `-` for none). Then come the notice, how long it lasts (`hours`, `days` or `months`), and where the camera is and looks at. Runway 09/27 is 900 m to the north, and taxiway E crosses it at x = 0. `STAGE=1` to `4` shows how far the works are. Without a camera it only prints the objects.
 
-The app keeps models apart by the sizes in `src/shared/notam/works.ts`. The build fails when a model is larger than that.
+The panel keeps models apart by the sizes in `src/shared/notam/works.ts`. The build fails when a model is larger than that. People get a little more room, because clothes fall differently on each computer.
 
 The last step, packing them for the Community folder, needs the MSFS SDK and the simulator on the same PC. It is not here yet.
 

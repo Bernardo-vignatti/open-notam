@@ -1,0 +1,166 @@
+/* The signs and the ground of an airport at night. The browser inside MSFS is from 2016: no grid, no gap, no inset, no :focus-visible. */
+#open-notam { height: 100% }
+.open-notam {
+  --asphalt: #1e2226; --tar: #14171a; --slab: #292e33; --joint: #3c444b; --paint: #f4f2ea; --chalk: #a9b1b7;
+  --sign: #f5b81f; --hold: #b4231d; --works: #ff8038; --turf: #222e27;
+  font: 16px/1.45 B612, sans-serif; color: var(--paint); background: var(--asphalt);
+  position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; text-align: left; -webkit-user-select: none; user-select: none;
+}
+.open-notam[data-text=small] { font-size: 14px }
+.open-notam[data-text=large] { font-size: 19px }
+.open-notam[data-text=huge] { font-size: 24px }
+.open-notam * { box-sizing: border-box; margin: 0; padding: 0 }
+.open-notam button, .open-notam input, .open-notam textarea { font: inherit; color: inherit; border: 0; border-radius: 0; background: none; outline: none; min-width: 0 }
+.open-notam button { cursor: pointer }
+.open-notam button:disabled { cursor: default }
+.open-notam.keys button:focus { box-shadow: 0 0 0 .13em var(--paint) }
+.open-notam ul { list-style: none }
+.open-notam h2 { font-size: 1em; font-weight: 700; margin-bottom: .6em }
+
+/* Tabs */
+.open-notam .tabs { display: flex; flex: none; align-items: center; padding: 0 1em; background: var(--tar) }
+.open-notam .tabs button { padding: .7em 0 .55em; margin-right: 1.5em; color: var(--chalk); border-bottom: .2em solid transparent }
+.open-notam .tabs button[aria-selected=true] { color: var(--paint); font-weight: 700; border-color: var(--sign) }
+.open-notam .link { width: .6em; height: .6em; margin-left: auto; border-radius: 50%; background: var(--works) }
+.open-notam .link.connected { background: #6fcf8f }
+
+/* The airport, with the signs of the others standing on its edge */
+.open-notam .today { flex: 1; min-height: 0; display: flex; flex-direction: column }
+.open-notam .field { flex: none; display: flex; flex-direction: column }
+.open-notam .airports { display: flex; flex-wrap: wrap; align-items: flex-end; flex: none; padding: .9em 1em 0; background: var(--asphalt) }
+.open-notam .posts { display: flex; flex-wrap: wrap }
+.open-notam .post { position: relative; margin: 0 .7em .75em 0; padding: .2em .6em .15em; font-weight: 700; font-size: 1.1em; letter-spacing: .04em; line-height: 1.3; background: var(--sign); color: #17191b; border: .14em solid var(--sign); border-radius: .18em }
+.open-notam .post::before, .open-notam .post::after { content: ''; position: absolute; top: 100%; margin-top: .14em; width: .2em; height: .55em; background: #59636b }
+.open-notam .post::before { left: 20% }
+.open-notam .post::after { right: 20% }
+.open-notam .post.here { background: #0c0d0e; color: var(--sign) }
+.open-notam .post:disabled:not(.here) { opacity: .55 }
+.open-notam .other { display: flex; margin: 0 0 .75em auto }
+.open-notam .other input { width: 5em; text-transform: uppercase }
+.open-notam .map { position: relative; height: 17em; max-height: 42vh; overflow: hidden; background: var(--turf); border-top: .14em solid #34453a }
+.open-notam .map svg { display: block; position: absolute; top: 0; left: 0 }
+.open-notam .legend { flex: none; display: flex; flex-wrap: wrap; align-items: center; padding: .35em 1em; background: var(--tar); font-size: .9em }
+.open-notam .legend p { margin-right: 1em }
+.open-notam .legend .name { font-weight: 700 }
+.open-notam .legend .placed { color: var(--chalk) }
+.open-notam .zoom { display: flex; margin: 0 -.6em 0 auto }
+.open-notam .zoom button { width: 2em; height: 2em; line-height: 1; color: var(--chalk); border-radius: .25em }
+.open-notam .zoom button:hover { color: var(--paint) }
+.open-notam .fit { display: inline-block; width: .7em; height: .7em; border: .13em solid }
+
+.open-notam svg text { font-family: B612, sans-serif; text-anchor: middle }
+.open-notam .taxi { stroke: #3b434a; stroke-linecap: round }
+.open-notam .taxi-line { stroke: #8d7424 }
+.open-notam .runway-edge { stroke: #b9bfc2 }
+.open-notam .runway { stroke: #474f57 }
+.open-notam .runway-line { stroke: #c9ced1 }
+.open-notam .runway-name { fill: var(--paint); font-weight: 700 }
+.open-notam .taxi-sign { fill: #0c0d0e; stroke: var(--sign) }
+.open-notam .taxi-name { fill: var(--sign); font-weight: 700 }
+.open-notam .stand-name { fill: #8d979e }
+.open-notam .lit-x { stroke: #ffe9a8; fill: none }
+.open-notam .lit-x-glow { stroke: var(--sign); fill: none }
+.open-notam .block { fill: #ff5a3c }
+.open-notam .machine { fill: #ffc93d }
+.open-notam .crew { fill: #c8f04a }
+.open-notam .dug { fill: #a67c5a }
+.open-notam .crane { fill: none; stroke: var(--works) }
+.open-notam .jib { stroke: var(--works) }
+.open-notam .faded { opacity: .25 }
+
+/* Notices */
+.open-notam .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 1.1em 1em 1.4em }
+.open-notam .scroll::-webkit-scrollbar { width: .5em }
+.open-notam .scroll::-webkit-scrollbar-thumb { background: var(--joint); border-radius: .25em }
+.open-notam .notices section { margin-bottom: 1.3em }
+.open-notam .notice { display: flex; align-items: flex-start; padding: .85em .9em .85em 0; margin-bottom: .5em; background: var(--slab); border-radius: .35em }
+.open-notam .signs { flex: none; width: 6.4em; padding: .1em .8em 0 .5em; display: flex; flex-direction: column; align-items: flex-end }
+.open-notam .sign { max-width: 100%; margin-bottom: .35em; padding: .22em .45em .16em; font-size: .88em; font-weight: 700; line-height: 1.25; letter-spacing: .03em; border: .15em solid transparent; border-radius: .18em; opacity: .5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.open-notam .sign.runway { background: var(--hold); color: #fff; border-color: var(--hold) }
+.open-notam .sign.taxiway { background: #0c0d0e; color: var(--sign); border-color: var(--sign) }
+.open-notam .sign.stand, .open-notam .sign.apron, .open-notam .sign.airport { background: var(--sign); color: #17191b; border-color: var(--sign) }
+.open-notam .sign.works, .open-notam .sign.crane, .open-notam .sign.blocked { background: var(--works); color: #1b1107; border-color: var(--works) }
+.open-notam .sign.long { font-size: .7em; letter-spacing: 0; padding: .4em .4em .32em; white-space: normal; text-align: right }
+.open-notam .sign.lit { opacity: 1 }
+.open-notam .sign.runway.lit { box-shadow: 0 0 .9em rgba(226, 52, 42, .55) }
+.open-notam .sign.taxiway.lit, .open-notam .sign.stand.lit, .open-notam .sign.apron.lit, .open-notam .sign.airport.lit { box-shadow: 0 0 .9em rgba(245, 184, 31, .4) }
+.open-notam .sign.works.lit, .open-notam .sign.crane.lit, .open-notam .sign.blocked.lit { box-shadow: 0 0 .9em rgba(255, 128, 56, .45) }
+.open-notam .more { font-size: .85em; color: var(--chalk) }
+.open-notam .told { flex: 1; min-width: 0; padding-right: .8em }
+.open-notam .title { display: block; width: 100%; text-align: left; font-weight: 700; line-height: 1.35; word-wrap: break-word }
+.open-notam .told p { font-size: .9em; margin-top: .25em }
+/* The same colours as on the map */
+.open-notam .counts span { display: inline-block; margin-right: .9em; color: var(--chalk) }
+.open-notam .counts i { display: inline-block; width: .6em; height: .6em; margin-right: .4em; border-radius: .12em; background: #ffc93d }
+.open-notam .counts .block { background: #ff5a3c }
+.open-notam .counts .crew { background: #c8f04a }
+.open-notam .counts .dug { background: #a67c5a }
+.open-notam .counts .crane { background: none; border: .14em solid var(--works); border-radius: 50% }
+.open-notam .counts .x { background: none; position: relative }
+.open-notam .counts .x::before, .open-notam .counts .x::after { content: ''; position: absolute; left: -.08em; top: .2em; width: .76em; height: .2em; background: #ffe9a8; -webkit-transform: rotate(45deg); transform: rotate(45deg) }
+.open-notam .counts .x::after { -webkit-transform: rotate(-45deg); transform: rotate(-45deg) }
+.open-notam .told .note, .open-notam .sources .note { color: #ffb98f }
+.open-notam .source { margin-top: .7em; padding-top: .5em; border-top: 1px solid var(--joint); color: var(--chalk); -webkit-user-select: text; user-select: text }
+.open-notam .source .raw { font-family: 'B612 Mono', monospace; font-size: .85em; line-height: 1.5; color: var(--paint); word-wrap: break-word }
+.open-notam .notice.hidden .title, .open-notam .notice.hidden .when, .open-notam .rest .title { color: var(--chalk); font-weight: 400 }
+.open-notam .rest .signs:empty { width: .9em; padding: 0 }
+.open-notam .rest .title { font-size: .92em }
+.open-notam .unfold { padding: .3em 0; margin-bottom: .5em; color: var(--chalk); text-decoration: underline; text-align: left }
+.open-notam .calm { padding: .6em 0 1.4em; color: var(--chalk) }
+.open-notam .alert { margin-bottom: 1em; padding: .7em .9em; background: #43281a; color: #ffd2b5; border-radius: .35em }
+
+.open-notam .switch { flex: none; position: relative; width: 2.7em; height: 1.5em; border-radius: .75em; background: var(--joint) }
+.open-notam .switch i { position: absolute; top: .2em; left: .2em; width: 1.1em; height: 1.1em; border-radius: 50%; background: var(--chalk) }
+.open-notam .switch[aria-checked=true] { background: var(--sign) }
+.open-notam .switch[aria-checked=true] i { left: 1.4em; background: #17191b }
+
+/* Forms and settings */
+.open-notam label { display: block; margin-bottom: .4em }
+.open-notam .row { display: flex; align-items: stretch }
+.open-notam .row.end { justify-content: flex-end; margin-top: .5em }
+.open-notam .row input { flex: 1 }
+.open-notam input, .open-notam textarea { display: block; padding: .5em .7em; background: var(--tar); border: 1px solid var(--joint); border-radius: .25em; font-family: 'B612 Mono', monospace; font-size: .92em; -webkit-user-select: text; user-select: text }
+.open-notam textarea { width: 100%; resize: none; line-height: 1.45 }
+.open-notam input:focus, .open-notam textarea:focus { border-color: var(--sign) }
+.open-notam ::-webkit-input-placeholder { color: #7b868e }
+.open-notam .go { flex: none; margin-left: .5em; padding: .45em .9em; background: var(--sign); color: #17191b; font-weight: 700; border-radius: .25em }
+.open-notam .go:disabled { background: var(--slab); color: #89939a }
+.open-notam .plain { padding: .45em .9em; color: var(--chalk); text-decoration: underline }
+.open-notam .paste { margin-top: 1.2em }
+.open-notam .sources .note { margin-top: .5em; font-size: .9em }
+.open-notam .first h2 { font-size: 1.25em; margin-bottom: 1em }
+.open-notam .settings section, .open-notam .about section { padding-top: 1.2em; margin-top: 1.4em; border-top: 1px solid var(--joint) }
+.open-notam .settings section:first-child { padding-top: 0; margin-top: 0; border: 0 }
+.open-notam .choice { display: flex; align-items: center; padding: .45em 0 }
+.open-notam .choice p { flex: 1; padding-right: 1em; color: var(--chalk); font-size: .9em }
+.open-notam .choice b { color: var(--paint); font-weight: 400; font-size: 1.1em }
+.open-notam .options { display: flex; background: var(--tar); border-radius: .3em }
+.open-notam .options button { flex: 1; padding: .5em .6em; color: var(--chalk); border-radius: .3em }
+.open-notam .options button[aria-pressed=true] { background: var(--sign); color: #17191b; font-weight: 700 }
+.open-notam .sizes button { line-height: 1.45em; height: 2.45em; padding-top: 0; padding-bottom: 0 }
+.open-notam .sizes .small { font-size: .8em; height: 3.06em }
+.open-notam .sizes .large { font-size: 1.25em; height: 1.96em }
+.open-notam .sizes .huge { font-size: 1.55em; height: 1.58em }
+.open-notam .hint { margin-top: .6em; color: var(--chalk); font-size: .9em }
+.open-notam .pair { display: flex; flex-wrap: wrap }
+.open-notam .pair > div { flex: 1 1 13em; margin-right: 1.2em; margin-bottom: 1em }
+.open-notam .about p { max-width: 38em; margin-bottom: .7em; color: #d5d9d9 }
+.open-notam .about .big { font-size: 1.35em; font-weight: 700; line-height: 1.3; color: var(--paint) }
+.open-notam .about .address { font-family: 'B612 Mono', monospace; font-size: .9em; color: var(--sign); -webkit-user-select: text; user-select: text }
+.open-notam .about .version { margin-top: 1.6em; font-size: .9em; color: var(--chalk) }
+
+/* Side by side, when the person makes the panel wide */
+.open-notam.wide .today { flex-direction: row }
+.open-notam.wide .field { flex: 1.25; min-width: 0 }
+.open-notam.wide .map { flex: 1; height: auto; max-height: none }
+.open-notam.wide .today .scroll { flex: 1 }
+.open-notam.wide .settings, .open-notam.wide .about { padding-left: 2em; padding-right: 2em }
+
+/* Narrow for the size of the letters: the signs go above the words */
+.open-notam.tight .notice { flex-wrap: wrap; padding: .8em .8em .9em }
+.open-notam.tight .signs { flex: 1; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0 .8em 0 0 }
+.open-notam.tight .sign { margin-right: .5em }
+.open-notam.tight .signs { order: 1 }
+.open-notam.tight .switch { order: 2 }
+.open-notam.tight .told { order: 3; flex: 1 1 100%; padding: .2em 0 0 }
+.open-notam.tight .other { margin-left: 0 }

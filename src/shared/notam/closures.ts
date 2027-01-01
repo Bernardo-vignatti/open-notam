@@ -7,7 +7,7 @@ const STAND_NAME = /[A-Z]{0,2}\d{1,3}[A-Z]?/
 const list = (name: RegExp) => new RegExp(`(?:${name.source})(?:(?: ?, ?(?:AND )?| AND )(?:${name.source})(?![\\w/]))*`)
 /** Only when it is the thing itself: "TWY A NOT AVBL" closes it, "TWY A LGT NOT AVBL" and "LGT ON TWY A NOT AVBL" do not. */
 const NAMED = `(?:TWY ${list(TAXI_NAME).source}|STANDS? ${list(STAND_NAME).source}|APN(?: [A-Z\\d]{1,2})?|RWY ${list(DESIGNATOR).source})(?![\\w/])`
-const SHUT = new RegExp(`(?<! (?:AT|ON|IN|OF|TO|FOR|VIA|FM|DE|D[AO]S?|N[AO]S?|PARA)(?: THE)? )(\\b${NAMED})(?: IS| ARE| ESTA| ESTAO)? (?:BLOCKED|BLKD|BLOQUEAD[AO]S?|OBSTRUID[AO]S?|OUT OF SER(?:VICE)?|FORA DE SERVICO|(NOT AVBL|NOT AVAILABLE|UNAVBL|UNAVAILABLE|(?:NAO DISPONIVE|INDISPONIVE)(?:L|IS)))\\b`, 'g')
+const SHUT = new RegExp(`( (?:AT|ON|IN|OF|TO|FOR|VIA|FM|DE|D[AO]S?|N[AO]S?|PARA)(?: THE)? )?(\\b${NAMED})(?: IS| ARE| ESTA| ESTAO)? (?:BLOCKED|BLKD|BLOQUEAD[AO]S?|OBSTRUID[AO]S?|OUT OF SER(?:VICE)?|FORA DE SERVICO|(NOT AVBL|NOT AVAILABLE|UNAVBL|UNAVAILABLE|(?:NAO DISPONIVE|INDISPONIVE)(?:L|IS)))\\b`, 'g')
 const SHUTTING = new RegExp(`\\b(?:BLOCKING|OBSTRUCTING|BLOQUEANDO|OBSTRUINDO) (?:(?:AS?|OS?|THE) )?(${NAMED})`, 'g')
 
 const LETTERS: Record<string, string> = {
@@ -32,11 +32,11 @@ export function normalize(text: string): string {
     .replace(/\b(\d+) ?(METROS|METRES|METERS|MTS)\b/g, '$1M')
     .replace(new RegExp(`\\b(${Object.keys(LETTERS).join('|')})\\b(?: (\\d{1,2})\\b)?`, 'g'), (_, word: string, n?: string) => LETTERS[word] + (n ?? ''))
     // "E" is "and" in Portuguese, but also a taxiway: only between two things that can be joined.
-    .replace(/(?<=[\w)]) (?:E|&) (?=(?:A |AS |O |OS )?(?:RWY|TWY|APN|STAND|THR|AD|TKOF|LDG|DECOLAGEM|POUSO|\d|[A-Z]\d{0,2}\b))/g, ' AND ')
+    .replace(/([\w)]) (?:E|&) (?=(?:A |AS |O |OS )?(?:RWY|TWY|APN|STAND|THR|AD|TKOF|LDG|DECOLAGEM|POUSO|\d|[A-Z]\d{0,2}\b))/g, '$1 AND ')
     .replace(/\s+/g, ' ')
     .replace(SHUTTING, '. $1 CLSD')
     // One direction of a runway may be out of use while the other is fine.
-    .replace(SHUT, (all, what: string, idle?: string) => (idle && /^RWY (?!.*\/)/.test(what) ? all : `${what} CLSD`))
+    .replace(SHUT, (all, on: string | undefined, what: string, idle?: string) => (on || (idle && /^RWY (?!.*\/)/.test(what)) ? all : `${what} CLSD`))
 }
 
 function reference(text: string): Reference | null {

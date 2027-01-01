@@ -27,8 +27,15 @@ function notam(n: Json, airport: string): Notam[] {
   }]
 }
 
+export class UnknownUser extends Error {}
+
+/** Where the latest plan of a user is. SimBrief needs no key for this, only the username or the Pilot ID. */
+export const planAddress = (user: string, site = 'https://www.simbrief.com') => `${site}/api/xml.fetcher.php?${/^\d+$/.test(user) ? 'userid' : 'username'}=${encodeURIComponent(user)}&json=1`
+
 /** The latest flight plan of a SimBrief user: its airports and their notices. */
 export function parsePlan(plan: Json): Plan {
+  const problem = text(list(plan.fetch)[0]?.status)
+  if (/unknown user/i.test(problem)) throw new UnknownUser(problem)
   const stops = [plan.origin, plan.destination, ...list(plan.alternate), ...list(plan.takeoff_altn)].flatMap(list)
   const airports = [...new Set(stops.map((s) => text(s.icao_code)).filter((s) => /^[A-Z0-9]{3,4}$/.test(s)))]
   if (airports.length < 2) throw new Error('Not a SimBrief flight plan')

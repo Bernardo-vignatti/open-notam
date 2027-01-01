@@ -1,4 +1,5 @@
-// Opens the app next to a make-believe MSFS: connects, reads an airport, loses the simulator and finds it again.
+// Opens the panel in the window used for development, next to a make-believe MSFS: connects, reads an airport, loses the simulator and finds it again.
+// What the panel itself does is in panel.mjs.
 // Usage: npm run test:e2e     (SHOTS=folder keeps the screens; APP=path tests the installed app)
 import assert from 'node:assert/strict'
 import { execSync, spawn } from 'node:child_process'
@@ -48,9 +49,10 @@ try {
     assert.ok(width <= 0 && height <= 0, `${name} does not fit the window: ${width} × ${height} px too big`)
     if (shots) await p.screenshot({ path: join(shots, `${name}.png`) })
   }
-  const pt = process.env.OPEN_NOTAM_LANGUAGE === 'pt'
-  const waiting = p.getByText(pt ? 'Esperando o simulador' : 'Waiting for the simulator'), connected = p.getByText(pt ? 'Conectado ao simulador' : 'Connected to the simulator')
-  const read = p.locator('header button'), box = p.locator('#icao')
+  const pt = process.env.OPEN_NOTAM_LANGUAGE === 'pt', say = (en, br) => (pt ? br : en)
+  const waiting = p.locator('.link.searching'), connected = p.locator('.link.connected')
+  const box = p.locator('.other input'), read = p.locator('.other button'), tab = (name) => p.getByRole('tab', { name }).click()
+  const paste = async (text) => { await p.locator('#notam-text').fill(text); await p.locator('.paste .go').click() }
 
   await waiting.waitFor()
   await box.fill('sbgr')
@@ -61,29 +63,30 @@ try {
   await connected.waitFor()
   await read.click()
   await p.getByRole('img').waitFor()
-  assert.deepEqual(await p.locator('svg text').allTextContents(), ['10L', '28R', '10R', '28L'])
-  await shot('02-airport')
+  assert.deepEqual(await p.locator('svg .runway-name').allTextContents(), ['10L', '28R', '10R', '28L'])
 
-  await p.locator('#user').fill('nobody')
-  await p.locator('.plan .row button').click()
-  await p.getByText(pt ? 'não conhece este usuário' : 'does not know this user').waitFor()
+  await p.locator('#notam-user').fill('nobody')
+  await p.locator('.plan .go').click()
+  await p.getByText(say('does not know this user', 'não conhece este usuário')).waitFor()
 
-  // A real closure pattern: every night from 0200 to 0900 UTC. The app's clock says 0300.
-  await p.locator('#user').fill('pilot')
-  await p.locator('#user').press('Enter')
-  await p.locator('.notam.active').first().waitFor()
-  assert.deepEqual(await p.locator('.stops button').allTextContents(), ['SBGR', 'SBRJ', 'SBGL'])
-  assert.equal(await p.locator('svg .closed-x').count(), 2)
-  await p.getByText(pt ? '67 de 67 objetos' : '67 of 67 objects').waitFor()
-  assert.ok(await p.locator('svg .works').count() > 20, 'Closed for works: there are machines on it')
-  await p.locator('summary').click()
-  await p.locator('textarea').fill('(F0003/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) TWY K WEST OF RWY 10L/28R CLSD)\n\n(F0004/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) CRANE PSN 232520S0462900W HGT 45M AGL)')
-  await p.locator('.paste button').click()
-  await p.waitForFunction(() => document.querySelectorAll('.notam').length === 4)
-  assert.deepEqual(await p.locator('.notam').evaluateAll((all) => all.map((n) => n.className)), ['notam active', 'notam active', 'notam active', 'notam later'])
-  await p.locator('summary').click()
-  assert.equal(await p.locator('svg .crane').count(), 1)
-  await shot('03-closed')
+  // A real closure pattern: every night from 0200 to 0900 UTC. The clock of the panel says 0300.
+  await p.locator('#notam-user').fill('pilot')
+  await p.locator('#notam-user').press('Enter')
+  await p.locator('.notice[data-status=active]').first().waitFor()
+  assert.deepEqual(await p.locator('.post').allTextContents(), ['SBGR', 'SBRJ', 'SBGL'])
+  await p.getByText(say('Until 09:00 UTC, 6 h left', 'Até 09:00 UTC, faltam 6 h')).waitFor()
+  await p.getByText(say('67 objects in the simulator', '67 objetos no simulador')).waitFor()
+  assert.equal(await p.locator('svg .lit-x').count(), 2)
+  const busy = await p.locator('svg .machine, svg .crew, svg .dug').count()
+  assert.ok(busy > 10, `Closed for works: there are machines on it, not only ${busy}`)
+
+  await tab(say('Settings', 'Ajustes'))
+  await paste('(F0003/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) TWY K WEST OF RWY 10L/28R CLSD)\n\n(F0004/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) CRANE PSN 232520S0462900W HGT 45M AGL)')
+  await tab(say('Notices', 'Avisos'))
+  await p.waitForFunction(() => document.querySelectorAll('.notice').length === 4)
+  assert.deepEqual(await p.locator('.notice').evaluateAll((all) => all.map((n) => n.dataset.status)), ['active', 'active', 'active', 'later'])
+  await p.locator('svg .jib').waitFor()
+  await shot('02-closed')
 
   await box.fill('ZZZZ')
   await box.press('Enter')
@@ -94,8 +97,13 @@ try {
   sim = await startSim()
   await connected.waitFor()
   // The origin of the plan opens by itself.
-  await p.locator('svg .closed-x').first().waitFor()
-  assert.equal(await p.locator('svg .closed-x').count(), 2, 'The closure comes back with the airport')
+  await p.locator('svg .lit-x').first().waitFor()
+  assert.equal(await p.locator('svg .lit-x').count(), 2, 'The closure comes back with the airport')
+
+  // What was typed is there the next time.
+  await p.reload()
+  await p.locator('svg .jib').waitFor()
+  assert.equal(await p.locator('.notice').count(), 4)
   assert.deepEqual(errors, [])
   console.log('The app works')
 } finally {

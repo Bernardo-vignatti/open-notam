@@ -1,11 +1,10 @@
-// Window and lifecycle. The Engine is the one deciding what goes in the simulator.
-import { appendFileSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
+// Only for development: shows the panel of the game in a window, and talks to the simulator from outside it.
+import { appendFileSync, mkdirSync, renameSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, net, session } from 'electron'
-import type { AppState } from '../shared/types.ts'
-import { Engine } from './engine.ts'
+import { planAddress } from '../shared/notam/simbrief.ts'
+import type { Placement } from '../shared/types.ts'
 import { MsfsLink } from './msfs/link.ts'
-import { loadPlan } from './simbrief.ts'
 
 const NAME = 'Open-NOTAM'
 
@@ -30,16 +29,9 @@ function main() {
   // npm run sim: a make-believe MSFS on this PC.
   const fake = Number(process.env.OPEN_NOTAM_SIM)
   const link = new MsfsLink(fake ? { remote: { host: '127.0.0.1', port: fake }, retryMs: 500 } : {})
-  const settings = join(data, 'settings.json')
-  const savedUser = () => { try { return String((JSON.parse(readFileSync(settings, 'utf8')) as { simbrief?: string }).simbrief ?? '') } catch { return '' } }
-  const engine = new Engine({
-    link, version: app.getVersion(), note,
-    simbrief: (user) => loadPlan(user, (url, init) => net.fetch(url, init), process.env.OPEN_NOTAM_SIMBRIEF),
-    ...(process.env.OPEN_NOTAM_NOW && { now: () => Date.parse(process.env.OPEN_NOTAM_NOW!) }),
-  })
 
   const win = new BrowserWindow({
-    width: 980, height: 680, minWidth: 640, minHeight: 480, show: false, title: NAME, backgroundColor: '#17191c', icon: join(resources, 'icon.png'), autoHideMenuBar: true,
+    width: 520, height: 860, minWidth: 340, minHeight: 420, show: false, title: NAME, backgroundColor: '#1e2226', icon: join(resources, 'icon.png'), autoHideMenuBar: true,
     webPreferences: { preload: join(import.meta.dirname, '../preload/index.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   })
   win.setMenu(null)
@@ -49,26 +41,32 @@ function main() {
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.session.setPermissionRequestHandler((_, __, done) => done(false))
 
-  engine.on('state', (s: AppState) => { if (!win.isDestroyed()) win.webContents.send('state', s) })
-  link.on('state', () => note(`simulator ${link.state} ${link.simulator}`))
+  const about = () => ({ state: link.state, simulator: link.simulator })
+  link.on('state', () => {
+    note(`simulator ${link.state} ${link.simulator}`)
+    if (!win.isDestroyed()) win.webContents.send('link', about())
+  })
 
-  const trusted = (e: Electron.IpcMainInvokeEvent) => { if (e.senderFrame !== win.webContents.mainFrame) throw new Error('Origin not allowed') }
-  ipcMain.on('portuguese', (e) => { e.returnValue = portuguese })
-  ipcMain.handle('state', (e) => { trusted(e); return engine.state })
-  ipcMain.handle('readAirport', (e, icao: unknown) => { trusted(e); return engine.readAirport(String(icao)) })
-  ipcMain.handle('paste', (e, text: unknown) => { trusted(e); return engine.paste(String(text).slice(0, 200_000)) })
-  ipcMain.handle('loadPlan', (e, typed: unknown) => {
-    trusted(e)
-    const simbrief = String(typed).trim().slice(0, 60)
-    try { writeFileSync(settings, JSON.stringify({ simbrief })) } catch (problem) { note(problem) }
-    return engine.loadPlan(simbrief)
+  const handle = (channel: string, work: (...given: unknown[]) => unknown) => ipcMain.handle(channel, (e, ...given: unknown[]) => {
+    if (e.senderFrame !== win.webContents.mainFrame) throw new Error('Origin not allowed')
+    return work(...given)
+  })
+  const now = process.env.OPEN_NOTAM_NOW
+  ipcMain.on('setup', (e) => { e.returnValue = { portuguese, version: app.getVersion(), now: now ? Date.parse(now) : null } })
+  handle('link', about)
+  handle('airport', (icao) => link.airport(String(icao)))
+  handle('place', (title, at) => link.place(String(title), at as Placement))
+  handle('remove', (object) => link.remove(Number(object)))
+  handle('note', (problem) => note(String(problem).slice(0, 2_000)))
+  handle('simbrief', async (user) => {
+    const reply = await net.fetch(planAddress(String(user).slice(0, 60), process.env.OPEN_NOTAM_SIMBRIEF), { signal: AbortSignal.timeout(20_000), headers: { 'user-agent': 'Open-NOTAM' } })
+    return reply.json() as unknown
   })
 
   app.on('second-instance', () => { if (win.isMinimized()) win.restore(); win.focus() })
-  app.on('before-quit', () => engine.stop())
+  app.on('before-quit', () => link.stop())
   app.on('window-all-closed', () => app.quit())
   if (process.env.ELECTRON_RENDERER_URL) void win.loadURL(process.env.ELECTRON_RENDERER_URL)
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
-  engine.start()
-  void engine.loadPlan(savedUser())
+  link.start()
 }

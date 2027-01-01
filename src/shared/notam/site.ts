@@ -57,7 +57,7 @@ const hole: Plan = (lane) => ({
 /** The mixer backs up to the boards, its chute over them. */
 const pouring: Plan = (lane) => ({
   length: 14.2,
-  props: [prop('new-slab', 3.1, 0), prop('concrete-mixer', 10.14, 0), prop('workers-rake', 2.4, 3.9, 270), prop('workers-guide', 3.2, -3.2), prop('pickup', 4, -lane), prop('generator', 3.4, lane, 180), prop('light-tower', 10.5, lane, 270)],
+  props: [prop('new-slab', 3.1, 0), prop('concrete-mixer', 10.14, 0), prop('workers-rake', 2.4, 3.8, 270), prop('workers-guide', 3.2, -3.2), prop('pickup', 4, -lane), prop('generator', 3.4, lane, 180), prop('light-tower', 10.5, lane, 270)],
 })
 /** The mixer is gone, and what it left is levelled by hand. */
 const levelling: Plan = (lane) => ({
@@ -102,7 +102,7 @@ const paving = (fresh: number, milled: number): Plan => (lane) => {
     props: [
       ...each(fresh).map((a) => prop('fresh-asphalt', a, 0)), ...each(milled).flatMap((a) => [prop('milled-strip', meet + a, -1.04), prop('milled-strip', meet + a, 1.04)]),
       prop('paver', meet + 2, 0), prop('dump-truck', fed, 0), prop('roller', meet - 4.8, 0.7), ...(fresh > 2 ? [prop('roller', meet - 11.2, -0.7)] : []),
-      prop('workers-rake', meet - 2, 3.9, 270), prop('workers-talk', meet + 0.6, -3.6, 90), prop('pickup', 3.2, -lane), prop('light-tower', 4, lane, 270),
+      prop('workers-rake', meet - 2, 3.8, 270), prop('workers-talk', meet + 0.6, -3.6, 90), prop('pickup', 3.2, -lane), prop('light-tower', 4, lane, 270),
       ...(mills ? [prop('milling-machine', end, 0), prop('dump-truck', end + 12, 0), prop('workers-guide', end - 1, 3, 270), prop('light-tower', end + 3, lane, 270), prop('dump-truck', end - 4, -lane)]
         : [prop('wheel-loader', last - 5, -lane), prop('gravel-heap', last - 4, lane)]),
     ],

@@ -2,7 +2,7 @@
 
 [README](README.pt-BR.md) · **Progresso** · [English](ROADMAP.md)
 
-<img src="docs/progress.pt-BR.png" width="900" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs e cenas. Em andamento: modelos. Depois: painel, testes e beta.">
+<img src="docs/progress.pt-BR.png" width="900" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs, cenas e modelos. Em andamento: painel. Depois: testes e beta.">
 
 </div>
 
@@ -26,6 +26,10 @@
 - **Do seu jeito:** você escolhe o que aparece e em que quantidade.
 - **Sem chave de API:** só o seu nome de usuário do SimBrief, ou o texto do aviso.
 
+<p align="center">
+  <img src="docs/panel.pt-BR.jpg" width="900" alt="O painel em três telas: o mapa do aeroporto com a pista fechada e a lista de avisos como placas; um aviso aberto, com o mapa aproximado na obra; e os ajustes, com o que mostrar e em que quantidade">
+</p>
+
 ## 💡 Depois do beta
 
 Mais veículos, máquinas e pessoas que se movem, obras à noite e MSFS 2024.
@@ -34,6 +38,6 @@ Mais veículos, máquinas e pessoas que se movem, obras à noite e MSFS 2024.
 
 **[Sugira uma ideia](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose)** · Para saber quando sair: **Watch → Custom → Releases**, no topo da página
 
-<sub>A data é uma previsão e depende dos testes no simulador. As imagens foram geradas no computador, fora do jogo.</sub>
+<sub>A data é uma previsão e depende dos testes no simulador. As imagens foram geradas no computador, fora do jogo, e as do painel usam avisos de exemplo.</sub>
 
 </div>

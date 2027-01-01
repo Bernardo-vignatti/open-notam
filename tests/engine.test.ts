@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { Engine, TITLES } from '../src/main/engine.ts'
 import { MsfsLink } from '../src/main/msfs/link.ts'
-import { loadPlan } from '../src/main/simbrief.ts'
-import { parsePlan } from '../src/shared/notam/simbrief.ts'
+import { Engine, TITLES } from '../src/shared/engine.ts'
+import { changesAt } from '../src/shared/notam/active.ts'
+import { parsePasted } from '../src/shared/notam/parse.ts'
+import { parsePlan, planAddress } from '../src/shared/notam/simbrief.ts'
 import { FakeMsfs } from '../src/sim/server.ts'
 
 const at = (s: string) => Date.parse(`${s}Z`)
@@ -19,7 +20,7 @@ const status = () => engine.state.notams.map((n) => n.status)
 async function start(titles = Object.values(TITLES)) {
   sim = new FakeMsfs({ titles })
   port = await sim.listen()
-  engine = new Engine({ link: new MsfsLink({ remote: { host: '127.0.0.1', port }, retryMs: 50, replyMs: 1_000 }), version: '0', simbrief: (user) => loadPlan(user, async (url) => { asked = url; return answer }), now: () => now })
+  engine = new Engine({ link: new MsfsLink({ remote: { host: '127.0.0.1', port }, retryMs: 50, replyMs: 1_000 }), version: '0', simbrief: async (user) => { asked = planAddress(user); return answer.json() }, now: () => now })
   engine.start(1e8)
   await until(() => engine.state.link === 'connected')
 }
@@ -83,6 +84,65 @@ describe('a real closure, in the simulator', () => {
   })
 })
 
+describe('what the person chooses', () => {
+  const two = `${CLOSED}\n\n(A0001/26 NOTAMN\nA) SBGR B) 2612240000 C) PERM\nE) CRANE PSN 232520S0462900W HGT 45M AGL)`
+  const count = (...titles: string[]) => titles.reduce((n, t) => n + inSim(t), 0)
+  const settled = async () => { await engine.sync(); await until(() => sim.objects.size === engine.state.objects.length) }
+
+  it('turns one notice off and on again', async () => {
+    await start()
+    await engine.paste(two)
+    const [runway, crane] = engine.state.notams
+    expect(runway.placed['runway-x']).toBe(2)
+    expect(Object.values(runway.placed).reduce((a, b) => a + b, 0)).toBe(runway.objects)
+    await engine.choose({ hidden: [runway.key] })
+    await settled()
+    expect(engine.state.notams.map((n) => [n.shown, n.objects > 0])).toEqual([[false, false], [true, true]])
+    expect(count(TITLES['runway-x'], TITLES.barrier)).toBe(0)
+    await engine.choose({ hidden: [] })
+    await settled()
+    expect(engine.state.notams[0].objects).toBe(runway.objects)
+    expect(engine.state.notams[1].objects).toBe(crane.objects)
+  })
+  it('turns off a kind of thing for every notice, and says so', async () => {
+    await start()
+    await engine.paste(two)
+    const show = engine.state.choices.show
+    await engine.choose({ show: { ...show, works: false, cranes: false } })
+    await settled()
+    expect(count(TITLES['runway-x'], TITLES.barrier)).toBe(sim.objects.size) // closed, and nobody working
+    expect(engine.state.notams.map((n) => n.off)).toEqual([['works'], ['cranes']])
+    await engine.choose({ show: { ...show, runways: false, cranes: false } })
+    await settled()
+    expect(sim.objects.size).toBe(0)
+  })
+  it('places fewer, and keeps the closure', async () => {
+    await start()
+    await engine.paste(CLOSED)
+    const all = sim.objects.size
+    await engine.choose({ amount: 'few' })
+    await settled()
+    expect(sim.objects.size).toBeLessThan(Math.min(all, 61))
+    expect(inSim(TITLES['runway-x'])).toBe(2)
+  })
+})
+
+describe('when a notice starts and ends', () => {
+  const next = (text: string, when: string) => { const t = changesAt(parsePasted(text)[0], at(when)); return t && new Date(Math.floor(t / 60_000) * 60_000).toISOString().slice(0, 16) }
+  it('follows its hours and its dates', () => {
+    expect(next(CLOSED, '2026-12-31T03:00')).toBe('2026-12-31T09:00')
+    expect(next(CLOSED, '2026-12-31T10:00')).toBe('2027-01-01T02:00')
+    expect(next(CLOSED, '2026-12-20T10:00')).toBe('2026-12-24T02:00')
+    expect(next(CLOSED, '2027-02-15T08:00')).toBe('2027-02-15T09:00')
+    expect(next('A) SBGR B) 2612240000 C) 2702150900\nE) TWY C CLSD', '2027-02-14T12:00')).toBe('2027-02-15T09:00')
+  })
+  it('does not when it is permanent, over or not understood', () => {
+    expect(next('A) SBGR B) 2612240000 C) PERM\nE) TWY C CLSD', '2026-12-31T03:00')).toBeNull()
+    expect(next(CLOSED, '2027-03-01T03:00')).toBeNull()
+    expect(next('A) SBGR B) 2612240000 C) 2702150900\nD) WHEN NEEDED\nE) TWY C CLSD', '2026-12-31T03:00')).toBeNull()
+  })
+})
+
 describe('when the simulator does not help', () => {
   it('says that the models are missing, and does not insist', async () => {
     await start([])
@@ -102,8 +162,8 @@ describe('when the simulator does not help', () => {
     sim = new FakeMsfs({ titles: Object.values(TITLES) })
     await sim.listen(port)
     await until(() => engine.state.link === 'connected')
-    await engine.readAirport('SBGR') // the pasted notice is still there
-    expect(sim.objects.size).toBe(count)
+    await until(() => sim.objects.size === count) // by itself: the pasted notice is still there
+    expect(engine.state.airport?.icao).toBe('SBGR')
   })
 })
 
@@ -121,7 +181,7 @@ describe('SimBrief', () => {
     await start()
     answer = reply(plan)
     await engine.loadPlan(' some pilot ')
-    expect(asked).toBe('https://www.simbrief.com/api/xml.fetcher.php?username=some+pilot&json=1')
+    expect(asked).toBe('https://www.simbrief.com/api/xml.fetcher.php?username=some%20pilot&json=1')
     expect(engine.state.simbrief).toEqual({ user: 'some pilot', status: 'ok', airports: ['SBGR', 'SBRJ', 'SBGL'] })
     expect(engine.state.airport?.icao).toBe('SBGR')
     expect(engine.state.notams.map((n) => [n.notam.id, n.notam.schedule, n.status])).toEqual([['F6028/26', 'DLY 0200-0900', 'active']])

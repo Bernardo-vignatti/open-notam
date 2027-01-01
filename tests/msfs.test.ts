@@ -1,6 +1,6 @@
 import { once } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { runwayName } from '../src/main/msfs/facility.ts'
+import { runwayName } from '../src/shared/facility.ts'
 import { MsfsLink } from '../src/main/msfs/link.ts'
 import { alongRunway, distance, runwayEnds } from '../src/shared/geo.ts'
 import { FakeMsfs } from '../src/sim/server.ts'

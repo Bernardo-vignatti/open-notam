@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { execSync } from 'node:child_process'
 
 /** The step being worked on. The ones before it are done. */
-const NOW = 2
+const NOW = 3
 const TEXTS = {
   'docs/progress.png': { title: ['Beta in', 'January 2027'], note: 'Expected in the second half of the month', steps: ['NOTAMs', 'Scenes', 'Models', 'Panel', 'Testing', 'Beta'] },
   'docs/progress.pt-BR.png': { title: ['Beta em', 'janeiro de 2027'], note: 'Previsão: segunda quinzena do mês', steps: ['NOTAMs', 'Cenas', 'Modelos', 'Painel', 'Testes', 'Beta'] },

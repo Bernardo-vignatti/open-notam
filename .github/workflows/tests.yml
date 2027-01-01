@@ -26,6 +26,11 @@ jobs:
       - run: npm test
       - run: npm run dist
       - run: npm install --no-save playwright
+      - name: Use the panel as the game would
+        run: npm run test:panel
+        env:
+          PANEL_BROWSER: chrome
+          SHOTS: screens
       - name: Install
         shell: pwsh
         run: |
@@ -57,6 +62,12 @@ jobs:
         with:
           name: installer
           path: dist/*.exe
+      # Ready for the package tool of the MSFS SDK.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: panel
+          path: .package
+          include-hidden-files: true
 
   models:
     runs-on: ubuntu-latest
@@ -90,10 +101,13 @@ jobs:
         env:
           PYTHON: python
           MSFS_EXPORTER: .models/exporter/addons
+      # Also when one of them fails, to look at it.
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: models
           path: .models/msfs
+          if-no-files-found: ignore
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')

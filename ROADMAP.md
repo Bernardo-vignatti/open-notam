@@ -2,7 +2,7 @@
 
 [README](README.md) · **Roadmap** · [Português](ROADMAP.pt-BR.md)
 
-<img src="docs/progress.png" width="900" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs and scenes. In progress: models. Then: panel, testing and beta.">
+<img src="docs/progress.png" width="900" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs, scenes and models. In progress: panel. Then: testing and beta.">
 
 </div>
 
@@ -26,6 +26,10 @@
 - **Your way:** you choose what shows, and how much of it.
 - **No API key:** only your SimBrief username, or the text of the notice.
 
+<p align="center">
+  <img src="docs/panel.jpg" width="900" alt="The panel in three screens: the airport map with the closed runway and the list of notices as airport signs; one notice open, with the map closer to its works; and the settings, with what to show and how much of it">
+</p>
+
 ## 💡 After the beta
 
 More vehicles, machines and people that move, works at night and MSFS 2024.
@@ -34,6 +38,6 @@ More vehicles, machines and people that move, works at night and MSFS 2024.
 
 **[Suggest an idea](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose)** · To know when it is out: **Watch → Custom → Releases**, at the top of the page
 
-<sub>The date is an estimate and depends on the tests in the simulator. The pictures were rendered on a computer, outside the simulator.</sub>
+<sub>The date is an estimate and depends on the tests in the simulator. The pictures were made on a computer, outside the simulator, and the ones of the panel use sample notices.</sub>
 
 </div>

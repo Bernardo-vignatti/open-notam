@@ -361,7 +361,7 @@ const TOWER_ROOM = 14
 /** Beyond this, a crane has nothing to do with the airport, or its position has a typo. Metres. */
 const FAR = 15_000
 
-export function planNotices(airport: Airport, closures: Closure[], sites: Site[] = [], limit = 150): Plan {
+export function planNotices(airport: Airport, closures: Closure[], sites: Site[] = [], limit = 150, upTo = 9): Plan {
   const problems: Problem[] = [], groups: { objects: PlannedObject[]; rank: number }[] = []
   /** When there are too many, the last ones go first: the closure stays, then what closes off the works, the works, the material and the rest. */
   const add = (objects: PlannedObject[], source: string | undefined, rank = objects[0]?.kind === 'runway-x' ? 0 : 1) => { if (objects.length) groups.push({ objects: objects.map((o) => ({ ...o, source })), rank }) }
@@ -539,6 +539,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
   safe.sort((a, b) => a.rank - b.rank)
   const objects: PlannedObject[] = [], seen = new Set<string>(), full = new Set<string | undefined>()
   for (const { objects: g, rank } of safe) {
+    if (rank > upTo) continue
     // Without the works, no material for them either.
     if (rank > 1 && full.has(g[0].source)) continue
     // Where two rows meet at a corner, or a row meets the cones around something, the first one there stays.

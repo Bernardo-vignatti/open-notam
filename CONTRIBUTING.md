@@ -25,20 +25,24 @@ When a notice is not clear, Open-NOTAM places nothing and says why. Nothing ever
 
 ## Running it
 
-Needs Node.js 22.12 or newer. You do not need the simulator. The Windows app is only for development and will not be released.
+Needs Node.js 22.12 or newer. You do not need the simulator.
 
 ```powershell
 npm install
-npm run sim        # fake MSFS on port 5010
-npm run dev        # opens the app; set OPEN_NOTAM_SIM=5010 to use the fake MSFS
-npm test           # notices, hours, placement, SimConnect protocol and translations
-npm run test:e2e   # drives the whole app (needs Playwright)
-npm run dist       # installer in dist\
+npm run panel      # the panel, in .package\; .package\demo.html opens in any browser, with a make-believe simulator
+npm test           # notices, hours, placement, panel, SimConnect protocol and translations
+npm run test:panel # uses the panel as the game would (needs Playwright)
 npm run models     # 3D models, see models/README.md
 ```
 
-<details><summary>The development app</summary>
-<img src="docs/airport.png" width="760" alt="App window with a closed runway at an example airport: an X at each end, barriers on the taxiways, and the notice next to it">
-</details>
+There is also a Windows window with the same panel, to talk to a simulator from outside it. It is only for development and will not be released.
 
-The simulator link lives in `src/main/msfs/`, the fake simulator in `src/sim/`, what both sides share in `src/shared/` and the React interface in `src/renderer/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.
+```powershell
+npm run sim        # fake MSFS on port 5010
+npm run dev        # opens the window; set OPEN_NOTAM_SIM=5010 to use the fake MSFS
+npm run test:e2e   # drives the window next to the fake MSFS (needs Playwright)
+```
+
+The panel is in `src/panel/`. The browser inside MSFS 2020 is from 2016, so `npm run typecheck` and `npm run panel` refuse anything newer than it knows, and CSS has no grid and no gap. `package/` is the project for the package tool of the MSFS SDK. How the panel talks to the module in the game is at the top of `src/panel/module.ts`.
+
+The link from outside the simulator lives in `src/main/msfs/`, the fake simulator in `src/sim/` and what both sides share in `src/shared/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.

@@ -1,5 +1,5 @@
 // npm run sim: a make-believe MSFS on port 5010. Open the app with OPEN_NOTAM_SIM=5010 to use it.
-import { TITLES } from '../main/engine.ts'
+import { TITLES } from '../shared/engine.ts'
 import { FakeMsfs } from './server.ts'
 
 const port = await new FakeMsfs({ titles: Object.values(TITLES) }).listen(Number(process.env.PORT ?? 5010))

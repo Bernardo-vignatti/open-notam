@@ -43,6 +43,21 @@ export interface Placement extends Point {
 
 export type LinkState = 'searching' | 'connected'
 
+/** Whoever talks to the simulator: the module inside the game or, in development, the program outside it. */
+export interface Link {
+  readonly state: LinkState
+  readonly simulator: string
+  /** When the simulator comes or goes. */
+  on(event: 'state', listener: () => void): unknown
+  start(): void
+  stop(): void
+  /** The airport as loaded in the simulator, or null if it has no such airport. */
+  airport(icao: string): Promise<Airport | null>
+  /** Places an object by its container title. Resolves to its id in the simulator. */
+  place(title: string, at: Placement): Promise<number>
+  remove(object: number): void
+}
+
 /** One notice, with the items of the ICAO format. Times are UTC, in milliseconds. */
 export interface Notam {
   id: string
@@ -122,13 +137,33 @@ export interface Problem {
   source?: string
 }
 
+/** What a person may turn off: closed runways, closed taxiways and stands, people and machines at work, and cranes. */
+export type Group = 'runways' | 'taxiways' | 'works' | 'cranes'
+export type Amount = 'few' | 'normal' | 'many'
+export interface Choices {
+  show: Record<Group, boolean>
+  amount: Amount
+  /** The notices turned off one by one, by their key. */
+  hidden: string[]
+}
+
 export interface NotamView {
+  /** The same notice has the same key in the next plan. */
+  key: string
   notam: Notam
   /** `unclear`: the hours could not be understood. */
   status: 'active' | 'later' | 'over' | 'unclear'
+  /** When that changes, if it does soon. */
+  next: number | null
   closures: Closure[]
   sites: Site[]
+  /** False when the person turned this one off. */
+  shown: boolean
+  /** What this notice is about and the person turned off for all of them. */
+  off: Group[]
   objects: number
+  /** How many of each it has in the simulator. */
+  placed: Partial<Record<ObjectKind, number>>
   problems: Problem[]
 }
 
@@ -143,6 +178,7 @@ export interface AppState {
   loading: boolean
   error: string
   notams: NotamView[]
+  choices: Choices
   /** What should be in the simulator now, and how much of it is. */
   objects: PlannedObject[]
   placed: number

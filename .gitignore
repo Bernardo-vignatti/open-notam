@@ -3,6 +3,7 @@ out/
 dist/
 screens/
 .models/
+.package/
 *.log
 .env
 __pycache__/

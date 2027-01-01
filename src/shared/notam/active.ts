@@ -14,6 +14,17 @@ export function statusAt(notam: Notam, now: number): NotamView['status'] {
 
 const DAY = 86_400_000
 
+/** When the status of a notice changes next. Null when it does not in the next ten days. */
+export function changesAt(notam: Notam, now: number): number | null {
+  const { from, to, schedule, text } = notam, status = statusAt(notam, now)
+  if (status === 'over' || status === 'unclear') return null
+  const rules = parseSchedule(schedule || hoursInText(text)?.schedule || '') ?? [], midnight = Math.floor(now / DAY) * DAY
+  const hours = rules.flatMap((r) => r.times.flat())
+  const edges = Array.from({ length: 11 }, (_, day) => hours.map((minute) => midnight + day * DAY + minute * 60_000)).flat()
+  // It is still active at the last moment, and no longer after it.
+  return [...edges, ...(from === null ? [] : [from]), ...(to === null ? [] : [to + 1])].sort((a, b) => a - b).find((t) => t > now && statusAt(notam, t) !== status) ?? null
+}
+
 /** How long it stays closed at a time: some hours, some days, or for so long that it may as well be permanent. */
 export function lasts({ from, to, schedule, text }: Notam): Closure['lasts'] {
   const inText = schedule ? null : hoursInText(text)

@@ -2,8 +2,9 @@
 import { EventEmitter } from 'node:events'
 import simconnect from 'node-simconnect'
 import type { SimConnectConnection } from 'node-simconnect'
-import type { Airport, LinkState, Placement } from '../../shared/types.ts'
-import { AirportReply, definition } from './facility.ts'
+import type { Airport, Link, LinkState, Placement } from '../../shared/types.ts'
+import { definition } from '../../shared/facility.ts'
+import { AirportReply } from './facility.ts'
 
 const { open, Protocol, InitPosition } = simconnect
 
@@ -23,7 +24,7 @@ interface Pending { packets: number[]; done: (value: unknown) => void; fail: (e:
  * Events: `state` when the simulator comes or goes.
  * Every object placed here is remembered, so the airport can be left as it was found.
  */
-export class MsfsLink extends EventEmitter {
+export class MsfsLink extends EventEmitter implements Link {
   state: LinkState = 'searching'
   simulator = ''
   readonly objects = new Set<number>()

@@ -40,8 +40,9 @@ async function build(folder) {
   const size = /^# texture: (\d+)/m.exec(readFileSync(source, 'utf8'))?.[1] ?? '1024'
   const model = JSON.parse(/^MODEL (.*)$/m.exec(await python('models/bake.py', MSFS_EXPORTER, '.models/msfs', name, size, ...glbs))[1])
   model.lods.forEach(({ lod, vertices }) => { if (vertices > LIMITS[lod]) throw new Error(`${name} LOD${lod} has ${vertices} vertices, and the limit is ${LIMITS[lod]}`) })
-  // The app keeps models apart by these sizes.
-  for (const [way, metres] of Object.entries(model.size)) if (metres > SIZE[folder][way] + 0.03) throw new Error(`${name} takes ${metres} m (${way}), and works.ts says ${SIZE[folder][way]}`)
+  // The panel keeps models apart by these sizes. Clothes never fall twice the same: people.py lets them go up to 8.5 cm from the body.
+  const slack = folder.startsWith('workers') ? 0.09 : 0.03
+  for (const [way, metres] of Object.entries(model.size)) if (metres > SIZE[folder][way] + slack) throw new Error(`${name} takes ${metres} m (${way}), and works.ts says ${SIZE[folder][way]}`)
   table.push({ name, texture: Number(size), 'px/m': model.uv.pixels_per_metre, filled: model.uv.filled, ...Object.fromEntries(model.lods.map((l) => [`lod${l.lod}`, l.vertices])) })
   console.log(`${name} (${Math.round((Date.now() - started) / 1000)} s)`)
 }

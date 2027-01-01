@@ -1,7 +1,7 @@
 // A make-believe MSFS that speaks the real SimConnect protocol, to test the app without the simulator.
 // It is strict on purpose: what it does not know, or what comes out of order, gets an exception back.
 import net from 'node:net'
-import { BLOCKS, TYPE_ID, type BlockName } from '../main/msfs/facility.ts'
+import { BLOCKS, TYPE_ID, type BlockName } from '../shared/facility.ts'
 import { world as defaultWorld, type Row, type World } from './world.ts'
 
 const RECV = { EXCEPTION: 1, OPEN: 2, QUIT: 3, ASSIGNED_OBJECT_ID: 12, FACILITY_DATA: 28, FACILITY_DATA_END: 29 }

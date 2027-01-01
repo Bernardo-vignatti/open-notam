@@ -37,7 +37,7 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 ## Progress
 
 <p align="center">
-  <a href="ROADMAP.md"><img src="docs/progress.png" width="860" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs and scenes. In progress: models. Then: panel, testing and beta."></a>
+  <a href="ROADMAP.md"><img src="docs/progress.png" width="860" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs, scenes and models. In progress: panel. Then: testing and beta."></a>
 </p>
 
 More on the **[roadmap](ROADMAP.md)**. To know when the beta is out, use **Watch → Custom → Releases** at the top of this page.
@@ -58,6 +58,14 @@ The notices come from your SimBrief plan, with only your username, or from text 
 
 <p align="center">
   <img src="docs/works.jpg" width="760" alt="Drainage works on a closed taxiway: an open trench, pipes, an excavator, a lorry and workers behind barriers">
+</p>
+
+## The panel
+
+It opens from the toolbar of the simulator. Each notice becomes the sign of what it closes, lit while it is active, with how long it lasts and what it placed at the airport. Opening one takes the map there. You can turn off one notice or a whole kind, or choose fewer objects.
+
+<p align="center">
+  <img src="docs/panel.jpg" width="860" alt="The panel in three screens: the airport map with the closed runway and the list of notices as airport signs; one notice open, with the map closer to its works; and the settings, with what to show and how much of it">
 </p>
 
 ## How it works

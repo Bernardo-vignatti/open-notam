@@ -1,17 +1,17 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { AppState } from '../shared/types.ts'
+import type { Airport, LinkState, Placement } from '../shared/types.ts'
+
+type About = { state: LinkState; simulator: string }
 
 const api = {
-  portuguese: ipcRenderer.sendSync('portuguese') as boolean,
-  state: (): Promise<AppState> => ipcRenderer.invoke('state'),
-  onState: (fn: (s: AppState) => void) => {
-    const listener = (_: unknown, s: AppState) => fn(s)
-    ipcRenderer.on('state', listener)
-    return () => { ipcRenderer.off('state', listener) }
-  },
-  readAirport: (icao: string): Promise<void> => ipcRenderer.invoke('readAirport', icao),
-  paste: (text: string): Promise<void> => ipcRenderer.invoke('paste', text),
-  loadPlan: (user: string): Promise<void> => ipcRenderer.invoke('loadPlan', user),
+  setup: ipcRenderer.sendSync('setup') as { portuguese: boolean; version: string; now: number | null },
+  link: (): Promise<About> => ipcRenderer.invoke('link'),
+  onLink: (tell: (about: About) => void) => { ipcRenderer.on('link', (_: unknown, about: About) => tell(about)) },
+  airport: (icao: string): Promise<Airport | null> => ipcRenderer.invoke('airport', icao),
+  place: (title: string, at: Placement): Promise<number> => ipcRenderer.invoke('place', title, at),
+  remove: (object: number): Promise<void> => ipcRenderer.invoke('remove', object),
+  simbrief: (user: string): Promise<Record<string, unknown>> => ipcRenderer.invoke('simbrief', user),
+  note: (problem: string): Promise<void> => ipcRenderer.invoke('note', problem),
 }
 
 export type Api = typeof api

@@ -37,7 +37,7 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 ## Progresso
 
 <p align="center">
-  <a href="ROADMAP.pt-BR.md"><img src="docs/progress.pt-BR.png" width="860" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs e cenas. Em andamento: modelos. Depois: painel, testes e beta."></a>
+  <a href="ROADMAP.pt-BR.md"><img src="docs/progress.pt-BR.png" width="860" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs, cenas e modelos. Em andamento: painel. Depois: testes e beta."></a>
 </p>
 
 Mais na página de **[progresso](ROADMAP.pt-BR.md)**. Para saber quando o beta sair, use **Watch → Custom → Releases** no topo desta página.
@@ -58,6 +58,14 @@ Os avisos vêm do seu plano do SimBrief, só com o nome de usuário, ou de um te
 
 <p align="center">
   <img src="docs/works.jpg" width="760" alt="Obra de drenagem numa taxiway fechada: vala aberta, tubos, escavadeira, caminhão e trabalhadores atrás das barreiras">
+</p>
+
+## O painel
+
+Ele abre na barra do jogo. Cada aviso vira a placa do que ele fecha, acesa enquanto está valendo, com até quando vai e o que colocou no aeroporto. Abrir um aviso leva o mapa até lá. Você pode desligar um aviso, um tipo inteiro, ou escolher menos objetos.
+
+<p align="center">
+  <img src="docs/panel.pt-BR.jpg" width="860" alt="O painel em três telas: o mapa do aeroporto com a pista fechada e a lista de avisos como placas; um aviso aberto, com o mapa aproximado na obra; e os ajustes, com o que mostrar e em que quantidade">
 </p>
 
 ## Como funciona

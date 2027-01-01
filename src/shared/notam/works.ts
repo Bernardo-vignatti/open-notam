@@ -12,7 +12,7 @@ const MOBILE = /\b(?:(?:MOBILE|CRAWLER|TRUCK|LORRY|TELESCOPIC)(?: MOUNTED)? CRAN
 const TALL = 50
 /** Metres above the ground, when the notice says it. A height above the sea is something else. */
 function heightIn(t: string): number | null {
-  const m = /\b(?:HGT|HEIGHT|ALTURA)(?: (?:MAX|MAXIMA|OF|DE|IS))*[ :]*(\d{1,4})(?:[.,]\d+)? ?(M|MTS?|METROS|METRES|METERS|FT|FEET|PES)\b(?! ?A?MSL)/.exec(t) ?? /(?<![\d.,])(\d{1,4})(?:[.,]\d+)? ?(M|MTS?|METROS|METRES|METERS|FT|FEET|PES) ?AGL\b/.exec(t)
+  const m = /\b(?:HGT|HEIGHT|ALTURA)(?: (?:MAX|MAXIMA|OF|DE|IS))*[ :]*(\d{1,4})(?:[.,]\d+)? ?(M|MTS?|METROS|METRES|METERS|FT|FEET|PES)\b(?! ?A?MSL)/.exec(t) ?? /(?:^|[^\d.,])(\d{1,4})(?:[.,]\d+)? ?(M|MTS?|METROS|METRES|METERS|FT|FEET|PES) ?AGL\b/.exec(t)
   return m && Number(m[1]) * (/^(?:F|P)/.test(m[2]) ? 0.3048 : 1)
 }
 /** Whether it is a tower crane: what the notice calls it, or else how tall it is. */
@@ -41,7 +41,7 @@ export const worksIn = (text: string): Job | null => (hasWorks(text) ? jobIn(pla
 export function readPositions(text: string): Point[] {
   const number = (digits: string) => `(\\d{${digits}})[ °º]?([0-5]\\d)[ '’′]?([0-5]\\d(?:[.,]\\d+)?)["”″'’]*`
   const forms: [RegExp, number[]][] = [
-    [new RegExp(`(?<![\\d.])${number('2')} ?([NS])[ ,/-]*${number('3')} ?([EW])\\b`, 'g'), [1, 2, 3, 4, 5, 6, 7, 8]],
+    [new RegExp(`(?:^|[^\\d.])${number('2')} ?([NS])[ ,/-]*${number('3')} ?([EW])\\b`, 'g'), [1, 2, 3, 4, 5, 6, 7, 8]],
     [new RegExp(`\\b([NS]) ?${number('2')}[ ,/-]*([EW]) ?${number('3')}(?!\\d)`, 'g'), [2, 3, 4, 1, 6, 7, 8, 5]],
   ]
   const found: Point[] = []
@@ -112,7 +112,7 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   // On the ground. Its jib goes over everything.
   'tower-crane': { front: 2.8, back: 2.8, side: 2.8 },
   'light-tower': { front: 1.25, back: 2.75, side: 1.6 }, pickup: { front: 2.85, back: 2.85, side: 1.15 }, workers: { front: 0.75, back: 0.5, side: 1.1 },
-  'workers-survey': { front: 0.95, back: 0.7, side: 1.1 }, 'workers-kneel': { front: 0.85, back: 0.8, side: 1 }, 'workers-rake': { front: 1.4, back: 0.7, side: 1.1 }, 'workers-guide': { front: 0.6, back: 0.25, side: 0.55 },
+  'workers-survey': { front: 0.95, back: 0.7, side: 1.1 }, 'workers-kneel': { front: 0.85, back: 0.8, side: 1 }, 'workers-rake': { front: 1.4, back: 0.75, side: 1.1 }, 'workers-guide': { front: 0.6, back: 0.25, side: 0.55 },
   'workers-talk': { front: 0.65, back: 0.55, side: 1 }, 'workers-walk': { front: 0.65, back: 0.6, side: 0.5 },
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },

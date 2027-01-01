@@ -1,5 +1,5 @@
 // The make-believe world. Guarulhos runways come from OurAirports; the taxiways are invented, enough to test with.
-import { alongRunway, delta } from '../shared/geo.ts'
+import { alongRunway, delta, offset } from '../shared/geo.ts'
 import type { Runway } from '../shared/types.ts'
 
 export type Row = Record<string, number | string>
@@ -45,7 +45,24 @@ const path = (type: keyof typeof TYPE, name: string, ...through: string[]) => th
 const stand = (number: number, ahead: number, right: number, radius: number, name = 10, suffix = 0): Row => ({ TYPE: 9, NAME: name, SUFFIX: suffix, NUMBER: number, HEADING: (south.heading + 90) % 360, RADIUS: radius, ...bias(ahead, right) })
 const bias = (ahead: number, right: number): Row => { const { east, north: up } = delta(origin, alongRunway(south, ahead, right)); return { BIAS_X: east, BIAS_Z: up } }
 
+/** Galeão: the two runways are about where the real ones are, and everything else is invented. */
+function galeao(): Record<string, Row[]> {
+  const at = { lat: -22.81, lon: -43.2506 }, here = (east: number, up: number) => offset(at, east, up)
+  const strip = (x: number, y: number, heading: number, length: number, ends: [string, string]): Runway => ({ ...here(x, y), altitude: 9, heading, length, width: 47, ends })
+  const a = strip(0, 900, 78, 4000, ['10', '28']), b = strip(700, -700, 127, 3180, ['15', '33']), names = ['', 'M', 'N', 'P', 'BB']
+  const spots: [number, number][] = [alongOf(a, -1900, 0), alongOf(a, 0, 0), alongOf(a, 1900, 0), alongOf(a, -1900, 190), alongOf(a, 0, 190), alongOf(a, 1900, 190), alongOf(b, -1400, 0), alongOf(b, 1400, 0), alongOf(b, -1400, -190), alongOf(b, 1400, -190), alongOf(b, 0, -190), alongOf(b, 0, 0)]
+  function alongOf(r: Runway, ahead: number, right: number): [number, number] { const { east, north: up } = delta(at, alongRunway(r, ahead, right)); return [east, up] }
+  const lane = (name: number, ...through: number[]) => through.slice(1).map((to, i): Row => ({ TYPE: 1, WIDTH: 25, START: through[i], END: to, NAME_INDEX: name }))
+  return {
+    AIRPORT: [{ LATITUDE: at.lat, LONGITUDE: at.lon, ALTITUDE: 9, NAME: 'Galeão' }], RUNWAY: [row(a), row(b)],
+    TAXI_POINT: spots.map(([BIAS_X, BIAS_Z]) => ({ BIAS_X, BIAS_Z })), TAXI_PARKING: [],
+    TAXI_PATH: [...lane(1, 3, 4, 5), ...lane(2, 8, 10, 9), ...lane(3, 0, 3), ...lane(3, 1, 4), ...lane(3, 2, 5), ...lane(4, 6, 8), ...lane(4, 11, 10), ...lane(4, 7, 9), ...lane(4, 5, 8)],
+    TAXI_NAME: names.map((NAME) => ({ NAME })),
+  }
+}
+
 export const world: World = {
+  SBGL: galeao(),
   SBGR: {
     AIRPORT: [{ LATITUDE: origin.lat, LONGITUDE: origin.lon, ALTITUDE: 750, NAME: 'Guarulhos' }],
     RUNWAY: [row(north), row(south)],
