@@ -24,11 +24,11 @@
 </tr>
 </table>
 
-## Around the world
+## The Americas first
 
-<img src="docs/world.png" width="100%" alt="World map: the Americas are in the beta. The United Kingdom and Ireland, Europe, Japan and Oceania are being researched. Africa, the Middle East and the rest of Asia come later.">
+<img src="docs/americas.png" width="100%" alt="Map of the Americas, from Canada to Chile and Argentina: all of them are in the beta">
 
-Works do not look the same everywhere: the machines, the barriers and the way a site is set up change from one country to the next. Each region will have its own style. The beta has the one of the Americas, and until the others are ready it is used everywhere.
+Works do not look the same everywhere: the machines, the barriers and the way a site is set up change from one country to the next. The beta comes with those of the Americas. It works at airports all over the world, and there it uses the same ones.
 
 ## What comes in the beta
 
