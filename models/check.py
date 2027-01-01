@@ -5,6 +5,7 @@ Pieces that touch or sink a little into each other are fine: that is how a weld 
 that enters another on one side and leaves on the other, one that ends deep inside another, or one that is buried. Where that is meant (a pin through a
 plate), the .sculta file says so in a comment:   # joined: pin plate, axle rim
 Every piece must also touch another, and that one another, down to the ground. All in one, unless the source says how many there are, or any for a heap with loose stones:   # standing apart: 2
+Somebody's clothes hang on a body that is only drawn where it shows, so they count as touching one another:   # one body: a_, b_
 """
 import os
 import re
@@ -106,6 +107,11 @@ for i, a in enumerate(pieces):
         b = pieces[j]
         if root(i) != root(j) and all(a.low[k] <= b.high[k] + GAP and b.low[k] <= a.high[k] + GAP for k in range(3)) and gap(a, b, GAP):
             group[root(i)] = root(j)
+people = re.search(r"^# one body: (.*)$", open(source).read(), re.M)
+for who in people[1].split(", ") if people else []:
+    worn = [i for i, p in enumerate(pieces) if p.name in [who + part for part in ("head", "shirt", "vest", "legs", "boots", "arms", "hands", "gloves")]]
+    for i in worn[1:]:
+        group[root(i)] = root(worn[0])
 ground = max(0.0, min(p.low.z for p in pieces)) + 0.01  # tools may dig into it
 standing = {root(i) for i, p in enumerate(pieces) if p.low.z <= ground}
 apart = re.search(r"^# standing apart: (\d+|any)", open(source).read(), re.M)

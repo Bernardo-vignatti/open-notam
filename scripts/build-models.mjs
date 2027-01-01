@@ -15,7 +15,7 @@ const run = promisify(execFile), started = Date.now()
 const sculta = join('node_modules/sculta-3d', JSON.parse(readFileSync('node_modules/sculta-3d/package.json', 'utf8')).bin.sculta)
 const pascal = (s) => s.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('')
 const library = readFileSync('models/lib.sculta', 'utf8')
-const all = readdirSync('models', { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => d.name)
+const all = readdirSync('models').filter((name) => name in SIZE)
 const wanted = process.argv.length > 2 ? process.argv.slice(2) : all
 
 // LOD1 is made from LOD0. MSFS asks for at most 150 vertices in the last one, which it draws as a dot.

@@ -10,7 +10,9 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `shape.py` | What those use: outlines, solids, cuts, finishes, and `Bend`, which gives a straight drawing the curves of real bodywork. |
 | `kit.py` | Parts that several share: cabs, roofs, hydraulics, tyres, crawler tracks, lamps, heaps, stones. |
 | `lorry.py` | The lorry under the tipper, the concrete mixer and the one with the crane: cab, chassis, wheels, rear. |
-| `figure.py` | People and cloth: shapes that melt into one another, folds, hands that hold things. |
+| `figure.py` | Shapes that melt into one another, creases, and small parts of people. |
+| `people.py` | People at work: a body with its own face and build, a pose (where the feet are and what each hand holds), clothes that fall over it, and the gear. Each arm takes the most comfortable way to hold the thing, and the build fails when a wrist would have to do what nobody can. `ARMS=1` prints the angles, and `FAST=1` skips the fall of the cloth. |
+| `human/` | The body they all start from, `base.npz`: a selection of [MakeHuman](https://github.com/makehumancommunity/makehuman)'s free human (CC0), packed by `pack.py`. |
 | `ground.py` | Damage to a pavement. It is carved as a relief, and the relief becomes the picture on a thin sheet over the simulator's ground, with real stones and earth on top. |
 | `lib.sculta` | Finishes and parts the Sculta ones share: paints, tyres, bolts, lamps. |
 | `check.py`, `pieces.py` | Fails when a piece goes through another, is hidden inside it, or floats without touching anything. |
@@ -19,7 +21,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 36 take about 45 minutes on four cores. Run only one build at a time: two would write over each other's textures. It needs:
+`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 42 take about an hour on four cores. Run only one build at a time: two would write over each other's textures. It needs:
 
 - Python 3.11 with `pip install bpy==4.5.18`, in the `PYTHON` variable
 - [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2, with its `addons` folder in the `MSFS_EXPORTER` variable
@@ -36,4 +38,4 @@ The app keeps models apart by the sizes in `src/shared/notam/works.ts`. The buil
 
 The last step, packing them for the Community folder, needs the MSFS SDK and the simulator on the same PC. It is not here yet.
 
-Everything is original. Never bring in models or textures taken from the simulator or from other add-ons.
+Everything is drawn here, with one exception: the bare body and the bones of the people come from MakeHuman, which gave them to the public domain. Faces, builds, poses, clothes and gear are set here. Never bring in models or textures taken from the simulator or from other add-ons.

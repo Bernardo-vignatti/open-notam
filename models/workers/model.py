@@ -1,48 +1,39 @@
 # texture: 2048
 # Two site workers: one digs with a shovel, one reads a list and speaks on the radio. Metres, Z up, they face -Y.
 # standing apart: 2
-# joined: a_* a_*, b_* b_*, d_grip d_grip, d_grip shaft, shaft blade, blade blade, soil soil, soil blade
+# one body: a_, b_
+# joined: a_* a_*, b_* b_*, a_gloves shaft, a_gloves d_grip, b_hands radio, d_grip d_grip, d_grip shaft, shaft blade, blade blade, soil soil, soil blade
 from kit import *
-from figure import *
+from people import *
 
-DIG, TALK = Matrix.Translation((-0.62, 0.10, 0)) @ Matrix.Rotation(rad(12), 4, "Z"), Matrix.Translation((0.62, 0.12, 0)) @ Matrix.Rotation(rad(-34), 4, "Z")
+DIG, TALK = spot(-0.62, 0.10, 12), spot(0.62, 0.12, -34)
 
 # --- The one with the shovel: its blade in the ground, the shaft up to the right hand
-TIP, TOP = Vector((0.13, -0.56, 0.01)), Vector((-0.215, -0.175, 1.10))
+TIP, TOP = Vector((0.21, -0.54, 0.01)), Vector((-0.190, -0.260, 1.05))
 shaft = (TOP - TIP).normalized()
 across = shaft.cross(Vector((0, -1, 0.3))).normalized()
-low = TIP.lerp(TOP, 0.70)
-digger = Person("a", DIG, (0, 0.15, 0.865), 27, ((-0.15, 0.30, -32), (0.13, -0.09, 8)),
-                lambda right, left: (hold(False, TOP, across, shaft + Vector((0, 0.5, 0.2)), right, 0.014), hold(True, low, shaft, (0.75, -0.35, -0.2), left, 0.0165)),
-                dict(legs="fabric_navy", shirt="fabric_grey", vest="fabric_orange", hands="fabric_glove", skin="skin_tan", hat="shell_white", glass="glass_dark", beard=True),
-                turn_=-20, roll=9, nod=14, face=6, elbows=((-0.9, 0.7, -0.1), (0.9, 0.35, -0.5)), seed=1)
+low = TIP.lerp(TOP, 0.765)
+digger = Worker("a", DIG, dict(man=1, age=44, kin=(0.05, 0, 0.95), muscle=0.4, weight=0.25, nose_hump_incr=0.5, head_square=0.5),
+                lambda b: Stance(b, (0, 0.13, 0.885), lean=33, turn=-20, feet=((-0.17, 0.29, SOLE, -25, 0), (0.15, -0.12, SOLE, 8, 0)), nod=14,
+                                 hands=(grasp(b, "R", TOP, across, shaft, 0.0155), grasp(b, "L", low, shaft, (0.75, -0.35, -0.2), 0.0185))),
+                beard=True, skin="skin_tan", hat="shell_white", glass="glass_dark")
 
 # --- The one with the clipboard and the radio
-CLIP = Matrix.Translation((-0.020, -0.335, 1.190)) @ Matrix.Rotation(rad(143), 4, "X")
-under = CLIP.to_3x3() @ Vector((0, 0, 1))
-RADIO = Matrix.Translation((0.140, -0.250, 1.425)) @ Matrix.Rotation(rad(8), 4, "Y") @ Matrix.Rotation(rad(-22), 4, "X")
-talker = Person("b", TALK, (0, 0.02, 0.925), 2, ((-0.105, 0.05, -14), (0.110, -0.03, 10)),
-                lambda right, left: (pinch(False, CLIP @ Vector((-0.110, -0.02, 0)), (-1, 0.12, -0.05), under, 0.002), hold(True, RADIO.translation, RADIO.to_3x3() @ Vector((0, 0, 1)), (0.85, -0.35, 0), left, 0.0235)),
-                dict(legs="fabric_navy", shirt="fabric_grey", vest="fabric_lime", hands="skin_brown", skin="skin_brown", hat="shell_yellow", glass="glass_lens"),
-                nod=9, face=-4, elbows=((-0.8, 0.45, -0.8), (0.55, 0.25, -0.9)), seed=2)
+CLIP = Matrix.Translation((-0.040, -0.350, 1.265)) @ Matrix.Rotation(rad(148), 4, "X")
+RADIO = Matrix.Translation((0.070, -0.270, 1.475)) @ Matrix.Rotation(rad(14), 4, "Y") @ Matrix.Rotation(rad(-14), 4, "X")
+talker = Worker("b", TALK, dict(man=1, age=52, kin=(0.85, 0, 0.15), muscle=0.25, weight=0.5, head_round=0.4),
+                lambda b: Stance(b, (0, 0.02, None), lean=1, feet=((-0.13, 0.05, SOLE, -16, 0), (0.13, -0.03, SOLE, 12, 0)), nod=12, face=-6,
+                                 hands=(flat_under(b, "R", CLIP @ Vector((-0.085, -0.045, 0.002)), CLIP.to_3x3() @ Vector((0, 0, -1)), (0.62, -0.68, 0.40)),
+                                        grasp(b, "L", RADIO.translation, RADIO.to_3x3() @ Vector((0, 0, 1)), (0.85, -0.35, 0), 0.0265))),
+                vest="fabric_lime", hat="shell_yellow", skin="skin_brown", gloves=None, shirt="fabric_sky", hair="fabric_hair_grey")
+show(digger, talker)
 
 if LOD:
     if LOD == 2:
-        for one in (digger, talker):
-            one.far(0.054)
         part("shovel", "wood_handle", tube([TIP + shaft * 0.28, TOP], 0.017, 5), at=[DIG])
         part("blade", "metal_worn", tube([TIP, TIP + shaft * 0.30], 0.09, 6, flat=0.1), at=[DIG])
         part("clip", "fabric_paper", box(0.235, 0.325, 0.006), at=[TALK @ CLIP])
-    else:
-        for one, k in ((digger, 1), (talker, 0)):
-            y = 0.15 * k
-            one.part("body", one.look["vest"], prism([(-0.13 + y, 0.88), (0.12 + y, 0.88), (0.12 - y, 1.45 - y), (-0.13 - y, 1.45 - y)], "x", -0.24, 0.24))
-            one.part("legs", one.look["legs"], prism([(-0.12, 0), (0.10 + 2 * y, 0), (0.12 + y, 0.9), (-0.12 + y, 0.9)], "x", -0.17, 0.17))
-            one.part("hat", one.look["hat"], move(box(0.20, 0.24, 0.24), *one.head.translation))
     save()
-
-digger.dress()
-talker.dress()
 
 # --- Shovel: a pressed blade with a step and a socket, an ash shaft, a D-shaped grip
 out = shaft.cross(across).normalized()

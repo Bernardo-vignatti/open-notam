@@ -133,6 +133,84 @@ def corners(mesh):
 SKY = [Vector((math.cos(a) * math.cos(h), math.sin(a) * math.cos(h), math.sin(h))) for h, n in ((-0.12, 8), (0.30, 8), (0.80, 6), (1.35, 3)) for a in (2 * math.pi * (i + h) / n for i in range(n))]
 
 
+def unwrap_people(o):
+    """Once more, and better, for clothes and skin. They come with their places before the pose, arms out and without folds. There they open along the sides, like a pattern
+    for sewing: one piece for the front and one for the back."""
+    mesh = o.data
+    if "_FLAT" not in mesh.attributes:
+        return
+    place, flat = np.empty(len(mesh.vertices) * 3, np.float32), np.empty(len(mesh.vertices) * 3, np.float32)
+    mesh.vertices.foreach_get("co", place)
+    mesh.attributes["_FLAT"].data.foreach_get("vector", flat)
+    known = np.abs(flat.reshape(-1, 3)).sum(1) > 0
+    mesh.vertices.foreach_set("co", np.where(np.repeat(known, 3), flat, place))
+    mesh.update()
+    b = bmesh.new()
+    b.from_mesh(mesh)
+    b.faces.ensure_lookup_table()
+    ours = np.array([all(known[v.index] for v in f.verts) for f in b.faces])
+    pairs = np.array([(e.link_faces[0].index, e.link_faces[1].index) for e in b.edges if len(e.link_faces) == 2 and ours[e.link_faces[0].index] and ours[e.link_faces[1].index]])
+    pairs = np.concatenate([pairs, pairs[:, ::-1]])
+    count = np.maximum(np.bincount(pairs[:, 0], minlength=len(ours)), 1)
+    ahead = np.array([f.normal.y for f in b.faces])
+    for _ in range(24):  # so that an ear or a hem does not change sides
+        ahead = 0.4 * ahead + 0.6 * np.bincount(pairs[:, 0], weights=ahead[pairs[:, 1]], minlength=len(ours)) / count
+    side = ahead > 0
+    for _ in range(3):  # a few faces on their own go to the other side
+        seen = set()
+        for f in b.faces:
+            if f.index in seen or not ours[f.index]:
+                continue
+            group, todo = [], [f]
+            seen.add(f.index)
+            while todo:
+                g = todo.pop()
+                group.append(g.index)
+                for near in (x for e in g.edges for x in e.link_faces):
+                    if near.index not in seen and side[near.index] == side[g.index]:
+                        seen.add(near.index)
+                        todo.append(near)
+            if len(group) < 60:
+                side[group] = ~side[group]
+    for e in b.edges:
+        e.seam = len(e.link_faces) == 2 and side[e.link_faces[0].index] != side[e.link_faces[1].index]
+    for f in b.faces:
+        f.select_set(False)
+    for f in b.faces:
+        if ours[f.index]:
+            f.select_set(True)
+    b.to_mesh(mesh)
+    b.free()
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
+    bpy.ops.uv.unwrap(method="ANGLE_BASED", margin=0)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    b = bmesh.new()
+    b.from_mesh(mesh)
+    b.faces.ensure_lookup_table()
+    layer = b.loops.layers.uv.active
+    # A triangle that is nearly a line may throw its point far away, over the other pieces. It comes back to where its neighbours are.
+    for _ in range(4):
+        rate = np.array([max(((c[layer].uv - c.link_loop_next[layer].uv).length / max(1e-5, (c.vert.co - c.link_loop_next.vert.co).length)) for c in f.loops) if ours[f.index] else 0 for f in b.faces])
+        usual = np.median(rate[ours])
+        wild = rate > 4 * usual
+        if not wild.any():
+            break
+        for i in np.flatnonzero(wild):
+            for c in b.faces[i].loops:
+                near = [x[layer].uv for x in c.vert.link_loops if not wild[x.face.index] and side[x.face.index] == side[i]]
+                if near:
+                    c[layer].uv = near[0]
+                else:
+                    good = [x[layer].uv for e in c.vert.link_edges for x in e.other_vert(c.vert).link_loops if not wild[x.face.index] and side[x.face.index] == side[i]]
+                    if good:
+                        c[layer].uv = sum(good, good[0] * 0) / len(good)
+    b.to_mesh(mesh)
+    b.free()
+    mesh.vertices.foreach_set("co", place)
+    mesh.update()
+
+
 def share_out(o):
     """More texture for small pieces, which have the detail, and less for long plain ones such as a boom.
     Much less for what hardly anybody sees: under the chassis, inside a tank, between two wheels."""
@@ -353,6 +431,12 @@ class Paint:
             color = self.mix(self.spread(clods, 0.30, 0.62), tuple(c * 0.42 for c in base), tuple(min(1, c * 1.25) for c in base))
             color = self.mix(self.spread(tint.outputs[0], 0.72, 0.92, 0.6), color, tuple(min(1, 0.6 * c + (0.025 if self.rest == "mix" else 0.16)) for c in base))
             color = self.mix(self.spread(tint.outputs[1], 0.75, 0.95, 0.5), color, tuple(c * 0.4 for c in base))
+        if self.kind == "skin":
+            tint = self.node("ShaderNodeAttribute", attribute_name="_TINT")
+            own = self.node("ShaderNodeVectorMath", operation="MULTIPLY")
+            self.link(tint.outputs["Vector"], own.inputs[0])
+            own.inputs[1].default_value = base
+            color = own.outputs[0]
         if self.kind == "fabric":
             height = m("ADD", m("MULTIPLY", self.noise(9, 4, (1, 1, 0.45)), 0.016), height)
         if self.kind == "wood":
@@ -594,6 +678,10 @@ bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="SELECT")
 # A steeper limit squeezes some faces, but fewer and larger pieces leave less of the texture empty.
 bpy.ops.uv.smart_project(angle_limit=math.radians(55), island_margin=0.0, area_weight=0.6, correct_aspect=True, scale_to_bounds=False)
+bpy.ops.object.mode_set(mode="OBJECT")
+unwrap_people(body)
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
 bpy.ops.uv.select_all(action="SELECT")
 bpy.ops.uv.average_islands_scale()
 bpy.ops.object.mode_set(mode="OBJECT")
@@ -829,7 +917,7 @@ for lod, objects in enumerate(lods):
     for o in objects:
         o.hide_render = False
         o.select_set(True)
-        for extra in ("small", "twin", "detail"):
+        for extra in ("small", "twin", "detail", "_TINT", "_FLAT"):
             if extra in o.data.attributes:
                 o.data.attributes.remove(o.data.attributes[extra])
     target = os.path.join(out, f"OpenNOTAM_{name}_LOD{lod}.gltf")

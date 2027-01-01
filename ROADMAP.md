@@ -15,7 +15,7 @@
 </tr>
 <tr>
 <td><img src="docs/works.jpg" alt="Drainage works on a closed taxiway, with a trench, pipes, an excavator and workers"><br><b>Works</b><br>Each kind has its own scene, and it moves on with the days.</td>
-<td><img src="docs/resurfacing.jpg" alt="Resurfacing a runway, with a roller, a paver, lorries and a milling machine"><br><b>Machines</b><br>More than 30 original models, and others on the way.</td>
+<td><img src="docs/resurfacing.jpg" alt="Resurfacing a runway, with a roller, a paver, lorries and a milling machine"><br><b>Machines</b><br>More than 40 models, and others on the way.</td>
 </tr>
 </table>
 
@@ -28,7 +28,7 @@
 
 ## 💡 After the beta
 
-More vehicles, machines that move, works at night and MSFS 2024.
+More vehicles, machines and people that move, works at night and MSFS 2024.
 
 <div align="center">
 

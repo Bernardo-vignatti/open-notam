@@ -16,7 +16,7 @@ A closed runway is no longer just a line in the briefing. Free and open source.
 [Leia em português](README.pt-BR.md) · **[Roadmap: follow the progress](ROADMAP.md)** · [Contribute](CONTRIBUTING.md)
 
 <p align="center">
-  <img src="docs/machines.jpg" width="860" alt="Models on an apron: pickup, van, crane, dump truck, roller, lighted X, wheel loader, excavator, light tower and two workers">
+  <img src="docs/machines.jpg" width="860" alt="Models on an apron: pickup, van, crane, dump truck, roller, lighted X, wheel loader, excavator, light tower and people at work">
 </p>
 
 </div>
@@ -32,7 +32,7 @@ The briefing says 10R/28L is closed for works. In the simulator, the runway is e
 
 The idea comes from **[NOTAMO](https://notamo.flyingart.dev), by Flying Art**, who showed real NOTAMs as 3D objects in the simulator before this project did. All the credit for the idea is theirs.
 
-Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independent project with a much smaller scope, free and open source, for MSFS 2020. The code, the models and the textures here were made from scratch. Nothing was taken from NOTAMO, and nobody opened its files to see how it works. If you want the full product, go to theirs.
+Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independent project with a much smaller scope, free and open source, for MSFS 2020. The code, the models and the textures were made here, and the people start from a [free human body](https://github.com/makehumancommunity/makehuman) in the public domain. Nothing was taken from NOTAMO, and nobody opened its files to see how it works. If you want the full product, go to theirs.
 
 ## Progress
 
@@ -83,6 +83,7 @@ The layout comes from the scenery you have loaded, so objects follow the runways
 - [NOTAMO](https://notamo.flyingart.dev), by Flying Art, for the idea.
 - [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
 - [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) for the 3D models.
+- [MakeHuman](https://github.com/makehumancommunity/makehuman) for the body the people start from (CC0, public domain).
 - [OurAirports](https://ourairports.com/data/) for the test runways (public domain), and [DECEA's AISWEB](https://aisweb.decea.mil.br/) for the notices in the tests.
 - [B612](https://b612-font.com/) typeface, designed by Airbus for cockpit displays (OFL).
 - Full list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

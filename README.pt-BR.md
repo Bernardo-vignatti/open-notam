@@ -16,7 +16,7 @@ Uma pista fechada deixa de ser só uma linha no briefing. Gratuito e de código 
 [Read in English](README.md) · **[Acompanhe o progresso](ROADMAP.pt-BR.md)** · [Contribua](CONTRIBUTING.md)
 
 <p align="center">
-  <img src="docs/machines.jpg" width="860" alt="Modelos num pátio: caminhonete, van, guindaste, caminhão, rolo, X iluminado, pá carregadeira, escavadeira, torre de iluminação e dois trabalhadores">
+  <img src="docs/machines.jpg" width="860" alt="Modelos num pátio: caminhonete, van, guindaste, caminhão, rolo, X iluminado, pá carregadeira, escavadeira, torre de iluminação e pessoas trabalhando">
 </p>
 
 </div>
@@ -32,7 +32,7 @@ O briefing diz que a 10R/28L está fechada para obras. No simulador, a pista est
 
 A ideia vem do **[NOTAMO](https://notamo.flyingart.dev), da Flying Art**, que mostrou NOTAMs reais como objetos 3D no simulador antes deste projeto. Todo o crédito pela ideia é deles.
 
-O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É um projeto independente, de escopo bem menor, gratuito e de código aberto, para o MSFS 2020. O código, os modelos e as texturas daqui foram feitos do zero. Nada foi tirado do NOTAMO, e ninguém abriu os arquivos dele para ver como funciona. Se você quer o produto completo, vá no deles.
+O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É um projeto independente, de escopo bem menor, gratuito e de código aberto, para o MSFS 2020. O código, os modelos e as texturas foram feitos aqui, e as pessoas partem de um [corpo humano livre](https://github.com/makehumancommunity/makehuman), em domínio público. Nada foi tirado do NOTAMO, e ninguém abriu os arquivos dele para ver como funciona. Se você quer o produto completo, vá no deles.
 
 ## Progresso
 
@@ -83,6 +83,7 @@ O layout vem do cenário que você tem carregado, então os objetos seguem as pi
 - [NOTAMO](https://notamo.flyingart.dev), da Flying Art, pela ideia.
 - [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
 - [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) e o [exportador da Asobo](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) para os modelos 3D.
+- [MakeHuman](https://github.com/makehumancommunity/makehuman) pelo corpo de que as pessoas partem (CC0, domínio público).
 - [OurAirports](https://ourairports.com/data/) pelas pistas dos testes (domínio público), e [AISWEB do DECEA](https://aisweb.decea.mil.br/) pelos avisos dos testes.
 - Fonte [B612](https://b612-font.com/), criada pela Airbus para telas de cockpit (OFL).
 - Lista completa em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

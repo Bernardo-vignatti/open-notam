@@ -15,7 +15,7 @@
 </tr>
 <tr>
 <td><img src="docs/works.jpg" alt="Obra de drenagem numa taxiway fechada, com vala, tubos, escavadeira e trabalhadores"><br><b>Obras</b><br>Cada tipo tem a sua cena, e ela avança com os dias.</td>
-<td><img src="docs/resurfacing.jpg" alt="Recapeamento de uma pista, com rolo, vibroacabadora, caminhões e fresadora"><br><b>Máquinas</b><br>Mais de 30 modelos próprios, e outros a caminho.</td>
+<td><img src="docs/resurfacing.jpg" alt="Recapeamento de uma pista, com rolo, vibroacabadora, caminhões e fresadora"><br><b>Máquinas</b><br>Mais de 40 modelos prontos, e outros a caminho.</td>
 </tr>
 </table>
 
@@ -28,7 +28,7 @@
 
 ## 💡 Depois do beta
 
-Mais veículos, máquinas que se movem, obras à noite e MSFS 2024.
+Mais veículos, máquinas e pessoas que se movem, obras à noite e MSFS 2024.
 
 <div align="center">
 

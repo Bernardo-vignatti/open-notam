@@ -559,17 +559,26 @@ FINISHES = {
     "fabric_grey": dict(color=(0.40, 0.42, 0.44), rough=0.9),
     "fabric_orange": dict(color=(0.98, 0.36, 0.05), rough=0.8),
     "fabric_lime": dict(color=(0.76, 0.93, 0.14), rough=0.8),
+    "fabric_khaki": dict(color=(0.50, 0.44, 0.33), rough=0.92),
+    "fabric_denim": dict(color=(0.20, 0.28, 0.40), rough=0.92),
+    "fabric_sky": dict(color=(0.42, 0.55, 0.68), rough=0.9),
     "fabric_glove": dict(color=(0.56, 0.47, 0.33), rough=0.9),
+    "fabric_hair_grey": dict(color=(0.42, 0.40, 0.38), rough=0.85),
+    "fabric_hair_black": dict(color=(0.035, 0.030, 0.028), rough=0.8),
     "fabric_hair": dict(color=(0.085, 0.060, 0.045), rough=0.85),
     "fabric_paper": dict(color=(0.90, 0.90, 0.87), rough=0.9),
     "skin_tan": dict(color=(0.70, 0.52, 0.41), rough=0.52),
     "skin_brown": dict(color=(0.47, 0.32, 0.235), rough=0.52),
+    "skin_olive": dict(color=(0.60, 0.43, 0.32), rough=0.52),
+    "skin_dark": dict(color=(0.31, 0.20, 0.145), rough=0.5),
     "skin_lips": dict(color=(0.55, 0.33, 0.28), rough=0.45),
     "skin_eye": dict(color=(0.86, 0.84, 0.81), rough=0.2),
     "skin_iris": dict(color=(0.10, 0.065, 0.045), rough=0.12),
     "rubber_boot": dict(color=(0.22, 0.175, 0.135), rough=0.75),
     "plastic_white": dict(color=(0.88, 0.88, 0.86), rough=0.32),
     "shell_yellow": dict(color=(0.94, 0.74, 0.06), rough=0.32),
+    "shell_blue": dict(color=(0.10, 0.26, 0.55), rough=0.3),
+    "shell_orange": dict(color=(0.93, 0.33, 0.04), rough=0.3),
     "shell_white": dict(color=(0.88, 0.88, 0.86), rough=0.32),
     "plastic_yellow": dict(color=(0.94, 0.74, 0.06), rough=0.4),
     "plastic_red": dict(color=(0.70, 0.07, 0.05), rough=0.4),
@@ -587,6 +596,7 @@ FINISHES = {
     "lamp_white": dict(color=(0.88, 0.88, 0.88), rough=0.12),
     "lamp_amber": dict(color=(0.93, 0.42, 0.03), rough=0.14, glow=(0.36, 0.13, 0.0)),
     "lamp_red": dict(color=(0.75, 0.01, 0.01), rough=0.10, glow=(0.95, 0.02, 0.01)),
+    "lamp_wand": dict(color=(0.95, 0.36, 0.03), rough=0.25, glow=(0.85, 0.26, 0.03)),
     "lamp_beacon": dict(color=(0.95, 0.36, 0.01), rough=0.10, glow=(0.80, 0.25, 0.01)),
 }
 
@@ -619,6 +629,8 @@ def part(name, look, *many, sharp=32, at=None, detail=1.0, wipe=None):
         m = clean(m, 0.05)
         m.normals_split_custom_set(normals(m, sharp).tolist())
     m.validate()
+    if look.startswith("skin") and "_TINT" not in m.attributes:
+        m.attributes.new("_TINT", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", [1.0] * 3 * len(m.vertices))
     m.materials.clear()
     m.materials.append(finish(look))
     inside = [0] * len(m.polygons)
@@ -660,7 +672,7 @@ def save():
     path = sys.argv[1]
     bpy.ops.object.select_all(action="SELECT")
     count = sum(len(o.data.polygons) for o in scene.objects)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_normals=True, export_extras=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_normals=True, export_extras=True, export_attributes=True)
     print("MADE", len(scene.objects), "parts", count, "faces")
     sys.stdout.flush()
     os._exit(0)

@@ -1,6 +1,6 @@
 # texture: 4096
 # Asphalt paver of the 20 t class, laying a strip 4.2 m wide: crawler tracks, open hopper full of mix, push rollers, hood, open platform with two seats under a roof, auger, screed with its extensions out. Metres, Z up, the hopper leads to -Y.
-# joined: pins arms, pins rams, pins ram_ears, auger heap, heap_lumps auger, heap_lumps auger_shaft, auger_drive auger_drive, auger_shaft auger_drive, auger_shaft heap, rolls beam, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, chassis beam, grip desk, grip seat_base, slats mix, slats slats, bottle bottle_top, posts roof, push_pins push, push_pins bumper, stack stack, lumps lumps, heap_lumps heap_lumps
+# joined: pins arms, pins rams, pins ram_ears, auger heap, heap_lumps auger, heap_lumps auger_shaft, auger_drive auger_drive, auger_shaft auger_drive, auger_shaft heap, rolls beam, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, chassis beam, grip desk, grip seat_base, slats mix, floor mix, slats slats, bottle bottle_top, posts roof, push_pins push, push_pins bumper, stack stack, lumps lumps, heap_lumps heap_lumps
 from kit import *
 
 WIDE = 2.075        # half of what it lays

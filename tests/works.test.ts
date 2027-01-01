@@ -160,7 +160,7 @@ describe('works on a closed stand', () => {
   const stand = (radius: number): Airport => ({ ...airport, stands: [51, 52, 53, 54].map((n) => ({ name: String(n), heading: 180, radius, ...offset(origin, -900 + 60 * (n - 50), -270) })) })
   it('stay inside it', () => {
     const a = stand(24), { objects } = plan('STAND 52 CLSD DUE WIP', a), inside = objects.filter((o) => o.kind !== 'cone' && o.kind !== 'barrier')
-    expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers', 'backhoe-loader', 'fence']))
+    expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers-kneel', 'workers-rake', 'backhoe-loader', 'fence']))
     for (const o of inside) expect(distance(o, a.stands[1])).toBeLessThan(24)
     for (const radius of [10, 14, 24]) for (const job of ['general', 'slab'] as const) {
       expect(clashes([...standWork(radius, 'days', job)])).toEqual([])
@@ -170,7 +170,7 @@ describe('works on a closed stand', () => {
   it('need room, and are on three of them at most', () => {
     expect(standWork(8)).toEqual([])
     expect(plan('STANDS 51 TO 54 CLSD DUE WIP', stand(24)).objects.filter((o) => o.kind === 'backhoe-loader')).toHaveLength(3)
-    expect(plan('STAND 52 CLSD', stand(24)).objects.some((o) => o.kind === 'workers')).toBe(false)
+    expect(plan('STAND 52 CLSD', stand(24)).objects.some((o) => o.kind.startsWith('workers'))).toBe(false)
   })
 })
 
