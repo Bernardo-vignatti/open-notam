@@ -2,6 +2,7 @@
 # Lorry with a crane, 6x4: knuckle crane behind the cab, standing on its legs, and a flat bed with drain pipes and shaft rings. It is setting one pipe down. Metres, Z up, it drives to -Y.
 # joined: tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, pins column_ears, pins main, pins main_ears, pins outer, pins rams, pins tip, pins hook, column_ears column, leg_beams foot, leg_beams legs, leg_rods legs, foot foot, foot_studs foot_plates, pipes_up hose_clips
 from lorry import *
+from moves import about, moving
 
 MID = -1.07                                      # the crane, between the cab and the bed
 A, UP = (-1.10, 3.05), 52                        # foot of the main boom, and its angle
@@ -42,7 +43,9 @@ if LOD:
         part("rams", "metal_black", [beam_ for p, q in (((-0.78, 1.75), point(MAIN, 1.05, -0.21)), (point(MAIN, 0.75, 0.27), point(OUTER, -0.10, 0.30))) for beam_ in [prism(strip([p, q], [0.11, 0.11]), "x", -0.055, 0.055)]])
         part("sides", "metal_aluminium", [box(0.03, REAR - FRONT, 0.40, (1.215 * k, (REAR + FRONT) / 2, 1.45)) for k in SIDES], box(2.40, 0.03, 0.40, (0, REAR - 0.02, 1.45)))
         part("wall", "paint_orange", box(2.40, 0.05, 0.76, (0, FRONT + 0.02, 1.62)))
-        part("load", "concrete_grey", [move(turned([(-1.2, RI), (-1.2, RO), (1.2, RO), (1.2, RI)], 8, "y"), *p) for p in (*LAID, (0, *HUNG))], turned([(0.51, 0), (0.60, 0), (0.60, 1.0), (0.51, 1.0)], 12, "z", (0, 0.42, FLOOR + 0.08)))
+        part("load", "concrete_grey", [move(turned([(-1.2, RI), (-1.2, RO), (1.2, RO), (1.2, RI)], 8, "y"), *p) for p in LAID], turned([(0.51, 0), (0.60, 0), (0.60, 1.0), (0.51, 1.0)], 12, "z", (0, 0.42, FLOOR + 0.08)))
+        carried_by("load")
+        part("hung", "concrete_grey", move(turned([(-1.2, RI), (-1.2, RO), (1.2, RO), (1.2, RI)], 8, "y"), 0, *HUNG))
         part("slings", "fabric_orange", [prism(strip([(C[0], C[1] - 0.30), (C[0] + 0.65 * k, HUNG[1] + RO)], [0.05, 0.05]), "x", -0.01, 0.01) for k in SIDES], box(0.05, 0.05, 0.35, (0, C[0], C[1] - 0.15)))
     else:
         part("crane", "paint_orange", prism([(MID - 0.12, 1.5), (MID + 0.18, 1.5), (B[0] + 0.1, B[1] + 0.1), (B[0] - 0.2, B[1])], "x", -0.13, 0.13))
@@ -105,8 +108,12 @@ part("levers", "metal_zinc", [cyl(0.006, 0.20, "z", (-0.735, MID - 0.15 + 0.06 *
 part("knobs", "plastic_black", [cyl(0.017, 0.030, "z", (-0.735, MID - 0.15 + 0.06 * i, 1.655), 8) for i in range(6)], detail=0.6)
 part("valve_hoses", "rubber_seal", [hose((-0.55, MID - 0.12 + 0.08 * i, 1.515), (-0.50, MID - 0.09 + 0.06 * i, 1.66), (-0.33, MID - 0.05 + 0.04 * i, 1.66), (-0.19, MID - 0.04 + 0.04 * i, 1.58), n=3, r=0.014) for i in (0, 2)], detail=0.5)
 
-# --- Hook, slings and the pipe in the air
+# --- Hook, slings and the pipe in the air, which sways and turns a little
 hx, hz = C[0], point(OUTER, L2, -0.040)[1]
+carried_by("load")
+EVERY, HANGS = 24.0, (0, hx, hz)
+wave = lambda n, t: sin(360 * n * t / EVERY)  # noqa: E731
+moving(EVERY, dict(load=(None, HANGS)), lambda t: dict(load=about(HANGS, "Y", 1.5 * wave(9, t) * (0.7 + 0.3 * wave(1, t))) @ about(HANGS, "X", 0.7 * wave(8, t)) @ about(HANGS, "Z", 7 * wave(1, t) + 2.5 * wave(3, t))))
 part("hook", "metal_black", bevel(prism(hull((hx, hz), (hx, hz - 0.115), 0.036, 0.030), "x", -0.014, 0.014), (lambda *_: True, 0.004), segs=1), cyl(0.032, 0.055, "z", (0, hx, hz - 0.165), 18, 0.006), cyl(0.016, 0.05, "z", (0, hx, hz - 0.205), 12))
 curl = [(hx, hz - 0.21), (hx - 0.004, hz - 0.25), (hx - 0.045, hz - 0.285), (hx - 0.060, hz - 0.335), (hx - 0.035, hz - 0.385), (hx + 0.012, hz - 0.398), (hx + 0.052, hz - 0.370), (hx + 0.062, hz - 0.325)]
 part("hook_claw", "paint_yellow", bevel(prism(strip(curve(curl, 4), np.interp(np.linspace(0, 1, len(curve(curl, 4))), [0, 0.3, 0.7, 1], [0.034, 0.040, 0.050, 0.014])), "x", -0.016, 0.016), (lambda *_: True, 0.006), segs=1))
@@ -124,6 +131,7 @@ for k in SIDES:
 part("slings", "fabric_orange", belt)
 part("hung", "concrete_grey", move(tube_(20), 0, *HUNG))
 
+carried_by(None)
 # --- Flat bed: bearers, boards, posts, drop sides, front wall
 part("bed_bearers", "metal_black", [box(0.09, 4.58, 0.120, (0.43 * k, 1.76, 1.090)) for k in SIDES], [box(2.36, 0.06, 0.060, (0, y, 1.180)) for y in np.linspace(FRONT + 0.10, REAR - 0.10, 7)], detail=0.5)
 part("bed_rim", "paint_dark", [bevel(prism([(k * 1.180, 1.135), (k * 1.232, 1.135), (k * 1.232, FLOOR + 0.004), (k * 1.180, FLOOR + 0.004)], "y", FRONT, REAR), (lambda *_: True, 0.006), segs=1) for k in SIDES], [bevel(box(2.36, 0.045, 0.115, (0, y, 1.1925)), (lambda *_: True, 0.006), segs=1) for y in (FRONT + 0.0225, REAR - 0.0225)])

@@ -2,7 +2,7 @@
 // Usage: npm run models [-- <folder> ...]
 // Needs PYTHON (a Python 3.11 with bpy 4.5) and MSFS_EXPORTER (the addons folder of AsoboStudio/glTF-Blender-IO-MSFS).
 import { execFile, execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -29,7 +29,8 @@ async function build(folder) {
   const python = async (...args) => {
     try { return (await run(PYTHON, args, { maxBuffer: 1e8, env: { ...process.env, PYTHONPATH: 'models' } })).stdout } catch (e) { throw new Error(`${folder}\n${`${e.stdout}\n${e.stderr}`.split('\n').filter((l) => l.trim() && !/INFO|WARNING|Fra:/.test(l)).slice(-25).join('\n')}`) }
   }
-  const glbs = ['lod0', 'lod2', 'lod3'].map((lod) => join('.models/glb', `${folder}-${lod}.glb`))
+  const glbs = ['lod0', 'lod2', 'lod3'].map((lod) => join('.models/glb', `${folder}-${lod}.glb`)), moves = glbs[0].replace('.glb', '.moves.json')
+  rmSync(moves, { force: true })
   if (source === script) await Promise.all(glbs.map((output, i) => python(script, output, String([0, 2, 3][i]))))
   else ['lod0', 'lod2', 'lod3'].forEach((lod, i) => {
     const input = join('.models/glb', `${folder}-${lod}.sculta`), output = glbs[i]
@@ -40,7 +41,11 @@ async function build(folder) {
   await python('models/check.py', source, glbs[0])
   const size = /^# texture: (\d+)/m.exec(readFileSync(source, 'utf8'))?.[1] ?? '1024'
   const model = JSON.parse(/^MODEL (.*)$/m.exec(await python('models/bake.py', MSFS_EXPORTER, '.models/msfs', name, size, ...glbs))[1])
-  // Painted, the model is a single piece. So this is where its lights will be.
+  // How a machine moves, if it does. Its model is at rest, in pieces that have the name of what carries them.
+  const kept = join('.models/msfs', `OpenNOTAM_${name}_MOVES.json`)
+  if (existsSync(moves)) copyFileSync(moves, kept)
+  else rmSync(kept, { force: true })
+  // Painted, each of those is a single piece. So this is where the lights will be.
   writeFileSync(join('.models/msfs', `OpenNOTAM_${name}_LAMPS.json`), JSON.stringify(lampsOf(glbs[0])))
   model.lods.forEach(({ lod, vertices }) => { if (vertices > LIMITS[lod]) throw new Error(`${name} LOD${lod} has ${vertices} vertices, and the limit is ${LIMITS[lod]}`) })
   // The panel keeps models apart by these sizes. Clothes never fall twice the same: people.py lets them go up to 8.5 cm from the body.

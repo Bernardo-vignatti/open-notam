@@ -2,6 +2,7 @@
 # All-terrain crane of the 60 t class on its outriggers, boom raised to 33 m, with a red light and a chequered flag. Metres, Z up, front and boom to -Y; the operator's cab is on the left, +X.
 # joined: ears sections, lamp_cover lamp_box, lamp_back lamp_box, pins sheaves, pins head, pins sections, pins side_plates, pins ears, ropes sheaves, ropes head, ropes hook_sheaves, outer_beams beam_tape, outer_beams carrier, hook_bolts hook_sheaves, rods rams, sections collars, sections head, sections sections, wheel wheel, drum drum, drum side_plates, carrier carrier, dash dash, jib jib, rim rim, sticks sticks, side_plates turntable, jib_lugs sections, jacks outer_beams, jacks beam_tape, axles axles, axles carrier, axles hub, axles rim, bumper cab, carrier cab, deck fenders, fenders fenders, seat_base floor, hook_bolts hook_block, hub rim, mirror_arms mirrors, pins rams, side_plates side_plates, weight_rods weight_rods, wheel dash, falls sheaves, falls hook_sheaves
 from kit import *
+from moves import about, moving, smoothly
 
 R, AXLES = 0.665, (-3.52, -2.12, 1.95, 3.60)
 LEAN, FOOT = 26, (3.05, 2.70)   # degrees from the vertical, foot of the boom
@@ -36,25 +37,42 @@ if LOD:
     near = LOD == 2
     if near:
         rough_ = Bend(how, x=(-0.8, 0, 0.8), y=(-5.5,), z=(1.5, 2.1))
-        part("yellow", "paint_yellow", rough_(prism([(-4.36, 0.98), (-5.05, 0.62), (-5.82, 0.58), (-6.04, 0.85), (-6.0, 1.50), (-5.56, 2.53), (-5.0, 2.70), (-4.36, 2.66)], "x", -W, W)), box(2.68, 9.2, 0.09, (0, 0.95, 1.42)), box(1.22, 4.9, 0.60, (0, 1.48, 1.92)), prism([(2.0, 1.7), (3.9, 1.7), (3.4, 2.98), (2.75, 2.98)], "x", -0.62, 0.62), bevel(box(0.74, 2.05, 0.98, (-1.02, 1.95, 2.18)), (lambda p, d: p.z > 2.6, 0.08), segs=1), box(1.3, 1.1, 0.62, (0, -2.90, 1.76)),
-             [on_boom(prism(fillet([(-w / 2, h / 2), (-w / 2, -h * 0.1), (0, -h / 2), (w / 2, -h * 0.1), (w / 2, h / 2)], segs=1), "z", a, b)) for w, h, a, b in SECTIONS], box(0.38, 0.50, 0.75, (0, hy, hook_z + 0.22)))
-        part("glass", "glass_dark", rough_([on_slope([(-1.10, 0.10), (1.10, 0.10), (1.05, 1.05), (-1.05, 1.05)], (-5.995, 1.50), (-5.56, 2.53), -0.02, 0.01)] + [box(0.02, 1.0, 0.78, (k * 1.325, -4.98, 2.02)) for k in SIDES]), prism([(-1.42, 1.9), (-1.50, 2.3), (-1.25, 3.0), (-0.9, 3.18), (0.18, 3.18), (0.18, 1.9)], "x", 0.66, 1.50))
-        part("white", "paint_white", box(0.84, 1.55, 0.26, (1.08, -0.63, 1.76)))
+        part("yellow", "paint_yellow", rough_(prism([(-4.36, 0.98), (-5.05, 0.62), (-5.82, 0.58), (-6.04, 0.85), (-6.0, 1.50), (-5.56, 2.53), (-5.0, 2.70), (-4.36, 2.66)], "x", -W, W)), box(2.68, 9.2, 0.09, (0, 0.95, 1.42)), box(1.3, 1.1, 0.62, (0, -2.90, 1.76)))
+        part("top", "paint_yellow", box(1.22, 4.9, 0.60, (0, 1.48, 1.92)), prism([(2.0, 1.7), (3.9, 1.7), (3.4, 2.98), (2.75, 2.98)], "x", -0.62, 0.62), bevel(box(0.74, 2.05, 0.98, (-1.02, 1.95, 2.18)), (lambda p, d: p.z > 2.6, 0.08), segs=1),
+             [on_boom(prism(fillet([(-w / 2, h / 2), (-w / 2, -h * 0.1), (0, -h / 2), (w / 2, -h * 0.1), (w / 2, h / 2)], segs=1), "z", a, b)) for w, h, a, b in SECTIONS], moves="top")
+        part("block", "paint_yellow", box(0.38, 0.50, 0.75, (0, hy, hook_z + 0.22)), moves="hook")
+        part("glass", "glass_dark", rough_([on_slope([(-1.10, 0.10), (1.10, 0.10), (1.05, 1.05), (-1.05, 1.05)], (-5.995, 1.50), (-5.56, 2.53), -0.02, 0.01)] + [box(0.02, 1.0, 0.78, (k * 1.325, -4.98, 2.02)) for k in SIDES]))
+        part("op_glass", "glass_dark", prism([(-1.42, 1.9), (-1.50, 2.3), (-1.25, 3.0), (-0.9, 3.18), (0.18, 3.18), (0.18, 1.9)], "x", 0.66, 1.50), moves="top")
+        part("white", "paint_white", box(0.84, 1.55, 0.26, (1.08, -0.63, 1.76)), moves="top")
         part("dark", "paint_dark", box(1.04, 9.6, 0.5, (0, 0.6, 1.07)), rough_(box(2.6, 0.3, 0.42, (0, -5.93, 0.72))), [box(0.40, 0.40, 1.2, (OUT * k, y, 0.72)) for k in SIDES for y in LEGS], [box(1.7, 0.30, 0.32, (2.05 * k, y, 1.06)) for k in SIDES for y in LEGS])
         part("wood", "wood_mat", [box(1.0, 0.98, 0.155, (OUT * k, y, 0.0775)) for k in SIDES for y in LEGS])
-        part("ram", "chrome_rod", tube([(0, -0.45, 1.88), (0, by(-0.78, 5.4), bz(-0.78, 5.4))], 0.13, 7))
-        part("weights", "paint_grey", prism(heap_plan(1.34, 3.98, 4.90)[::4], "z", 1.56, 2.92))
+        part("ram", "chrome_rod", tube([(0, -0.45, 1.88), (0, by(-0.78, 5.4), bz(-0.78, 5.4))], 0.13, 7), moves="top")
+        part("weights", "paint_grey", prism(heap_plan(1.34, 3.98, 4.90)[::4], "z", 1.56, 2.92), moves="top")
         part("wheels", "rubber_tyre", [cyl(R - 0.02, 0.42, "x", (1.10 * k, y, R), 14) for k in SIDES for y in AXLES])
         part("rims", "metal_rim", [cyl(0.33, 0.44, "x", (1.10 * k, y, R), 9) for k in SIDES for y in AXLES])
-        part("rope", "metal_black", [box(0.03, 0.03, hz - hook_z - 0.3, (0, hy + 0.2 * j, (hz + hook_z + 0.3) / 2)) for j in SIDES])
+        part("rope", "metal_black", [box(0.03, 0.03, hz - hook_z - 0.3, (0, hy + 0.2 * j, (hz + hook_z + 0.3) / 2)) for j in SIDES], moves="hook")
         part("beacons", "lamp_beacon", [cyl(0.066, 0.12, "z", (0.95 * k, -4.80, 2.78), 7) for k in SIDES])
-        part("flag", "fabric_far", box(0.02, 0.96, 0.72, (0, by(0.10, 33.6) + 0.5, bz(0.10, 33.6) + 0.52)))
+        part("flag", "fabric_far", box(0.02, 0.96, 0.72, (0, by(0.10, 33.6) + 0.5, bz(0.10, 33.6) + 0.52)), moves="top")
     else:
-        part("body", "paint_yellow", box(2.6, 11.2, 1.7, (0, -0.4, 1.15)), on_boom(box(0.62, 0.72, 33.5, (0, 0, 16.6))))
-        part("weights", "paint_grey", box(2.7, 0.95, 1.4, (0, 4.5, 2.7)))
-        part("hook", "metal_black", box(0.10, 0.35, hz - hook_z, (0, hy, (hz + hook_z) / 2)))
-    part("red", "lamp_red", box(0.20, 0.20, 0.24, (0, by(0.10, 33.6), bz(0.10, 33.6) + 1.12)))
+        part("body", "paint_yellow", box(2.6, 11.2, 1.7, (0, -0.4, 1.15)))
+        part("boom", "paint_yellow", on_boom(box(0.62, 0.72, 33.5, (0, 0, 16.6))), moves="top")
+        part("weights", "paint_grey", box(2.7, 0.95, 1.4, (0, 4.5, 2.7)), moves="top")
+        part("hook", "metal_black", box(0.10, 0.35, hz - hook_z, (0, hy, (hz + hook_z) / 2)), moves="top")
+    part("red", "lamp_red", box(0.20, 0.20, 0.24, (0, by(0.10, 33.6), bz(0.10, 33.6) + 1.12)), moves="top")
     save()
+
+# --- It turns a little to each side, and the hook sways under the head
+EVERY, SWAYS, HANGS, RING = 60.0, 6, (0, hy, hz), (0, 1.0, 1.6)
+way = smoothly(EVERY, (0.0, 0), (6.0, 0), (10.0, 2), (18.0, 11), (22.0, 13), (30.0, 13), (34.0, 11), (46.0, -5), (50.0, -7), (54.0, -6))
+
+
+def pose(t):
+    top = about(RING, "Z", float(way(t)[0]))
+    sway = 0.35 + 0.35 * (1 - cos(360 * t / EVERY)) / 2
+    return dict(top=top, hook=top @ about(HANGS, "Y", sway * sin(360 * SWAYS * t / EVERY)) @ about(HANGS, "X", 0.5 * sway * cos(360 * SWAYS * t / EVERY)))
+
+
+moving(EVERY, dict(top=(None, RING), hook=("top", HANGS)), pose)
 
 # --- Carrier: frame, deck, lockers, engine cover
 FRAME = [(-4.25, 0.82), (5.30, 0.82), (5.45, 1.05), (5.45, 1.32), (-4.25, 1.32)]
@@ -155,6 +173,7 @@ part("wheel", "plastic_black", [move(rot(m, 40), 0.70, -5.36, 1.66) for m in (to
 
 # --- Superstructure
 part("turntable", "metal_worn", turned([(1.31, 0), (1.31, 0.50), (1.37, 0.50), (1.37, 0.70), (1.50, 0.70), (1.505, 0.76), (1.585, 0.76), (1.59, 0.70), (1.63, 0.70), (1.63, 0)], 38, "z", (0, 1.0, 0)), [cyl(0.014, 0.02, "z", (0.73 * cos(a), 1.0 + 0.73 * sin(a), 1.592), 6) for a in range(0, 360, 20)], detail=0.6)
+carried_by("top")
 cheek = fillet([(-0.95, 1.62), (3.95, 1.62), (3.95, 2.20, 0.10), (3.42, 2.98, 0.12), (2.72, 2.98, 0.12), (1.60, 2.20, 0.25), (-0.95, 2.05, 0.10)], segs=4)
 part("side_plates", "paint_yellow", [prism(cheek, "x", 0.56 * k - 0.030, 0.56 * k + 0.030) for k in SIDES], [frame(cheek, offset(cheek, -0.035), "x", 0.56 * k - 0.055, 0.56 * k + 0.055) for k in SIDES], [box(1.06, 4.85, 0.06, (0, 1.48, 1.655)), box(1.06, 0.07, 0.62, (0, 2.60, 1.99)), box(1.06, 0.30, 0.10, (0, 3.93, 1.67)), box(1.06, 0.07, 0.36, (0, 0.55, 1.87))], [cyl(0.17, 0.13, "x", (0.56 * k, *FOOT), 22, 0.01) for k in SIDES], [cyl(0.15, 0.13, "x", (0.56 * k, -0.45, 1.88), 22, 0.01) for k in SIDES], [box(0.36, 0.12, 0.09, (-0.76, y, 1.70)) for y in (1.2, 2.7)], detail=1.2)
 house = bevel(box(0.76, 2.06, 1.00, (-1.01, 1.95, 2.20)), (lambda p, d: p.x < -1.3 and p.z > 2.6, 0.16), (lambda p, d: p.z > 2.6 or abs(d.z) > 0.9, 0.06), segs=5)
@@ -225,6 +244,7 @@ groove = lambda r: [(-0.026, 0), (-0.026, r), (-0.014, r), (0, r - 0.02), (0.014
 FALLS = (-0.10, -0.035, 0.03, 0.095)
 part("sheaves", "metal_worn", [on_boom(turned(groove(0.21), 22, "x", (x, -0.62, 33.10))) for x in FALLS], [on_boom(turned(groove(0.19), 22, "x", (0, 0.30, 33.38)))], detail=0.6)
 part("ropes", "metal_black", tube([(0, 3.52 + 0.25, 2.13), (0, by(0.72, 0.2), bz(0.72, 0.2)), (0, by(0.66, 10.2), bz(0.66, 10.2)), (0, by(0.50, 33.40), bz(0.50, 33.40)), (0, by(0.30, 33.58), bz(0.30, 33.58)), (0, by(-0.30, 33.32), bz(-0.30, 33.32))], 0.012, 6), detail=0.5)
+carried_by("hook")
 part("falls", "metal_black", [tube([(x, hy + 0.2 * j, hz), (x, hy + 0.2 * j, hook_z + 0.35)], 0.012, 6) for x in FALLS for j in SIDES], detail=0.5)
 part("hook_sheaves", "metal_worn", [cyl(0.215, 0.05, "x", (x, hy, hook_z + 0.33), 28) for x in FALLS], detail=0.6)
 part("hook_block", "paint_yellow", [bevel(prism(fillet([(hy - 0.27, hook_z + 0.36), (hy - 0.15, hook_z - 0.12), (hy + 0.15, hook_z - 0.12), (hy + 0.27, hook_z + 0.36), (hy + 0.16, hook_z + 0.62), (hy - 0.16, hook_z + 0.62)], 0.07, 4), "x", 0.165 * k - 0.022, 0.165 * k + 0.022), (lambda p, d: abs(d.x) < 0.3, 0.006), segs=1) for k in SIDES], [box(0.36, 0.20, 0.12, (0, hy, hook_z - 0.10), 0.015)])
@@ -233,6 +253,7 @@ part("hook_mark", "stripe_yellow_black", [box(0.004, 0.22, 0.16, (0.189 * k, hy,
 curl = [(0, hy, hook_z - 0.13), (0, hy, hook_z - 0.33)] + [(0, hy + 0.15 * sin(a), hook_z - 0.50 + 0.15 * cos(a)) for a in np.linspace(20, 290, 12)]
 part("hook", "metal_worn", outwards(loft([[(0.045 * f * cos(t), q[1] + 0.045 * f * sin(t) * n_[0], q[2] + 0.045 * f * sin(t) * n_[1]) for t in range(0, 360, 36)] for q, f, n_ in [(p, 1.0 - 0.45 * max(0, (i - 9) / 4), ((lambda w: (w[1], -w[0]))(((Vector(curl[min(i + 1, len(curl) - 1)]) - Vector(curl[max(i - 1, 0)])).normalized().yz)))) for i, p in enumerate(curl)]])))
 px, pz = by(0.10, 33.6), bz(0.10, 33.6)
+carried_by("top")
 part("lamp_post", "metal_zinc", cyl(0.022, 1.05, "z", (0, px, pz + 0.48), 12))
 part("red_foot", "plastic_black", cyl(0.075, 0.05, "z", (0, px, pz + 1.02), 22, 0.008))
 part("red", "lamp_red", turned([(0.045, 0), (0.045, 0.085), (0.08, 0.090), (0.18, 0.085), (0.225, 0.062), (0.235, 0)], 24, "z", (0, px, pz + 1.0)))
@@ -242,6 +263,7 @@ FINISHES["fabric_orange"], FINISHES["fabric_white"] = dict(color=(0.98, 0.36, 0.
 part("flag_o", "fabric_orange", flags[0], sharp=60)
 part("flag_w", "fabric_white", flags[1], sharp=60)
 
+carried_by(None)
 # --- Wheels, 2 cm off the ground, as on a real lift
 at = standing(1.115, AXLES, R + 0.02)
 part("tyre", "rubber_tyre", big_tyre(0.625, 0.215, 0.33, 24), at=at, sharp=40)

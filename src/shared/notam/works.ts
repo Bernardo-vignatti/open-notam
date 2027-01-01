@@ -122,12 +122,25 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
 }
 
-/** What hangs over something else: the conveyor of a milling machine over the lorry it loads, the chute of a mixer over the slab it pours. */
+/** What hangs over something else: the conveyor of a milling machine over the lorry it loads, the chute of a mixer over the slab it pours, a hoe over what it takes. */
 const OVER: Partial<Record<ObjectKind, { other: ObjectKind; room: { front?: number; back?: number } }>> = {
-  'milling-machine': { other: 'dump-truck', room: { front: 4.3 } }, 'concrete-mixer': { other: 'new-slab', room: { back: 4.1 } },
+  'milling-machine': { other: 'dump-truck', room: { front: 4.3 } }, 'concrete-mixer': { other: 'new-slab', room: { back: 4.1 } }, 'backhoe-loader': { other: 'gravel-heap', room: { back: 2.5 } },
 }
 /** The room an object takes beside another. */
 export const roomOf = (kind: ObjectKind, other: ObjectKind) => (OVER[kind]?.other === other ? { ...SIZE[kind], ...OVER[kind].room } : SIZE[kind])
+
+/** What a machine goes over as it works: from `from` to `to` metres of the point it turns about, which is `about` metres ahead of its
+ * origin, looking `turn` degrees to its right, and `side` metres to both sides of that line. Measured on the models. */
+export interface Swept { turn: number; from: number; to: number; side: number; about?: number }
+export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
+  // It digs ahead, and opens its bucket on its left.
+  excavator: [...[0, -12, -24, -36, -48, -60, -70].map((turn) => ({ turn, from: 2, to: 8, side: 0.85 })), { turn: 110, from: 0, to: 2.85, side: 1.35 }],
+  // It digs behind, and opens the bucket on its right.
+  'backhoe-loader': [180, 167, 154, 141, 128].map((turn) => ({ turn, from: 1, to: 4.8, side: 0.5, about: -1.8 })),
+  'wheel-loader': [{ turn: 0, from: 3, to: 8.4, side: 1.4 }], roller: [{ turn: 0, from: 2, to: 5.6, side: 1.25 }],
+}
+/** What may be under a bucket: what it digs, where it opens, and the heap it takes from. */
+export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'trench'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench'], 'wheel-loader': ['gravel-heap'] }
 
 /** Pictures on the ground: a machine may stand on them. */
 export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut']

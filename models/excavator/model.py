@@ -1,7 +1,8 @@
 # texture: 4096
 # Crawler excavator of the 22 t class, digging: tracks, house with a rounded counterweight, curved cab, boom, arm, bucket. Metres, Z up, the arm points to -Y.
-# joined: boom pins, arm pins, boom_plates pins, arm_plates pins, rams pins, links pins, ears pins, deck pins, boom_plates boom, arm_plates arm, rollers roll_pins, ears bucket, wheel sprocket, wheel idler, frame frame, stack stack, stack hood, sticks sticks, boom boom, arm arm, hoses clamps
+# joined: boom pins, arm pins, boom_plates pins, arm_plates pins, rams pins, links pins, ears pins, deck pins, boom_plates boom, arm_plates arm, rollers roll_pins, ears bucket, wheel sprocket, wheel idler, frame frame, stack stack, stack hood, sticks sticks, boom boom, arm arm, hoses clamps, hoses hoses, hoses valve, pins ram_eyes, rods rams, clods soil, more_clods soil, clods more_clods, clods bucket, more_clods bucket, soil bucket, wear soil, wear clods, wear more_clods
 from kit import *
+from moves import Load, Ram, carried, far as span, meet, moving, on, side_of, slid, slope as slant, smoothly
 
 F, K, T, B = (-0.10, 1.72), (-1.87, 3.52), (-5.18, 4.28), (-4.78, 1.41)   # foot of the boom, its bend, its tip, the hinge of the bucket
 G, H, C = (-0.80, 1.27), (-2.20, 3.44), (-2.10, 4.21)                     # boom rams: foot and eye. Foot of the arm ram
@@ -59,28 +60,70 @@ if LOD:
     if near:
         few = lambda pts, k: pts[::k]  # noqa: E731
         boom = strip(few(boom_line, 3), few(boom_width, 3))
-        part("yellow", "paint_yellow", prism(boom, "x", -0.21, 0.21), prism(arm_side, "x", -0.15, 0.15), prism(fillet(right_side, segs=1), "x", -1.36, -0.44), prism([(0.22, 1.12), (1.99, 1.12), (1.99, 2.07), (0.22, 2.04)], "x", -0.44, 1.36), prism([(-1.31, 2.0), (1.31, 2.0), (1.31, 2.48), (0.7, 2.74), (0, 2.83), (-0.7, 2.74), (-1.31, 2.48)], "z", 1.06, 2.10), box(1.6, 1.36, 0.26, (0, 1.26, 2.18)),
-             [tube([(x, *G), (x, *along(G, H, 1.45))], 0.075, 8) for x in (-0.305, 0.305)], tube([(0, *C), (0, *along(C, A, 1.95))], 0.080, 8), tube([(0, *Q), (0, *along(Q, J, 1.1))], 0.068, 8))
-        part("bars", "metal_aluminium", [tube([(x, *G), (x, *H)], 0.046, 6) for x in (-0.305, 0.305)], tube([(0, *C), (0, *A)], 0.05, 6), tube([(0, *Q), (0, *J)], 0.043, 6))
+        part("boom", "paint_yellow", prism(boom, "x", -0.21, 0.21), moves="boom")
+        part("arm", "paint_yellow", prism(arm_side, "x", -0.15, 0.15), moves="arm")
+        for name, p, q, r, bar, out, across in (("lift", G, H, 0.075, 0.046, 1.45, (-0.305, 0.305)), ("crowd", C, A, 0.080, 0.05, 1.95, (0,)), ("curl", Q, J, 0.068, 0.043, 1.1, (0,))):
+            part("rams", "paint_yellow", [tube([(x, *p), (x, *along(p, q, out))], r, 8) for x in across], moves=name)
+            part("bars", "metal_aluminium", [tube([(x, *along(p, q, out - 0.7)), (x, *q)], bar, 6) for x in across], moves=name + "_rod")
+        carried_by("house")
+        part("yellow", "paint_yellow", prism(fillet(right_side, segs=1), "x", -1.36, -0.44), prism([(0.22, 1.12), (1.99, 1.12), (1.99, 2.07), (0.22, 2.04)], "x", -0.44, 1.36), prism([(-1.31, 2.0), (1.31, 2.0), (1.31, 2.48), (0.7, 2.74), (0, 2.83), (-0.7, 2.74), (-1.31, 2.48)], "z", 1.06, 2.10), box(1.6, 1.36, 0.26, (0, 1.26, 2.18)))
         cab = fillet(cab_side, segs=1)
         part("cab", "paint_yellow", prism([(-1.46, 1.12), (-1.64, 1.27), (-1.70, 1.62), (0.12, 1.62), (0.12, 1.12)], "x", belly - 0.49, belly + 0.49), prism([(-1.40, 2.82), (-0.95, 2.945), (-0.10, 2.925), (0.10, 2.80)], "x", belly - 0.45, belly + 0.45))
         part("glass", "glass_dark", prism([(-1.70, 1.62), (-1.63, 2.30), (-1.40, 2.82), (0.08, 2.80), (0.10, 1.62)], "x", belly - 0.475, belly + 0.475))
-        part("dark", "paint_dark", box(2.60, 3.4, 0.10, (0, 0.30, 1.07)), cyl(0.62, 0.30, "z", (0, 0, 0.92), 12), box(2.0, 1.3, 0.32, (0, 0, 0.72)), [box(0.36, 3.2, 0.40, (1.19 * k, 0, 0.46)) for k in SIDES])
-        belt = [(-1.83 - 0.42 * sin(t), 0.46 - 0.46 * cos(t)) for t in np.linspace(0, 180, 7)] + [(1.83 + 0.42 * sin(t), 0.46 + 0.46 * cos(t)) for t in np.linspace(0, 180, 7)]
-        part("tracks", "metal_track", [frame(belt, offset(belt, -0.10), "x", 1.19 * k - 0.30, 1.19 * k + 0.30) for k in SIDES], [cyl(0.34, 0.12, "x", (1.19 * k, y, 0.46), 10) for k in SIDES for y in (-1.83, 1.83)])
-        part("bucket", "metal_bucket", prism(from_b(few(shell_out, 3) + [(0.36, -1.33)]), "x", -0.60, 0.60), tube([(0, *L), (0, *J), (0, *E)], 0.06, 4))
+        part("deck", "paint_dark", box(2.60, 3.4, 0.10, (0, 0.30, 1.07)))
         part("stack", "metal_rusty", cyl(0.05, 0.42, "z", (-0.45, 1.65, 2.46), 7))
         part("beacon", "lamp_beacon", cyl(0.06, 0.16, "z", (belly + 0.20, -0.12, 3.02), 8))
+        carried_by(None)
+        part("dark", "paint_dark", cyl(0.62, 0.30, "z", (0, 0, 0.92), 12), box(2.0, 1.3, 0.32, (0, 0, 0.72)), [box(0.36, 3.2, 0.40, (1.19 * k, 0, 0.46)) for k in SIDES])
+        belt = [(-1.83 - 0.42 * sin(t), 0.46 - 0.46 * cos(t)) for t in np.linspace(0, 180, 7)] + [(1.83 + 0.42 * sin(t), 0.46 + 0.46 * cos(t)) for t in np.linspace(0, 180, 7)]
+        part("tracks", "metal_track", [frame(belt, offset(belt, -0.10), "x", 1.19 * k - 0.30, 1.19 * k + 0.30) for k in SIDES], [cyl(0.34, 0.12, "x", (1.19 * k, y, 0.46), 10) for k in SIDES for y in (-1.83, 1.83)])
+        part("bucket", "metal_bucket", prism(from_b(few(shell_out, 3) + [(0.36, -1.33)]), "x", -0.60, 0.60), moves="bucket")
+        part("rocker", "metal_bucket", tube([(0, *L), (0, *J)], 0.06, 4), moves="rocker")
+        part("link", "metal_bucket", tube([(0, *J), (0, *E)], 0.06, 4), moves="link")
     else:
+        carried_by("house")
         part("yellow", "paint_yellow", prism([F, K, T], "x", -0.21, 0.21), prism([A, on_arm(0.3, 0.4), B], "x", -0.15, 0.15), box(2.7, 2.9, 1.0, (0, 1.30, 1.56)))
+        part("digs", "metal_track", prism(from_b([(-0.3, 0), (-0.8, -0.9), (0.3, -1.36)]), "x", -0.6, 0.6))
         part("cab", "glass_dark", box(0.95, 1.7, 1.75, (belly, -0.75, 2.05)))
-        part("tracks", "metal_track", [box(0.60, 4.4, 0.92, (1.19 * k, 0, 0.46)) for k in SIDES], prism(from_b([(-0.3, 0), (-0.8, -0.9), (0.3, -1.36)]), "x", -0.6, 0.6))
+        part("tracks", "metal_track", [box(0.60, 4.4, 0.92, (1.19 * k, 0, 0.46)) for k in SIDES], moves="")
     save()
+
+# --- It digs in front of it, turns to its left, opens the bucket over the lorry there, and comes back, high until it is past it.
+# At each moment: how far ahead the hinge of the bucket is, how high its lowest point, how far it is curled, and where the house looks.
+EVERY = 18.0
+way = smoothly(EVERY, (0.0, 6.5, 0.02, -42, 0), (3.6, 4.75, -0.03, 12, 0), (5.0, 4.5, 0.45, 60, 2), (6.4, 4.8, 1.5, 70, 18), (8.8, 6.1, 3.05, 54, 66), (9.4, 6.3, 3.1, 46, 70), (10.9, 6.45, 3.1, -48, 70), (11.6, 6.45, 3.1, -52, 69), (13.3, 6.4, 3.1, -50, 33), (15.0, 6.3, 1.3, -46, 7), (16.5, 6.6, 0.45, -42, 0))
+RIMS = shell_out + [(0.545, -1.370)]
+lift, crowd, curl = Ram(G, H), Ram(C, A), Ram(Q, J)
+
+
+def dig(t):
+    ahead, high, turn, swing = way(t)
+    hinge = (-ahead, high - min(y * sin(turn) + z * cos(turn) for y, z in RIMS))
+    tip = meet(F, span(F, T), hinge, far, side_of(F, B, T))
+    boom, arm = carried(F, T, F, tip), carried(T, B, tip, hinge)
+    bucket = Matrix.Translation((0, *hinge)) @ Matrix.Rotation(rad(turn), 4, "X") @ Matrix.Translation((0, -B[0], -B[1]))
+    knee = meet(on(arm, L), span(L, J), on(bucket, E), span(J, E), side_of(L, E, J))
+    here = dict(boom=boom, arm=arm, bucket=bucket, rocker=carried(L, J, on(arm, L), knee), link=carried(J, E, knee, on(bucket, E)))
+    here["lift"], here["lift_rod"] = lift(G, on(boom, H))
+    here["crowd"], here["crowd_rod"] = crowd(on(boom, C), on(arm, A))
+    here["curl"], here["curl_rod"] = curl(on(arm, Q), knee)
+    here["house"] = Matrix()
+    house = Matrix.Rotation(rad(swing), 4, "Z")
+    return {name: house @ m for name, m in here.items()}
+
+
+# The soil fills the bucket as it drags through the ground, and slides out of its mouth into the lorry.
+loads = {name: Load(lambda t: dig(t)["bucket"], (0, 1, 0), (0, B[0] - 0.2, B[1] - 1.0), (2.8, 4.3), 10.15 + late, 1.3, 0.55, 1.0) for name, late in (("soil", 0), ("clods", 0.14), ("more_clods", 0.28))}
+pose = lambda t: {**dig(t), **{name: load(t) for name, load in loads.items()}}  # noqa: E731
+joints = dict(house=(None, (0, 0, 1)), boom=("house", (0, *F)), arm=("boom", (0, *T)), bucket=("arm", (0, *B)), rocker=("arm", (0, *L)), link=("rocker", (0, *J)), lift=("house", (0, *G)), lift_rod=("lift", (0, *H)),
+              crowd=("boom", (0, *C)), crowd_rod=("crowd", (0, *A)), curl=("arm", (0, *Q)), curl_rod=("curl", (0, *J)), soil=(None, (0, *B)), clods=(None, (0, *B)), more_clods=(None, (0, *B)))
+moving(EVERY, joints, pose, under=loads)
+bends = [slant(*(on(here["house"].inverted() @ here["arm"], p) for p in (T, B))) for here in (dig(EVERY * i / 90) for i in range(90))]
 
 random.seed(4)
 # --- Tracks: shoes with three grousers, the chain under them, rollers, sprocket, idler, frame
 shoe = prism([(-0.092, 0.060), (0.092, 0.060), (0.092, 0.074), (0.080, 0.074), (0.075, 0.100), (0.063, 0.100), (0.058, 0.074), (0.009, 0.074), (0.005, 0.097), (-0.005, 0.097), (-0.009, 0.074), (-0.058, 0.074), (-0.063, 0.100), (-0.075, 0.100), (-0.080, 0.074), (-0.092, 0.074)], "x", -0.30, 0.30)
-link = merged([prism([(-0.095, -0.045), (-0.070, -0.0675), (0.070, -0.0675), (0.095, -0.045), (0.095, 0.0575), (-0.095, 0.0575)], "x", 0.075 * k - 0.017, 0.075 * k + 0.017) for k in SIDES] + [cyl(0.021, 0.21, "x", (0, 0.082, 0), 7)])
+link = merged([prism([(-0.095, -0.045), (-0.070, -0.0675), (0.070, -0.0675), (0.095, -0.045), (0.095, 0.0575), (-0.095, 0.0575)], "x", 0.075 * k - 0.017, 0.075 * k + 0.017) for k in SIDES] + [cyl(0.021, 0.21, "x", (0, 0.082, 0), 5)])
 spots, groups = track(49), 7
 for g in range(groups):
     at = [Matrix.Translation((1.19 * k, p[0], p[1])) @ Matrix.Rotation(a, 4, "X") for k in SIDES for i, (p, a) in enumerate(spots) if i % groups == g]
@@ -91,11 +134,11 @@ frame_top = [(-1.32, 0.375), (1.32, 0.375), (1.40, 0.43), (1.40, 0.56), (0.9, 0.
 part("track_frame", "paint_dark", [bevel(prism(frame_top, "x", 1.19 * k - 0.145, 1.19 * k + 0.145), (lambda p, d_: True, 0.018), segs=2) for k in SIDES] + [box(0.030, 0.62, 0.050, (1.19 * k + 0.150 * j, y, 0.300)) for k in SIDES for j in SIDES for y in (-0.85, 0.05, 0.95)] + [box(0.022, 0.34, 0.20, (1.348 * k, y, 0.49), 0.006) for k in SIDES for y in (-0.55, 0.65)]
      + [box(0.16, 0.12, 0.12, (1.19 * k, -1.455, 0.47), 0.02) for k in SIDES], detail=1.2)
 part("rollers", "metal_track", [turned([(-0.11, 0.078), (-0.105, 0.105), (-0.092, 0.105), (-0.090, 0.082), (0.090, 0.082), (0.092, 0.105), (0.105, 0.105), (0.11, 0.078), (0.11, 0), (-0.11, 0)], 12, "x", (1.19 * k, y, 0.2505)) for k in SIDES for y in np.linspace(-1.28, 1.28, 8)] + [cyl(0.050, 0.17, "x", (1.19 * k, y, 0.672), 16, 0.01) for k in SIDES for y in (-0.62, 0.60)], detail=0.6)
-part("roll_pins", "metal_black", [cyl(0.028, 0.27, "x", (1.19 * k, y, 0.2505), 8) for k in SIDES for y in np.linspace(-1.28, 1.28, 8)] + [box(0.022, 0.075, 0.15, (1.19 * k + 0.125 * j, y, 0.305)) for k in SIDES for j in SIDES for y in np.linspace(-1.28, 1.28, 8)] + [box(0.03, 0.05, 0.10, (1.19 * k + 0.10 * k, y, 0.66)) for k in SIDES for y in (-0.62, 0.60)], detail=0.4)
+part("roll_pins", "metal_black", [cyl(0.028, 0.27, "x", (1.19 * k, y, 0.2505), 6) for k in SIDES for y in np.linspace(-1.28, 1.28, 8)] + [box(0.022, 0.075, 0.15, (1.19 * k + 0.125 * j, y, 0.305)) for k in SIDES for j in SIDES for y in np.linspace(-1.28, 1.28, 8)] + [box(0.03, 0.05, 0.10, (1.19 * k + 0.10 * k, y, 0.66)) for k in SIDES for y in (-0.62, 0.60)], detail=0.4)
 teeth = [(0.272 + (0.050 if i % 4 in (1, 2) else -0.002), 360 * i / 84) for i in range(84)]
 part("sprocket", "metal_track", [cut(prism([(1.83 + r * cos(a), 0.46 + r * sin(a)) for r, a in teeth], "x", 1.19 * k - 0.035, 1.19 * k + 0.035)) for k in SIDES], detail=0.8)
-part("idler", "metal_track", [turned([(-0.10, 0), (-0.10, 0.10), (-0.045, 0.12), (-0.045, 0.255), (-0.10, 0.275), (-0.10, 0.290), (-0.040, 0.290), (-0.036, 0.322), (0.036, 0.322), (0.040, 0.290), (0.10, 0.290), (0.10, 0.275), (0.045, 0.255), (0.045, 0.12), (0.10, 0.10), (0.10, 0)], 26, "x", (1.19 * k, -1.83, 0.46)) for k in SIDES], detail=0.8)
-part("wheel", "paint_dark", [cyl(0.215, 0.17, "x", (1.19 * k + 0.08 * k, 1.83, 0.46), 28, 0.03) for k in SIDES] + [cyl(0.15, 0.06, "x", (1.19 * k + 0.19 * k, 1.83, 0.46), 24, 0.012) for k in SIDES] + [cyl(0.055, 0.29, "x", (1.19 * k, -1.83, 0.46), 16, 0.01) for k in SIDES] + [box(0.030, 0.42, 0.10, (1.19 * k + 0.130 * j, -1.66, 0.46), 0.008) for k in SIDES for j in SIDES] + [box(0.24, 0.50, 0.24, (1.19 * k, 1.56, 0.46), 0.03) for k in SIDES])
+part("idler", "metal_track", [turned([(-0.10, 0), (-0.10, 0.10), (-0.045, 0.12), (-0.045, 0.255), (-0.10, 0.275), (-0.10, 0.290), (-0.040, 0.290), (-0.036, 0.322), (0.036, 0.322), (0.040, 0.290), (0.10, 0.290), (0.10, 0.275), (0.045, 0.255), (0.045, 0.12), (0.10, 0.10), (0.10, 0)], 20, "x", (1.19 * k, -1.83, 0.46)) for k in SIDES], detail=0.8)
+part("wheel", "paint_dark", [cyl(0.215, 0.17, "x", (1.19 * k + 0.08 * k, 1.83, 0.46), 20, 0.03) for k in SIDES] + [cyl(0.15, 0.06, "x", (1.19 * k + 0.19 * k, 1.83, 0.46), 16, 0.012) for k in SIDES] + [cyl(0.055, 0.29, "x", (1.19 * k, -1.83, 0.46), 12, 0.01) for k in SIDES] + [box(0.030, 0.42, 0.10, (1.19 * k + 0.130 * j, -1.66, 0.46), 0.008) for k in SIDES for j in SIDES] + [box(0.24, 0.50, 0.24, (1.19 * k, 1.56, 0.46), 0.03) for k in SIDES])
 part("wheel_bolts", "metal_zinc", [cyl(0.013, 0.016, "x", (1.19 * k + 0.170 * k, 1.83 + 0.185 * cos(a), 0.46 + 0.185 * sin(a)), 6) for k in SIDES for a in range(0, 360, 30)], detail=0.6)
 
 # --- Middle: X frame, slewing ring, deck
@@ -103,6 +146,7 @@ leg = lambda k, j: prism([(0.30 * k, 0.25 * j), (0.30 * k, 0.72 * j), (1.055 * k
 part("frame", "paint_dark", [bevel(outwards(leg(k, j)), (lambda p, d_: True, 0.02), segs=2) for k in SIDES for j in SIDES] + [bevel(box(1.05, 1.52, 0.38, (0, 0, 0.72)), (lambda p, d_: True, 0.05), segs=2), cyl(0.60, 0.10, "z", (0, 0, 0.935), 48)], detail=0.8)
 part("ring", "metal_worn", cyl(0.64, 0.085, "z", (0, 0, 1.00), 56, 0.01), detail=0.6)
 part("ring_bolts", "metal_zinc", [cyl(0.013, 0.02, "z", (0.622 * cos(a), 0.622 * sin(a), 0.951), 6) for a in range(0, 360, 20)], detail=0.5)
+carried_by("house")
 part("deck", "paint_dark", bevel(prism([(-1.35, -1.46), (-0.40, -1.46), (-0.40, -0.98), (0.40, -0.98), (0.40, -1.36), (1.41, -1.36), (1.41, 0.2), (1.33, 0.25), (1.33, 2.06), (-1.35, 2.06)], "z", 1.035, 1.118), (lambda p, d_: True, 0.012), segs=1),
      [bevel(prism([(-1.00, 1.11), (-1.00, 1.30), (-0.70, 1.42), (0.20, 1.98), (0.34, 1.98), (0.34, 1.11)], "x", x - 0.022, x + 0.022), (lambda p, d_: True, 0.006), segs=1) for x in (-0.375, -0.235, 0.235, 0.375)], detail=0.8)
 
@@ -143,7 +187,7 @@ part("cleaner", "plastic_black", turned([(0, 0), (0, 0.055), (0.16, 0.055), (0.1
 part("rails", "metal_black", [rail((-1.28, -1.25, 1.70), (-1.28, -1.25, 2.55), (-1.28, -0.52, 2.55), (-1.28, -0.52, 1.80)), rail((-1.28, -0.10, 2.02), (-1.28, -0.10, 2.44), (-1.28, 1.80, 2.44), (-1.28, 1.80, 2.04)), rail((-1.28, 0.85, 2.03), (-1.28, 0.85, 2.44)), rail((1.28, 0.42, 2.02), (1.28, 0.42, 2.44), (1.28, 1.80, 2.44), (1.28, 1.80, 2.04)), rail((1.28, 1.10, 2.03), (1.28, 1.10, 2.44)), rail((-1.28, -1.25, 2.16), (-1.28, -0.52, 2.16))])
 part("grip", "metal_galvanised", bend([box(0.62, 0.035, 0.012, (-0.90, y, 1.738 + 0.079 * (y + 1.28)), 0.0) for y in np.arange(-1.12, -0.56, 0.085)], fine=False), [box(0.30, 0.035, 0.012, (-1.10, 0.0 + 0.10 * i, 2.040 + 0.0014 * i)) for i in range(17)], detail=0.7)
 part("cap", "metal_black", cyl(0.055, 0.07, "z", (-0.62, -0.95, 1.80), 20, 0.01), cyl(0.045, 0.05, "z", (-0.62, 0.35, 2.06), 20, 0.01))
-part("steps", "metal_black", [box(0.10, 0.40, 0.022, (1.385 * k, y, 0.62)) for k in SIDES for y in (-0.55, 0.65)])
+part("steps", "metal_black", [box(0.10, 0.40, 0.022, (1.385 * k, y, 0.62)) for k in SIDES for y in (-0.55, 0.65)], moves="")
 
 # --- Cab
 cab_bend = Bend(cab_how, x=[belly + v * k for k in SIDES for v in (0.12, 0.25, 0.36, 0.44)] + [belly], y=steps(-1.70, -0.95, 0.15), z=(1.4, 1.7, 2.0, 2.25, 2.5, 2.7, 2.82))
@@ -183,25 +227,31 @@ part("mirror_arms", "metal_black", tube([cab_bend.point(x1 - 0.02, -1.55, 2.05),
 part("bars", "metal_black", tube([cab_bend.point(x1 + 0.0, -1.60, 1.40), (1.49, -1.62, 1.44), (1.49, -1.60, 1.98), cab_bend.point(x1 - 0.005, -1.58, 2.02)], 0.013, 8, 0.05))
 
 # --- Boom, arm, their plates and pins
+carried_by("boom")
 boxed = lambda line, inner, outer: [prism(offset(line, -0.004), "x", -inner, inner), frame(line, offset(line, -0.022), "x", -outer, outer)]  # noqa: E731
 part("boom", "paint_yellow", boxed(strip(boom_line, boom_width), 0.198, 0.213), detail=1.7, sharp=35)
 fork = hull(along(T, boom_line[-1], 0.95), T, 0.235, 0.205)
 part("boom_plates", "paint_yellow", [bevel(prism(fork, "x", k * 0.166, k * 0.236), (lambda p, d_: abs(p.x) > 0.23, 0.008), segs=1) for k in SIDES] + [cyl(0.20, 0.075, "x", (k * 0.215, *H), 30, 0.012) for k in SIDES] + [cyl(0.185, 0.36 + 0.09, "x", (0, *F), 30, 0.01)]
      + [bevel(prism(hull((C[0] - 0.02, C[1] - 0.26), C, 0.20, 0.095), "x", k * 0.090, k * 0.125), (lambda p, d_: True, 0.006), segs=1) for k in SIDES])
+carried_by("arm")
 toward = (Vector(C) - Vector(A)).normalized()
 slot = prism(strip([tuple(Vector(A) - toward * 0.3), tuple(Vector(A) + toward * 0.75)], [0.25, 0.25]), "x", -0.082, 0.082)
 part("arm", "paint_yellow", [cut(m, slot) for m in boxed(fillet([(*p, 0.10) for p in arm_side], segs=4), 0.138, 0.152)], detail=1.7, sharp=35)
 part("arm_plates", "paint_yellow", [bevel(prism(hull(on_arm(0.36, 0.30), Q, 0.17, 0.080), "x", k * 0.085, k * 0.118), (lambda p, d_: True, 0.006), segs=1) for k in SIDES] + [cyl(0.105, 0.33, "x", (0, *B), 26, 0.012), cyl(0.085, 0.33, "x", (0, *L), 24, 0.010), cyl(0.17, 0.326, "x", (0, *T), 30, 0.008)]
      + [cyl(0.10, 0.078, "x", (0.124 * k, *A), 26, 0.008) for k in SIDES])
-bright, painted, dark, mouths = [], [], [], []
-for p, q, x, bore, bar, out in ((G, H, 0.305, 0.072, 0.046, 0.95), (G, H, -0.305, 0.072, 0.046, 0.95), (C, A, 0, 0.078, 0.050, 1.25), (Q, J, 0, 0.066, 0.043, 0.62)):
-    a, b, c, e = ram(p, q, x, bore, bar, out)
-    painted, bright, dark, mouths = painted + a, bright + b, dark + c, mouths + [e]
-part("rams", "paint_yellow", painted)
-part("rods", "chrome_rod", bright)
-part("glands", "metal_black", dark)
-part("pins", "metal_worn", pin(-0.40, 0.40, F, 0.055), pin(-0.392, 0.392, H, 0.050), pin(-0.392, 0.392, G, 0.048), pin(-0.262, 0.262, T, 0.060), pin(-0.150, 0.150, C, 0.045), pin(-0.180, 0.180, A, 0.045), pin(-0.142, 0.142, Q, 0.040), pin(-0.262, 0.262, B, 0.050), pin(-0.262, 0.262, E, 0.045), pin(-0.262, 0.262, J, 0.042), pin(-0.262, 0.262, L, 0.042))
-part("links", "paint_dark", [bevel(prism(hull(L, J, 0.085, 0.075), "x", k * 0.176, k * 0.206), (lambda p, d_: True, 0.006), segs=1) for k in SIDES], [bevel(prism(hull(J, E, 0.078, 0.082), "x", k * 0.084, k * 0.150), (lambda p, d_: True, 0.010), segs=1) for k in SIDES], cyl(0.060, 0.17, "x", (0, *E), 20))
+mouths = []
+for name, p, q, across, bore, bar, out in (("lift", G, H, (0.305, -0.305), 0.072, 0.046, 0.95), ("crowd", C, A, (0,), 0.078, 0.050, 1.25), ("curl", Q, J, (0,), 0.066, 0.043, 0.62)):
+    made = [ram(p, q, x, bore, bar, out, {"lift": lift, "crowd": crowd, "curl": curl}[name].reach[1]) for x in across]
+    mouths += [e for *_, e in made]
+    part("rams", "paint_yellow", [a[1:] for a, *_ in made], moves=name)
+    part("glands", "metal_black", [c for _, _, c, _ in made], moves=name)
+    part("rods", "chrome_rod", [b for _, b, *_ in made], moves=name + "_rod")
+    part("ram_eyes", "paint_yellow", [a[0] for a, *_ in made], moves=name + "_rod")
+for joint, *some in (("house", pin(-0.392, 0.392, G, 0.048)), ("boom", pin(-0.40, 0.40, F, 0.055), pin(-0.392, 0.392, H, 0.050), pin(-0.262, 0.262, T, 0.060), pin(-0.150, 0.150, C, 0.045)),
+                     ("arm", pin(-0.180, 0.180, A, 0.045), pin(-0.142, 0.142, Q, 0.040), pin(-0.262, 0.262, B, 0.050), pin(-0.262, 0.262, L, 0.042)), ("rocker", pin(-0.262, 0.262, J, 0.042)), ("bucket", pin(-0.262, 0.262, E, 0.045))):
+    part("pins", "metal_worn", *some, moves=joint)
+part("links", "paint_dark", [bevel(prism(hull(L, J, 0.085, 0.075), "x", k * 0.176, k * 0.206), (lambda p, d_: True, 0.006), segs=1) for k in SIDES], moves="rocker")
+part("links", "paint_dark", [bevel(prism(hull(J, E, 0.078, 0.082), "x", k * 0.084, k * 0.150), (lambda p, d_: True, 0.010), segs=1) for k in SIDES], cyl(0.060, 0.17, "x", (0, *E), 20), moves="link")
 slope = lambda p, q: math.degrees(math.atan2(q[1] - p[1], q[0] - p[0]))  # noqa: E731
 tilt = 180 - slope((-2.45, 3.71), (-3.7, 3.99))
 signs = []
@@ -209,9 +259,10 @@ for k in SIDES:
     m = letters("22 T", 0.24)
     m.transform(Matrix.Rotation(rad(90 * k), 4, "Z") @ Matrix.Rotation(rad(-tilt * -k), 4, "Y"))
     signs.append(move(m, 0.1985 * k, -3.05, 3.845))
-part("boom_words", "paint_decal", signs)
+part("boom_words", "paint_decal", signs, moves="boom")
 
 # --- Bucket: a rolled shell with side cutters, wear bars, ears and teeth, half full
+carried_by("bucket")
 outer_line = from_b(shell_out)
 inner_line = [tuple(Vector(p) + (Vector((B[0] - 0.12, B[1] - 0.72)) - Vector(p)).normalized() * 0.028) for p in outer_line]
 part("bucket", "metal_bucket", prism(outer_line + inner_line[::-1], "x", -0.59, 0.59), [prism(from_b([(0.17, -0.150)] + shell_out[2:-1] + [(0.20, -1.335), (0.05, -0.75)]), "x", k * 0.585, k * 0.611) for k in SIDES], detail=1.6)
@@ -230,22 +281,33 @@ def fill(x, y):
 soil = mound(fill, np.linspace(-0.584, 0.584, 17), np.linspace(B[0] - 0.80, B[0] + 0.14, 15), B[1] - 1.30)
 holds = prism([tuple(Vector(p) + (Vector((B[0] - 0.12, B[1] - 0.72)) - Vector(p)).normalized() * 0.026) for p in outer_line], "x", -0.584, 0.584)
 soil = common(soil, holds)
-part("soil", "earth_soil", outwards(soil), sharp=70)
+part("soil", "earth_soil", outwards(soil), sharp=70, moves="soil")
+# What falls when it opens lies on top until then.
+for name in ("clods", "more_clods"):
+    spots = [(random.uniform(-0.45, 0.45), B[0] + random.uniform(-0.62, -0.02)) for _ in range(8)]
+    part(name, "earth_soil", [move(stone(random.uniform(0.05, 0.13), 0.7), x, y, fill(x, y) - 0.01) for x, y in spots], sharp=50, detail=0.4, moves=name)
 
 # --- Hoses, held by clamps, and the lamp on the boom
+carried_by("boom")
 over = lambda t, x, up: (x, *(Vector(boom_line[int(t * (len(boom_line) - 1))]) + Vector(((boom_line[min(len(boom_line) - 1, int(t * (len(boom_line) - 1)) + 1)][1] - boom_line[int(t * (len(boom_line) - 1))][1]), -(boom_line[min(len(boom_line) - 1, int(t * (len(boom_line) - 1)) + 1)][0] - boom_line[int(t * (len(boom_line) - 1))][0]))).normalized() * (boom_width[int(t * (len(boom_line) - 1))] / 2 + up)))  # noqa: E731
 lines = []
 for i, x in enumerate((-0.150, -0.105, -0.060, 0.060, 0.105, 0.150)):
-    lines.append(hose((x, 0.24, 1.60), (x, 0.36, 2.02), (x, 0.05, 2.36), over(0.22, x, 0.035), over(0.34, x, 0.026), over(0.44, x, 0.026), n=5, r=0.015))
-    lines.append(hose(over(0.44, x, 0.026), over(0.6, x * 1.1, 0.026), over(0.8, x, 0.026), over(0.96, x, 0.030), n=3, r=0.015))
-for x in (-0.150, 0.150):
-    tip = over(0.96, x, 0.030)
-    lines.append(hose(tip, (x, tip[1] - 0.42, tip[2] + 0.06), (x * 0.9, *on_arm(-0.30, 0.62)), (x * 0.8, *on_arm(0.05, 0.56)), (x * 0.45, *on_arm(0.40, 0.605)), n=6, r=0.015))
-for (foot, neck), x in zip(mouths[:2], (0.305, -0.305)):
-    lines.append(hose((x, foot[1] + 0.05, foot[2] + 0.05), (x, foot[1] + 0.32, foot[2] + 0.10), (x, 0.02, 1.36), (x, 0.12, 1.112), n=6, r=0.015))
+    # They come out of the valves, and go further in or out when the boom moves.
+    lines.append(hose((x, 0.24, 1.47), (x, 0.235, 1.64), (x, 0.19, 2.00), (x, -0.07, 2.35), over(0.22, x, 0.035), over(0.34, x, 0.026), over(0.44, x, 0.026), n=4, r=0.015))
+    lines.append(hose(over(0.44, x, 0.026), over(0.6, x * 1.1, 0.026), over(0.8, x, 0.026), *([over(0.90, x, 0.030)] if abs(x) < 0.15 else []), n=3, r=0.015))
+# Two go on to the arm, round its hinge. As it bends, more or less of the piece on the arm lies over the one on the boom.
+ROUND, FIRST = 0.46, 100
+most, least = max(bends) - slant(T, B), min(bends) - slant(T, B)
+LEAVES = 206                                     # where the arm takes them off the circle, as it is now
+there = lambda a, x: (x, T[0] + ROUND * cos(a), T[1] + ROUND * sin(a))  # noqa: E731
+for k in SIDES:
+    x = 0.187 * k
+    lines.append(hose(over(0.8, 0.150 * k, 0.026), over(0.88, 0.156 * k, 0.065), over(0.95, 0.172 * k, 0.17), *[there(a, x) for a in np.linspace(FIRST, LEAVES + least - 2, 6)], n=3, r=0.015))
 part("hoses", "rubber_seal", lines, detail=0.6)
+part("hoses", "rubber_seal", [hose(*[there(a, 0.187 * k) for a in np.linspace(LEAVES - (most - least) - 3, LEAVES, 8)], (0.180 * k, *on_arm(0.27, 0.475)), (0.140 * k, *on_arm(0.38, 0.54)), (0.075 * k, *on_arm(0.48, 0.60)), n=3, r=0.0155) for k in SIDES], detail=0.6, moves="arm")
+part("hoses", "rubber_seal", [hose((x, foot[1] + 0.05, foot[2] + 0.05), (x, foot[1] + 0.32, foot[2] + 0.10), (x, 0.02, 1.36), (x, 0.12, 1.112), n=6, r=0.015) for (foot, neck), x in zip(mouths[:2], (0.305, -0.305))], detail=0.6, moves="house")
 part("clamps", "metal_zinc", [box(0.36, 0.05, 0.030, p, 0.004) for t in (0.34, 0.52, 0.70, 0.88) for p in [over(t, 0, 0.012)]], detail=0.6)
-part("valve", "paint_dark", box(0.46, 0.26, 0.34, (0, 0.27, 1.45), 0.02), [cyl(0.030, 0.05, "z", (x, 0.24, 1.63), 12) for x in (-0.150, -0.105, -0.060, 0.060, 0.105, 0.150)], detail=0.6)
+part("valve", "paint_dark", box(0.46, 0.26, 0.34, (0, 0.27, 1.45), 0.02), [cyl(0.030, 0.05, "z", (x, 0.24, 1.63), 12) for x in (-0.150, -0.105, -0.060, 0.060, 0.105, 0.150)], detail=0.6, moves="house")
 lamp, lens = work_lamp(0, 0, 0, 1, 20)
 spot = [(0.29 * k, -2.02, 2.98) for k in SIDES]
 part("boom_lamps", "plastic_black", [move(copy(lamp), *p) for p in spot], [box(0.10, 0.03, 0.03, (0.25 * k, -1.985, 2.985)) for k in SIDES])

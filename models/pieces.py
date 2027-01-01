@@ -1,4 +1,5 @@
 """The separate closed pieces of a model, and what is inside them. Used by check.py and bake.py."""
+import copy
 import itertools
 import re
 from collections import Counter
@@ -40,6 +41,15 @@ class Piece:
         sides = Counter(frozenset(p) for f in self.faces for p in zip(f, f[1:] + f[:1]))
         self.closed = all(n == 2 for n in sides.values())
         self.tree = BVHTree.FromPolygons(self.points, self.faces)
+
+    def moved(self, matrix):
+        """The same piece somewhere else."""
+        p = copy.copy(self)
+        p.points = [matrix @ v for v in self.points]
+        p.low, p.high = (Vector(f(v[i] for v in p.points) for i in range(3)) for f in (min, max))
+        p.tree = BVHTree.FromPolygons(p.points, p.faces)
+        p.__dict__.pop("outline", None)
+        return p
 
     def near(self, o):
         return all(self.low[i] <= o.high[i] and o.low[i] <= self.high[i] for i in range(3))

@@ -42,8 +42,9 @@ def pin(x0, x1, p, r, cap=True):
     return solid + ([cyl(r * 1.45, 0.022, "x", (x, *p), 20, 0.006) for x in (x0, x1)] if cap else [])
 
 
-def ram(p, q, x, bore, bar, out):
-    """A hydraulic cylinder on the YZ plane, from its foot to the eye of its rod, which is out by so much. Gives painted, bright and dark pieces."""
+def ram(p, q, x, bore, bar, out, more=0.0):
+    """A hydraulic cylinder on the YZ plane, from its foot to the eye of its rod, which is out by so much. Gives painted, bright and dark pieces, and where its hoses go.
+    The eye comes first among the painted ones. more: how far the rod still comes out when it moves."""
     p, q = Vector((x, *p)), Vector((x, *q))
     way, far = (q - p).normalized(), (q - p).length
     neck = far - out - bar * 2.2
@@ -55,10 +56,11 @@ def ram(p, q, x, bore, bar, out):
 
     long = neck - bore * 1.1
     painted = [lay(turned([(0, 0), (0, bore * 0.80), (bore * 0.25, bore), (long - 0.002, bore), (long, bore * 0.9), (long, 0)], 24, "y"), bore * 1.1), cyl(bore * 1.05, bore * 1.7, "x", tuple(p), 24, 0.008)]
-    painted += [cyl(bar * 1.9, bar * 3.0, "x", tuple(q), 22, 0.008)]
+    painted.insert(0, cyl(bar * 1.9, bar * 3.0, "x", tuple(q), 22, 0.008))
     dark = [lay(turned([(0, bar * 1.04), (0, bore * 1.14), (bore * 0.55, bore * 1.14), (bore * 0.70, bore * 0.92), (bore * 0.70, bar * 1.04)], 24, "y"), neck - bore * 0.5)]
     ports = [p + way * (bore * 1.6), p + way * (neck - bore * 0.9)]
-    return painted, [lay(cyl(bar, out + bar * 1.6 + bore, "y", (0, (out + bar * 1.6 + bore) / 2 - bore, 0), 20), neck)], dark, ports
+    rod = out + bar * 1.6 + bore + more
+    return painted, [lay(cyl(bar, rod, "y", (0, rod / 2 - bore - more, 0), 20), neck)], dark, ports
 
 
 def hose(*points, r=0.014, bend=0.12, n=7):

@@ -1,17 +1,18 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Lamp } from '../scripts/lamps.ts'
 import { mostDraws, mostVertices, readModel, simplify, smallestSize, verticesOf, writeModel, type Model } from '../scripts/lods.ts'
 import { ballOf, difference, look, weather } from '../scripts/looks.ts'
+import type { Moves } from '../scripts/moves.ts'
 import { fill, shrink, used } from '../scripts/pictures.ts'
 import { TITLES } from '../src/shared/engine.ts'
 
 /** A hill of `side` by `side` squares, 4 m wide, next to a small pane of glass. In plain colours, all in one picture, or painted. */
-function hill(side: number, title: string, plain = false): Model {
+function hill(side: number, title: string, plain = false, pane_ = 'pane'): Model {
   const n = side + 1, positions: number[] = [], normals: number[] = [], uvs: number[] = [], indices: number[] = []
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     positions.push((x / side) * 4 - 2, Math.sin((x / side) * 3) * Math.sin((y / side) * 3), (y / side) * 4 - 2); normals.push(0, 1, 0); uvs.push(x / side, y / side)
@@ -21,7 +22,7 @@ function hill(side: number, title: string, plain = false): Model {
   const images = (plain ? ['FAR_ALBEDO'] : ['ALBEDO', 'COMP', 'GLASS_ALBEDO']).map((kind) => ({ uri: `${title}_${kind}.png` })), colours = (index: number) => ({ baseColorTexture: { index } })
   const materials = plain ? [{ pbrMetallicRoughness: colours(0) }, { pbrMetallicRoughness: colours(0) }] : [{ pbrMetallicRoughness: { ...colours(0), metallicRoughnessTexture: { index: 1 } } }, { pbrMetallicRoughness: colours(2) }]
   return {
-    gltf: { nodes: [{ mesh: 0 }, { mesh: 1 }], meshes: [{ primitives: [] }, { primitives: [] }], accessors: [], bufferViews: [], buffers: [], scenes: [{ nodes: [0, 1] }], images, textures: images.map((_, source) => ({ source })), materials },
+    gltf: { nodes: [{ name: 'hill', mesh: 0 }, { name: pane_, mesh: 1 }], meshes: [{ primitives: [] }, { primitives: [] }], accessors: [], bufferViews: [], buffers: [], scenes: [{ nodes: [0, 1] }], images, textures: images.map((_, source) => ({ source })), materials },
     pieces: [
       { node: 0, material: 0, indices: Uint32Array.from(indices), attributes: { POSITION: Float32Array.from(positions), NORMAL: Float32Array.from(normals), TEXCOORD_0: Float32Array.from(uvs) } },
       { node: 1, material: 1, indices: Uint32Array.from([0, 1, 2]), attributes: pane },
@@ -135,8 +136,8 @@ describe('the package', () => {
   beforeAll(async () => {
     mkdirSync(models); mkdirSync(join(out, 'PackageDefinitions'), { recursive: true })
     writeFileSync(project, readFileSync('package/PackageDefinitions/open-notam.xml'))
-    for (const title of ['OpenNOTAM_Cone', 'OpenNOTAM_Van']) {
-      for (const [lod, side] of [200, 120, 20, 8].entries()) save(hill(side, title, lod > 1), `${title}_LOD${lod}`, models)
+    for (const title of ['OpenNOTAM_Cone', 'OpenNOTAM_Van', 'OpenNOTAM_Roller']) {
+      for (const [lod, side] of [200, 120, 20, 8].entries()) save(hill(side, title, lod > 1, title.endsWith('Roller') ? 'pane@drum' : 'pane'), `${title}_LOD${lod}`, models)
       const picture = (size: number) => sharp({ create: { width: size, height: size, channels: 3, background: 'orange' } }).png()
       // Seen on the left half, and black under the rest.
       const glass = sharp(Buffer.from(Array.from({ length: 1024 * 1024 }, (_, i) => (i % 1024 < 512 ? [200, 100, 50, 255] : [0, 0, 0, 0])).flat()), { raw: { width: 1024, height: 1024, channels: 4 } }).png()
@@ -150,20 +151,40 @@ describe('the package', () => {
       gltf.materials[1].emissiveTexture = { index: 0 }
       writeFileSync(file, JSON.stringify(gltf))
     }
-    run('cone', 'van')
+    const moves: Moves = { seconds: 2, joints: [{ name: 'drum', parent: null, at: [0, 0, 3], turn: { times: [0, 1, 2], values: [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, -1] } }] }
+    writeFileSync(join(models, 'OpenNOTAM_Roller_MOVES.json'), JSON.stringify(moves))
+    run('cone', 'van', 'roller')
   }, 60_000)
 
   it('has the lights in every version, and the glass of those that flash in a piece that glows with them', () => {
     const dir = join(objects, 'OpenNOTAM_Van'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Van.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
     for (const { nodes } of files) expect(nodes.filter((n: { extensions?: object }) => n.extensions && 'ASOBO_macro_light' in n.extensions).map((n: { name: string }) => n.name)).toEqual(['light_0', 'light_1'])
-    expect(files[0].scenes[0].nodes.map((n: number) => files[0].nodes[n].name ?? 'body')).toEqual(['body', 'flash_0', 'light_0', 'light_1'])
+    expect(files[0].scenes[0].nodes.map((n: number) => files[0].nodes[n].name)).toEqual(['hill', 'flash_0', 'light_0', 'light_1'])
     expect(xml).toMatch(/<Component ID="Flash_0" Node="flash_0">/)
     expect(readFileSync(join(dir, 'sim.cfg'), 'utf8')).toMatch(/category=StaticObject\r\nDistanceToNotAnimate=20000\r\n/)
     expect(readFileSync(join(objects, 'OpenNOTAM_Cone/model/OpenNOTAM_Cone.xml'), 'utf8')).not.toContain('Behaviors')
   })
 
+  it('has the same animation in every version of a machine, and has it start by itself', () => {
+    const dir = join(objects, 'OpenNOTAM_Roller'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Roller.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
+    expect(xml).toMatch(/<\/LODS>\r\n\t<Animation name="work" guid="[0-9a-f-]{36}" type="Standard" typeParam="AutoPlay,Random"\/>/)
+    for (const { nodes, scenes, animations } of files) {
+      expect(scenes[0].nodes.map((n: number) => nodes[n].name)).toEqual(['hill', 'drum'])
+      expect(nodes.find((n: { name: string }) => n.name === 'drum').children.map((n: number) => nodes[n].name)).toEqual(['pane_drum'])
+      expect(animations).toHaveLength(1)
+    }
+    expect(readFileSync(join(dir, 'sim.cfg'), 'utf8')).toContain('\r\nDistanceToNotAnimate=5000\r\n')
+    for (const still of ['Cone', 'Van']) expect(readFileSync(join(objects, `OpenNOTAM_${still}/model/OpenNOTAM_${still}.xml`), 'utf8')).not.toContain('<Animation')
+  })
+
+  it('passes the strict make-believe package tool', () => {
+    mkdirSync(join(out, 'PackageSources/modules'), { recursive: true }); writeFileSync(join(out, 'PackageSources/modules/OpenNOTAM.wasm'), 'x')
+    for (const from of ['PackageSources', 'open-notam.xml']) cpSync(join('package', from), join(out, from), { recursive: true })
+    expect(execFileSync(process.execPath, [resolve('src/sim/tool.mjs'), 'open-notam.xml'], { cwd: out, encoding: 'utf8' })).toContain('3 objects')
+  })
+
   it('has a folder for each object, with what MSFS expects and nothing else', () => {
-    expect(readdirSync(objects).sort()).toEqual(['OpenNOTAM_Cone', 'OpenNOTAM_Van'])
+    expect(readdirSync(objects).sort()).toEqual(['OpenNOTAM_Cone', 'OpenNOTAM_Roller', 'OpenNOTAM_Van'])
     const cone = join(objects, 'OpenNOTAM_Cone')
     expect(readdirSync(cone).sort()).toEqual(['model', 'sim.cfg', 'texture'])
     expect(readFileSync(join(cone, 'sim.cfg'), 'utf8')).toMatch(/\[fltsim\.0\]\r\ntitle=OpenNOTAM_Cone\r\n[\s\S]*\[General\]\r\ncategory=StaticObject\r\n/)

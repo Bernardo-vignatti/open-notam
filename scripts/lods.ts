@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { MeshoptSimplifier } from 'meshoptimizer'
+import { rig, type Moves } from './moves.ts'
 
 await MeshoptSimplifier.ready
 
@@ -13,9 +14,10 @@ export const mostDraws = (size: number) => (size < 0.01 ? 2 : Math.round(2 + 498
 /** The smallest size on the screen at which the simulator accepts this many vertices. */
 export const smallestSize = (vertices: number) => (vertices <= 150 ? 0 : 0.01 + 0.99 * (Math.max(0, vertices - 300) / 249_700) ** (1 / 1.6))
 
-type Numbers = Uint8Array | Uint16Array | Uint32Array | Float32Array
-interface Gltf {
-  nodes: { mesh?: number; name?: string; extensions?: object }[]
+export type Numbers = Uint8Array | Uint16Array | Uint32Array | Float32Array
+export interface Gltf {
+  /** `joint`: what carries it, for the parts of a machine that move. It is not part of glTF, and is gone once it is written. */
+  nodes: { mesh?: number; name?: string; joint?: string; translation?: number[]; extensions?: object }[]
   meshes: { primitives: { material: number; indices: number; attributes: Record<string, number> }[] }[]
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }[]
   bufferViews: { byteOffset?: number; byteStride?: number }[]
@@ -26,7 +28,7 @@ interface Gltf {
   materials?: object[]
   extensionsUsed?: string[]
 }
-interface Piece { node: number; material: number; indices: Uint32Array; attributes: Record<string, Numbers> }
+export interface Piece { node: number; material: number; indices: Uint32Array; attributes: Record<string, Numbers> }
 export interface Model { gltf: Gltf; pieces: Piece[] }
 
 const KINDS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array } as const, WIDTHS: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }
@@ -46,6 +48,11 @@ export function readModel(file: string): Model {
   const pieces = gltf.nodes.flatMap((node, n) => (node.mesh === undefined ? [] : gltf.meshes[node.mesh].primitives.map((p): Piece => ({
     node: n, material: p.material, indices: Uint32Array.from(read(p.indices)), attributes: Object.fromEntries(Object.entries(p.attributes).map(([name, i]) => [name, read(i)])),
   }))))
+  // What moves has its joint in its name: body@boom.
+  for (const node of gltf.nodes) {
+    const [, label, joint] = /^(.+)@(.+)$/.exec(node.name ?? '') ?? []
+    if (joint) Object.assign(node, { joint, name: `${label}_${joint}`, extensions: { ...node.extensions, ASOBO_unique_id: { id: `${label}_${joint}` } } })
+  }
   return { gltf, pieces }
 }
 
@@ -86,32 +93,42 @@ export async function simplify(model: Model, vertices: number, paint = 2, bent =
 }
 
 /** Back to a .gltf and its .bin. `address` says where each picture is. */
-export function writeModel({ gltf, pieces }: Model, name: string, address = (uri: string) => uri): Record<string, string | Buffer> {
+export function writeModel({ gltf, pieces }: Model, name: string, address = (uri: string) => uri, moves?: Moves): Record<string, string | Buffer> {
   const parts: Buffer[] = [], bufferViews: object[] = [], accessors: object[] = []
   let size = 0
-  const add = (values: Numbers, width: number, target: number, extra = {}) => {
-    bufferViews.push({ buffer: 0, byteOffset: size, byteLength: values.byteLength, target })
+  const add = (values: Numbers, width: number, target?: number, extra = {}) => {
+    bufferViews.push({ buffer: 0, byteOffset: size, byteLength: values.byteLength, ...(target && { target }) })
     accessors.push({ bufferView: bufferViews.length - 1, componentType: Number(Object.entries(KINDS).find(([, Kind]) => values instanceof Kind)![0]), count: values.length / width, type: Object.keys(WIDTHS)[width - 1], ...extra })
     parts.push(Buffer.from(values.buffer, values.byteOffset, values.byteLength), Buffer.alloc(-values.byteLength & 3))
     size += values.byteLength + (-values.byteLength & 3)
     return accessors.length - 1
   }
-  const ends = (values: Numbers) => {
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity]
-    values.forEach((v: number, i: number) => { min[i % 3] = Math.min(min[i % 3], v); max[i % 3] = Math.max(max[i % 3], v) })
+  const ends = (values: Numbers, width = 3) => {
+    const min = Array<number>(width).fill(Infinity), max = Array<number>(width).fill(-Infinity)
+    values.forEach((v: number, i: number) => { min[i % width] = Math.min(min[i % width], v); max[i % width] = Math.max(max[i % width], v) })
     return { min, max }
   }
+  // The parts of a joint are measured from the point it turns about.
+  const placed = ({ node, attributes }: Piece) => {
+    const at = moves?.joints.find((j) => j.name === gltf.nodes[node].joint)?.at
+    return Object.entries(at ? { ...attributes, POSITION: attributes.POSITION.map((v: number, i: number) => v - at[i % 3]) } : attributes)
+  }
   const meshes: object[] = [], gone = new Set<number>()
-  const nodes = gltf.nodes.map(({ mesh, ...node }, n) => {
+  let nodes: Gltf['nodes'] = gltf.nodes.map(({ mesh, ...node }, n) => {
     if (mesh === undefined) return node
     const own = pieces.filter((p) => p.node === n)
     if (!own.length) { gone.add(n); return node }
     meshes.push({ ...gltf.meshes[mesh], primitives: own.map((piece) => ({
-      attributes: Object.fromEntries(Object.entries(piece.attributes).map(([key, values]) => [key, add(values, values.length / countOf(piece), 34962, key === 'POSITION' ? ends(values) : {})])),
+      attributes: Object.fromEntries(placed(piece).map(([key, values]) => [key, add(values, values.length / countOf(piece), 34962, key === 'POSITION' ? ends(values) : {})])),
       indices: add(countOf(piece) > 65535 ? piece.indices : Uint16Array.from(piece.indices), 1, 34963), material: piece.material,
     })) })
     return { ...node, mesh: meshes.length - 1 }
   })
-  const scenes = gltf.scenes.map((s) => ({ ...s, nodes: s.nodes.filter((n) => !gone.has(n)) })), images = gltf.images?.map((i) => ({ ...i, uri: address(i.uri) }))
-  return { [`${name}.gltf`]: JSON.stringify({ ...gltf, scenes, nodes, meshes, accessors, bufferViews, buffers: [{ byteLength: size, uri: `${name}.bin` }], ...(images && { images }) }), [`${name}.bin`]: Buffer.concat(parts) }
+  let scenes = gltf.scenes.map((s) => ({ ...s, nodes: s.nodes.filter((n) => !gone.has(n)) })), animations
+  if (moves) {
+    const made = rig(nodes, scenes[0].nodes, moves, (values, width) => add(values, width, undefined, width === 1 ? ends(values, 1) : {}))
+    ;[nodes, animations, scenes] = [made.nodes, made.animations, [{ ...scenes[0], nodes: made.roots }]]
+  }
+  const images = gltf.images?.map((i) => ({ ...i, uri: address(i.uri) }))
+  return { [`${name}.gltf`]: JSON.stringify({ ...gltf, scenes, nodes, ...(animations && { animations }), meshes, accessors, bufferViews, buffers: [{ byteLength: size, uri: `${name}.bin` }], ...(images && { images }) }), [`${name}.bin`]: Buffer.concat(parts) }
 }

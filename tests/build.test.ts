@@ -81,6 +81,18 @@ function light(at: string, both: boolean, extra = {}) {
   edit(join(at, 'model/OpenNOTAM_A.xml'), (xml) => xml.replace('minSize="0.0" ModelFile="a.gltf"/>', 'minSize="5.0" ModelFile="a.gltf"/><LOD minSize="0.0" ModelFile="b.gltf"/>'))
 }
 
+/** Makes a part of the model turn in 2 s, as the line in its XML says. */
+function turn(at: string, { values = [0, 0, 0, 1, 1, 0, 0, 0], path = 'rotation', guid = '00000000-0000-0000-0000-00000000000a', line = 'type="Standard" typeParam="AutoPlay,Random"', name = 'work' } = {}) {
+  const bare = JSON.parse(readFileSync(join(at, 'model/a.gltf'), 'utf8')), numbers = Buffer.from(Float32Array.from([0, 2, ...values]).buffer)
+  const view = (byteOffset: number, byteLength: number) => ({ byteOffset, byteLength })
+  write(join(at, 'model/a.gltf'), JSON.stringify({
+    ...bare, buffers: [{ uri: 'a.bin', byteLength: 36 + numbers.length }], bufferViews: [...bare.bufferViews, view(36, 8), view(44, values.length * 4)], animations: [{ name, channels: [{ sampler: 0, target: { node: 0, path } }], samplers: [{ input: 1, output: 2 }] }],
+    accessors: [...bare.accessors, { bufferView: 1, componentType: 5126, type: 'SCALAR', count: 2, max: [2] }, { bufferView: 2, componentType: 5126, type: path === 'rotation' ? 'VEC4' : 'VEC3', count: 2 }],
+  }))
+  write(join(at, 'model/a.bin'), Buffer.concat([Buffer.alloc(36), numbers]))
+  edit(join(at, 'model/OpenNOTAM_A.xml'), (xml) => xml.replace('</LODS>', `</LODS><Animation name="work" guid="${guid}" ${line}/>`))
+}
+
 describe('the make-believe package tool', () => {
   const run = () => execFileSync(process.execPath, [resolve('src/sim/tool.mjs'), 'open-notam.xml'], { cwd: project, encoding: 'utf8', stdio: 'pipe' })
   beforeEach(() => {
@@ -100,11 +112,19 @@ describe('the make-believe package tool', () => {
     ['a light that is on for longer than it takes to flash', (at: string) => light(at, true, { flash_frequency: 60, flash_duration: 2 }), 'light_0 does not flash'],
     ['a light without a colour', (at: string) => light(at, true, { color: undefined }), 'light_0 has no color'],
     ['a glow for a piece that is not there', (at: string) => edit(join(at, 'model/OpenNOTAM_A.xml'), (xml) => xml.replace('</ModelInfo>', '<Behaviors><Component ID="Flash_0" Node="flash_0"></Component></Behaviors></ModelInfo>')), 'no such piece'],
+    ['a part that is squeezed', (at: string) => turn(at, { path: 'scale', values: [1, 1, 1, 1, 2, 1] }), 'squeezes body'],
+    ['a turn that is none', (at: string) => turn(at, { values: [0, 0, 0, 1, 2, 0, 0, 0] }), 'nothing that is a turn'],
+    ['an animation that nothing starts', (at: string) => turn(at, { line: 'type="Standard"' }), 'nothing starts'],
+    ['an animation by another name', (at: string) => turn(at, { name: 'walk' }), 'no animation work'],
+    ['an identifier in capitals', (at: string) => turn(at, { guid: '00000000-0000-0000-0000-00000000000A' }), 'GUID of its animation'],
+    ['a version that stands still', (at: string) => { light(at, true); write(join(at, 'model/b.bin'), Buffer.alloc(36)); edit(join(at, 'model/b.gltf'), (text) => text.replace('a.bin', 'b.bin')); turn(at) }, 'does not move'],
   ])('refuses %s', (_, breakIt, message) => {
     expect(run()).toContain('1 objects')
     breakIt(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A'))
     expect(run).toThrow(message)
   })
+
+  it('takes a part that turns', () => { turn(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A')); expect(run()).toContain('1 objects') })
 
   it('takes the same lights in every version', () => { light(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A'), true); expect(run()).toContain('1 objects') })
 })

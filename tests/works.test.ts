@@ -4,7 +4,7 @@ import { readClosures } from '../src/shared/notam/closures.ts'
 import { onRunway, planNotices } from '../src/shared/notam/plan.ts'
 import { stageAt } from '../src/shared/notam/active.ts'
 import { aroundTower, standWork, workSite } from '../src/shared/notam/site.ts'
-import { FLAT, readPositions, readSites, roomOf, worksIn, type Prop } from '../src/shared/notam/works.ts'
+import { FLAT, readPositions, readSites, roomOf, SIZE, SWEPT, UNDER, worksIn, type Prop } from '../src/shared/notam/works.ts'
 import type { Airport, Closure, Job, Notam, PlannedObject, Point, Stage, TaxiSegment } from '../src/shared/types.ts'
 
 const origin = { lat: -23.43, lon: -46.47 }
@@ -29,20 +29,28 @@ const written = (p: Point) => {
   return `${angle(p.lat, 2)}${p.lat < 0 ? 'S' : 'N'}${angle(p.lon, 3)}${p.lon < 0 ? 'W' : 'E'}`
 }
 
-/** Whether two models, seen from above, touch. Machines may stand on what is flat. */
-function touch(a: Prop, b: Prop): boolean {
-  if (FLAT.includes(a.kind) !== FLAT.includes(b.kind)) return false
-  const corners = (p: Prop, other: Prop) => {
-    const { front, back, side } = roomOf(p.kind, other.kind), h = (p.heading * Math.PI) / 180
+/** A rectangle on the ground: where it is measured from, its heading, and how far it goes ahead, back and to each side. */
+interface Box { ahead: number; right: number; heading: number; front: number; back: number; side: number }
+function overlap(a: Box, b: Box): boolean {
+  const corners = ({ front, back, side, ...p }: Box) => {
+    const h = (p.heading * Math.PI) / 180
     return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [p.ahead + f * Math.cos(h) - s * Math.sin(h), p.right + f * Math.sin(h) + s * Math.cos(h)])
   }
-  const [one, two] = [corners(a, b), corners(b, a)]
+  const [one, two] = [corners(a), corners(b)]
   return [a.heading, a.heading + 90, b.heading, b.heading + 90].every((h) => {
     const along = (c: number[][]) => c.map(([x, y]) => x * Math.cos((h * Math.PI) / 180) + y * Math.sin((h * Math.PI) / 180))
     const [p, q] = [along(one), along(two)]
     return Math.max(...p) > Math.min(...q) + 0.01 && Math.max(...q) > Math.min(...p) + 0.01
   })
 }
+/** Whether two models, seen from above, touch. Machines may stand on what is flat. */
+const touch = (a: Prop, b: Prop) => FLAT.includes(a.kind) === FLAT.includes(b.kind) && overlap({ ...a, ...roomOf(a.kind, b.kind) }, { ...b, ...roomOf(b.kind, a.kind) })
+/** What a machine goes over while it works. */
+const swept = (p: Prop): Box[] => (SWEPT[p.kind] ?? []).map(({ turn, from, to, side, about = 0 }) => { const h = (p.heading * Math.PI) / 180; return { ahead: p.ahead + about * Math.cos(h), right: p.right + about * Math.sin(h), heading: p.heading + turn, front: to, back: -from, side } })
+const LOW = ['cone', 'barrier', 'concrete-barrier', 'fence', 'traffic-drum']
+/** Who or what a machine would hit at some moment, whatever each of them is doing. What closes the site is low, and a bucket passes over it. */
+const hit = (props: Prop[]) => props.flatMap((m) => swept(m).flatMap((box) => props.filter((o) => o !== m && !FLAT.includes(o.kind) && !UNDER[m.kind]?.includes(o.kind) && (m.kind === 'roller' || m.kind === 'wheel-loader' || !LOW.includes(o.kind))
+  && [{ ...o, ...SIZE[o.kind] }, ...swept(o)].some((b) => overlap(box, b))).map((o) => `${m.kind} ${m.ahead.toFixed(1)} at ${box.heading} and ${o.kind} ${o.ahead.toFixed(1)}`)))
 const clashes = (props: Prop[]) => props.flatMap((a, i) => props.slice(i + 1).filter((b) => touch(a, b)).map((b) => `${a.kind} ${a.ahead.toFixed(1)} and ${b.kind} ${b.ahead.toFixed(1)}`))
 const JOBS: Job[] = ['general', 'repair', 'slab', 'trench', 'lights', 'resurfacing']
 
@@ -51,6 +59,7 @@ describe('a work site', () => {
     for (const size of ['small', 'medium', 'large'] as const) for (const width of [15, 23, 30, 45, 60, null]) for (const lasts of ['hours', 'days', 'months'] as const) for (const stage of [1, 2, 3, 4] as const) {
       const site = workSite(job, size, width, lasts, stage), props = [...site.isolation, ...site.front, ...site.stock], name = `${size} ${width} ${lasts} ${stage}`
       expect(clashes(props), name).toEqual([])
+      expect(hit(props), name).toEqual([])
       expect(clashes(site.support)).toEqual([])
       expect(site.side, name).toBeLessThanOrEqual((width ?? 15) / 2)
       for (const p of props) { expect(Math.abs(p.ahead), name).toBeLessThan(site.half); expect(Math.abs(p.right), name).toBeLessThanOrEqual(site.side) }
@@ -163,7 +172,8 @@ describe('works on a closed stand', () => {
     expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers-kneel', 'workers-rake', 'backhoe-loader', 'fence']))
     for (const o of inside) expect(distance(o, a.stands[1])).toBeLessThan(24)
     for (const radius of [10, 14, 24]) for (const job of ['general', 'slab'] as const) {
-      expect(clashes([...standWork(radius, 'days', job)])).toEqual([])
+      expect(clashes(standWork(radius, 'days', job))).toEqual([])
+      expect(hit(standWork(radius, 'days', job))).toEqual([])
       for (const p of standWork(radius, 'days', job)) expect(Math.hypot(p.ahead, p.right)).toBeLessThan(radius)
     }
   })

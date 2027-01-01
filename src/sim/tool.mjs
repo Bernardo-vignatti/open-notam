@@ -26,7 +26,7 @@ function readCfg(file) {
 const LIGHT = { color: 'object', intensity: 'number', cone_angle: 'number', has_symmetry: 'boolean', flash_frequency: 'number', flash_duration: 'number', flash_phase: 'number', rotation_speed: 'number', day_night_cycle: 'boolean' }
 /** The lights of a version, as text to compare them. Each must have all that the exporter of Asobo writes. */
 function lightsIn(gltf, file) {
-  const lights = gltf.scenes[0].nodes.map((n) => gltf.nodes[n]).filter((n) => n.extensions?.ASOBO_macro_light)
+  const lights = gltf.nodes.filter((n) => n.extensions?.ASOBO_macro_light)
   if (lights.length && !gltf.extensionsUsed?.includes('ASOBO_macro_light')) fail(`${file} does not say that it has lights`)
   for (const { name, translation, rotation, extensions: { ASOBO_macro_light: light } } of lights) {
     for (const [key, type] of Object.entries(LIGHT)) if (typeof light[key] !== type) fail(`${file}: ${name} has no ${key}`)
@@ -34,6 +34,26 @@ function lightsIn(gltf, file) {
     if (light.flash_frequency && !(light.flash_duration > 0 && light.flash_duration < 60 / light.flash_frequency)) fail(`${file}: ${name} does not flash`)
   }
   return JSON.stringify(lights)
+}
+
+/** What moves in a version and for how long, as text to compare it. Every node must be in the scene once, or it would not be seen. */
+function movesIn(gltf, file, name, numbers) {
+  const seen = []
+  for (const next = [...gltf.scenes[0].nodes]; next.length;) { const n = next.pop(); seen.push(n); next.push(...(gltf.nodes[n]?.children ?? [])) }
+  if (new Set(seen).size !== seen.length || seen.some((n) => !gltf.nodes[n])) fail(`${file} has a part in two places, or one that is not there`)
+  const { channels = [], samplers = [] } = gltf.animations?.find((a) => a.name === name) ?? fail(`${file} has no animation ${name}, and that stops it in the other versions`), ways = { rotation: 4, translation: 3, scale: 3 }
+  const ends = new Set(channels.map(({ sampler, target: { node, path } }) => {
+    const [input, output] = [samplers[sampler].input, samplers[sampler].output].map((i) => gltf.accessors[i]), times = numbers(samplers[sampler].input), values = numbers(samplers[sampler].output), wide = ways[path]
+    if (!seen.includes(node) || !wide || output.count !== input.count || times[0] !== 0 || times.some((t, i) => i && t <= times[i - 1]) || input.max?.[0] !== times.at(-1)) fail(`${file}: ${name} moves something in a way that makes no sense`)
+    for (let i = 0; i < input.count; i++) {
+      const value = values.slice(i * wide, (i + 1) * wide)
+      if (path === 'rotation' && Math.abs(Math.hypot(...value) - 1) > 1e-3) fail(`${file}: ${name} turns ${gltf.nodes[node].name} by nothing that is a turn`)
+      if (path === 'scale' && Math.max(...value) - Math.min(...value) > 1e-3) fail(`${file}: ${name} squeezes ${gltf.nodes[node].name}, and the simulator does that wrong`)
+    }
+    return times.at(-1)
+  }))
+  if (ends.size !== 1) fail(`${file}: not all of ${name} ends at the same moment`)
+  return JSON.stringify([...ends, ...channels.map(({ target: { node, path } }) => `${gltf.nodes[node].name} ${path}`)])
 }
 
 const titles = new Set(), guids = new Set()
@@ -55,7 +75,13 @@ function simObject(dir, to) {
     guids.add(guid)
     const lods = [...xml.matchAll(/<LOD minSize="([\d.]+)" ModelFile="([^"]+)"\/>/g)].map((m) => ({ size: Number(m[1]), file: join(models, m[2]) }))
     if (!lods.length) fail(`${main} has no LOD`)
-    let shining
+    const animation = /<Animation\b([^>]*)\/>/.exec(xml)?.[1], given = Object.fromEntries([...(animation ?? '').matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
+    if (animation) {
+      if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(given.guid) || guids.has(given.guid)) fail(`${main}: the GUID of its animation is wrong or used twice`)
+      if (given.type !== 'Standard' || given.typeParam?.split(',').some((w) => !['AutoPlay', 'Random'].includes(w)) || !given.typeParam.includes('AutoPlay')) fail(`${main}: nothing starts its animation`)
+      guids.add(given.guid)
+    }
+    let shining, moving
     lods.forEach(({ size, file }, i) => {
       if (i && size >= lods[i - 1].size) fail(`${main}: LOD${i} is not for a smaller size than the one before`)
       const gltf = JSON.parse(readFileSync(file, 'utf8')), bin = join(dirname(file), gltf.buffers[0].uri)
@@ -63,6 +89,10 @@ function simObject(dir, to) {
       if (statSync(bin).size !== gltf.buffers[0].byteLength) fail(`${bin} does not have the size it should`)
       const lights = lightsIn(gltf, file)
       if (lights !== (shining ??= lights)) fail(`${file} does not have the same lights as the first version, and they would appear out of nothing`)
+      const bytes = gltf.animations && readFileSync(bin), numbers = (n) => { const { bufferView, count, type } = gltf.accessors[n]; return Array.from({ length: count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[type] }, (_, k) => bytes.readFloatLE(gltf.bufferViews[bufferView].byteOffset + k * 4)) }
+      if (!animation !== !gltf.animations) fail(`${file} ${animation ? 'does not move' : 'moves'}, and ${main} says something else`)
+      const moves = animation && movesIn(gltf, file, given.name, numbers)
+      if (moves !== (moving ??= moves)) fail(`${file} does not move like the first version`)
       if (!i) for (const [, node] of xml.matchAll(/<Component ID="\w+" Node="(\w+)">/g)) if (!gltf.nodes.some((n) => n.name === node && n.mesh !== undefined)) fail(`${main} wants to change ${node}, and ${file} has no such piece`)
       for (const { bufferView, count, componentType, type } of gltf.accessors) {
         const bytes = count * { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[type] * { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[componentType], view = gltf.bufferViews[bufferView]

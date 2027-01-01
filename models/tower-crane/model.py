@@ -2,6 +2,7 @@
 # Tower crane of the 175 tm class on a ballasted base: 40 m under the hook, 50 m of jib, its end in the red and white of obstacles, red lights on top. Metres, Z up, the jib to -Y; the operator's cab is on +X.
 # joined: frame frame, mast mast, mast rungs, rungs rungs, jib_y jib_y, jib_w jib_w, jib_r jib_r, jib_y jib_w, jib_w jib_r, tip tip, tip jib_w, pivot pivot, head head, head pivot, deck deck, rails rails, bars plates, bars lugs, bars crown, basket basket, brackets collar, brackets mast, crown_pins crown, head crown, hinge_pins deck, rails_back rails_back, lug_pins lugs, lug_pins bars, sheave_pins sheaves, trolley_pins sheaves, trolley_pins trolley, drum drum, drum winch_frame, power floors, hinge_pins hinges, hinges jib_y, hinges pivot, hook_pin hook_block, hook_pin hook_sheave, joints jib_*, joints tip, lamp_post lamp_post, lugs lugs, mast_pins mast, ropes sheaves, sheave_pins sheave_plates
 from kit import *
+from moves import about, moving, slid, smoothly
 
 FINISHES["paint_red"] = dict(color=(0.72, 0.09, 0.05), rough=0.42)
 FOOT, RAIL = 2.25, 0.80       # where the feet and the main girders are
@@ -67,10 +68,11 @@ if LOD:
             for s in SIDES:
                 for a, b, c, d in ((-1, 1, 0.1, 1.5), (1, -1, 1.5, 2.9)):
                     yellow += [sheet((M * a, M * s, z + c), (M * b, M * s, z + d), 0.04, (0, 0, 1)), sheet((M * s, M * a, z + c), (M * s, M * b, z + d), 0.04, (0, 0, 1))]
-        yellow += [box(1.5, 1.5, 2.9, (0, 0, TOP + 2.25)), box(1.9, 1.9, 0.22, (0, 0, TOP + 0.85))]
+        yellow += [box(5.0, 0.20, 0.45, (0, RAIL * k, 0.775)) for k in SIDES] + [box(0.20, 5.0, 0.45, (FOOT * k, 0, 0.775)) for k in SIDES]
+        part("mast", "paint_yellow", yellow)
+        yellow = [box(1.5, 1.5, 2.9, (0, 0, TOP + 2.25)), box(1.9, 1.9, 0.22, (0, 0, TOP + 0.85))]
         yellow += [bar((0.66 * i, 0.66 * j, 40.7), (0.14 * i, 0.20 * j, PEAK), 0.07, 4) for i in SIDES for j in SIDES] + [box(0.9, 0.9, 0.10, (0, 0, 42.8)), box(0.45, 0.65, 0.35, (0, 0, PEAK))]
         yellow += [box(0.12, END - BACK, 0.30, (0.75 * k, (BACK + END) / 2, J - 0.05)) for k in SIDES]
-        yellow += [box(5.0, 0.20, 0.45, (0, RAIL * k, 0.775)) for k in SIDES] + [box(0.20, 5.0, 0.45, (FOOT * k, 0, 0.775)) for k in SIDES]
 
         def lattice(a, b, last=False):
             out = [box(0.12, abs(low_node(b) - low_node(a)), 0.12, (HALF * k, (low_node(a) + low_node(b)) / 2, J)) for k in SIDES] + [bar((0, top_node(a), J + H), (0, top_node(b - 1 if last else b), J + H), 0.06, 4)]
@@ -79,22 +81,45 @@ if LOD:
                     out += [sheet((HALF * k, low_node(i), J), (0, top_node(i + 0.5), J + H), 0.05, (0, 1, 0)), sheet((0, top_node(i + 0.5), J + H), (HALF * k, low_node(i + 2), J), 0.05, (0, 1, 0))]
                 out.append(sheet((-HALF, low_node(i), J), (HALF, low_node(i + 2), J), 0.05, (0, 1, 0)))
             return out
+        part("foot", "concrete_grey", [box(4.30, 1.20, 2.66, (0, 1.68 * k, 2.35)) for k in SIDES], [box(1.1, 1.1, 0.25, (FOOT * i, FOOT * j, 0.05)) for i in SIDES for j in SIDES])
+        part("dark", "paint_dark", box(2.9, 2.9, 0.06, (0, 0, DECK)), [box(0.3, 0.3, 0.4, (FOOT * i, FOOT * j, 0.36)) for i in SIDES for j in SIDES])
+        carried_by("top")
         part("yellow", "paint_yellow", yellow, lattice(0, 24))
         part("white", "paint_white", lattice(24, 28), lattice(32, 36))
         part("redpaint", "paint_red", lattice(28, 32), lattice(36, 40, True))
         part("cab", "paint_white", prism([(-0.10, 38.22), (-1.45, 38.22), (-2.02, 38.85), (-2.08, 39.55), (-1.95, 40.32), (-0.10, 40.36)], "x", 0.96, 2.24))
         part("glass", "glass_dark", [box(0.02, 1.35, 1.25, (x, -1.15, 39.55)) for x in (0.95, 2.25)], box(1.1, 0.03, 1.2, (1.6, -2.075, 39.45)))
-        part("ballast", "concrete_grey", [box(4.30, 1.20, 2.66, (0, 1.68 * k, 2.35)) for k in SIDES], box(1.2, 2.15, 2.9, (0, 12.4, 38.95)), [box(1.1, 1.1, 0.25, (FOOT * i, FOOT * j, 0.05)) for i in SIDES for j in SIDES])
-        part("dark", "paint_dark", box(2.9, 2.9, 0.06, (0, 0, DECK)), box(1.5, 10.0, 0.04, (0, 5.9, J + 0.12)), box(1.0, 1.5, 0.85, (0, 8.3, J + 0.60)), box(0.45, 1.5, 1.6, (-0.45, 3.8, J + 0.95)), box(1.7, 1.5, 0.30, (0, TROLLEY, J - 0.28)), [box(0.3, 0.3, 0.4, (FOOT * i, FOOT * j, 0.36)) for i in SIDES for j in SIDES])
-        part("rope", "metal_black", [bar(p, q, 0.032, 3) for p, q in TIES[::2] + HOLDS], [box(0.03, 0.03, J - 0.3 - HOOK, (0, TROLLEY + 0.22 * j, (J - 0.3 + HOOK) / 2)) for j in SIDES], box(0.03, 48, 0.03, (0, -25.5, J - 0.22)))
+        part("ballast", "concrete_grey", box(1.2, 2.15, 2.9, (0, 12.4, 38.95)))
+        part("dark", "paint_dark", box(1.5, 10.0, 0.04, (0, 5.9, J + 0.12)), box(1.0, 1.5, 0.85, (0, 8.3, J + 0.60)), box(0.45, 1.5, 1.6, (-0.45, 3.8, J + 0.95)))
+        part("rope", "metal_black", [bar(p, q, 0.032, 3) for p, q in TIES[::2] + HOLDS], box(0.03, 48, 0.03, (0, -25.5, J - 0.22)))
         part("rails", "metal_galvanised", [box(0.03, 10.0, 0.04, (0.84 * k, 6.0, J + z)) for k in SIDES for z in (0.62, 1.15)])
-        part("block", "paint_yellow", box(0.22, 0.5, 0.75, (0, TROLLEY, HOOK)))
+        part("trolley", "paint_dark", box(1.7, 1.5, 0.30, (0, TROLLEY, J - 0.28)), moves="trolley")
+        part("falls", "metal_black", [box(0.03, 0.03, J - 0.3 - HOOK, (0, TROLLEY + 0.22 * j, (J - 0.3 + HOOK) / 2)) for j in SIDES], moves="hook")
+        part("block", "paint_yellow", box(0.22, 0.5, 0.75, (0, TROLLEY, HOOK)), moves="hook")
     else:
-        part("mast", "paint_yellow", box(1.15, 1.15, 40.0, (0, 0, 20.6)), prism([(-0.6, 40.6), (0.6, 40.6), (0, PEAK + 0.3)], "x", -0.3, 0.3), prism([(-0.55, J - 0.05), (0.55, J - 0.05), (0, J + 0.9)], "y", -31, 10.0))
+        part("mast", "paint_yellow", box(1.15, 1.15, 40.0, (0, 0, 20.6)))
+        part("foot", "concrete_grey", box(4.3, 4.3, 3.2, (0, 0, 2.0)))
+        carried_by("top")
+        part("arms", "paint_yellow", prism([(-0.6, 40.6), (0.6, 40.6), (0, PEAK + 0.3)], "x", -0.3, 0.3), prism([(-0.55, J - 0.05), (0.55, J - 0.05), (0, J + 0.9)], "y", -31, 10.0))
         part("end", "paint_red", prism([(-0.55, J - 0.05), (0.55, J - 0.05), (0, J + 0.9)], "y", TIP, -31))
-        part("ballast", "concrete_grey", box(4.3, 4.3, 3.2, (0, 0, 2.0)), box(1.3, 5.0, 2.4, (0, 11.2, 39.4)))
+        part("ballast", "concrete_grey", box(1.3, 5.0, 2.4, (0, 11.2, 39.4)))
     part("red", "lamp_red", box(0.22, 0.22, 0.26, (0, 0, PEAK + 1.45)) if near else prism([(-0.15, PEAK + 1.3), (0.15, PEAK + 1.3), (0, PEAK + 1.6)], "x", -0.15, 0.15), *([box(0.2, 0.2, 0.22, (0, TIP - 0.05, J + 0.62)), box(0.2, 0.2, 0.22, (0, END, J + 1.38))] if near else []))
     save()
+
+# --- It turns slowly to one side and to the other, as if it were bringing a load, while the trolley goes out and back. The hook sways after it.
+EVERY, SWAYS, HANGS = 84.0, 14, (0, TROLLEY, J - 0.40)
+way = smoothly(EVERY, (0.0, 0, 0), (5.0, 0, 0), (9.0, 5, 0), (20.0, 32, 6), (25.0, 37, 8), (33.0, 37, 8), (38.0, 32, 7), (54.0, -20, -8), (59.0, -26, -10), (67.0, -26, -10), (72.0, -21, -9), (80.0, -3, -1))
+
+
+def pose(t):
+    turn, out = way(t)
+    top = Matrix.Rotation(rad(turn), 4, "Z")
+    trolley = top @ slid(y=-out)
+    sway = 0.5 + 0.9 * (1 - cos(720 * t / EVERY)) / 2
+    return dict(top=top, trolley=trolley, hook=trolley @ about(HANGS, "Y", sway * sin(360 * SWAYS * t / EVERY)) @ about(HANGS, "X", 0.4 * sway * cos(360 * SWAYS * t / EVERY)))
+
+
+moving(EVERY, dict(top=(None, (0, 0, J)), trolley=("top", (0, TROLLEY, J)), hook=("trolley", HANGS)), pose)
 
 # --- Base: concrete feet, screw jacks, girders, ballast on both sides
 part("pads", "concrete_grey", [bevel(box(1.10, 1.10, 0.30, (FOOT * i, FOOT * j, 0.03)), (lambda p, d: True, 0.02), segs=2) for i in SIDES for j in SIDES], detail=1.7)
@@ -149,6 +174,7 @@ part("rails", "metal_galvanised", [rot(copy(m), z=90 * n) for n in range(4) for 
 part("slew", "metal_worn", turned([(TOP + 0.76, 0.55), (TOP + 0.76, 0.93), (TOP + 0.86, 0.93), (TOP + 0.86, 0.90), (TOP + 0.98, 0.90), (TOP + 0.98, 0.55)], 40, "z"), detail=0.6)
 part("teeth", "metal_black", [move(rot(box(0.05, 0.030, 0.085), z=a), 0.945 * cos(a), 0.945 * sin(a), TOP + 0.81) for a in range(0, 360, 10)], detail=0.3)
 B = TOP + 0.98
+carried_by("top")
 part("pivot", "paint_yellow", box(1.90, 1.90, 0.10, (0, 0, B + 0.05), 0.012, 1), [post(0.72 * i, 0.72 * j, B + 0.10, 40.72, 0.18) for i in SIDES for j in SIDES], [box(1.60, 0.14, 0.16, (0, 0.72 * j, 40.64), 0.01, 1) for j in SIDES], [box(0.14, 1.60, 0.16, (0.72 * i, 0, 40.64), 0.01, 1) for i in SIDES],
      [bar((0.72 * i, -0.72 * a, B + 0.15), (0.72 * i, 0.72 * a, 40.50), 0.045, 8) for i in SIDES for a in SIDES], [box(1.36, 0.16, 0.20, (0, 0.74 * j, J), 0.01, 1) for j in SIDES], [box(0.16, 1.36, 0.14, (0.74 * i, 0, J - 1.5), 0.01, 1) for i in SIDES], detail=0.7)
 motors = [(0.48 * k, 0.46 * k) for k in SIDES]
@@ -243,13 +269,15 @@ part("sheaves", "metal_worn", [turned([(-0.030, 0), (-0.030, r), (-0.014, r), (0
 part("sheave_plates", "paint_yellow", [prism(hull((0.10, J + 0.20), (-0.26, J - 0.02), 0.13, 0.13), "x", 0.052 * k - 0.008, 0.052 * k + 0.008) for k in SIDES], [box(0.118, 0.40, 0.04, (0, -0.50, J + 0.085), 0.004, 1)])
 part("sheave_pins", "metal_zinc", [cyl(0.030, 0.15, "x", (0, y, z), 12) for y, z in ((0.10, J + 0.20), (-0.26, J - 0.02))])
 R_ = J - 0.02 - 0.180
-part("ropes", "metal_black", tube([(0, W - 0.18, WZ + 0.18), (0, 0.18, J + 0.365), (0, 0.02, J + 0.345), (0, -0.075, J + 0.22), (0, -0.085, J), (0, -0.15, J - 0.15), (0, -0.27, R_), (0, TROLLEY + 0.40, R_ - 0.02)], 0.011, 6), tube([(0, TROLLEY - 0.40, R_ - 0.02), (0, TIP + 0.12, R_)], 0.011, 6), tube([(0.30, START - 0.1, J - 0.10), (0.30, TROLLEY + 0.70, J - 0.14)], 0.007, 5), tube([(0.30, TROLLEY - 0.70, J - 0.14), (0.30, TIP + 0.10, J - 0.10)], 0.007, 5), detail=0.3)
+part("ropes", "metal_black", tube([(0, W - 0.18, WZ + 0.18), (0, 0.18, J + 0.365), (0, 0.02, J + 0.345), (0, -0.075, J + 0.22), (0, -0.085, J), (0, -0.15, J - 0.15), (0, -0.27, R_), (0, TIP + 0.12, R_)], 0.011, 6), tube([(0.30, START - 0.1, J - 0.047), (0.30, TIP + 0.10, J - 0.047)], 0.007, 5), detail=0.3)
 part("anchor", "metal_black", box(0.10, 0.12, 0.20, (0, TIP + 0.06, J - 0.15), 0.01, 1), [box(0.05, 0.10, 0.12, (0.30, y, J - 0.06), 0.006, 1) for y in (TIP + 0.06, START - 0.08)], detail=0.4)
-part("trolley", "paint_yellow", [prism(fillet([(TROLLEY - 0.80, J + 0.14), (TROLLEY - 0.80, J - 0.20), (TROLLEY - 0.52, J - 0.50), (TROLLEY + 0.52, J - 0.50), (TROLLEY + 0.80, J - 0.20), (TROLLEY + 0.80, J + 0.14)], 0.05, 2), "x", 0.815 * k - 0.010, 0.815 * k + 0.010) for k in SIDES], [box(1.62, 0.10, 0.12, (0, TROLLEY + 0.66 * s, J - 0.17), 0.008, 1) for s in SIDES], [prism(fillet([(TROLLEY - 0.62, J - 0.23), (TROLLEY - 0.50, J - 0.47), (TROLLEY + 0.50, J - 0.47), (TROLLEY + 0.62, J - 0.23)], 0.03, 2), "x", 0.060 * k - 0.008, 0.060 * k + 0.008) for k in SIDES])
+carried_by("trolley")
+part("trolley", "paint_yellow", [prism(fillet([(TROLLEY - 0.80, J + 0.14), (TROLLEY - 0.80, J - 0.20), (TROLLEY - 0.52, J - 0.50), (TROLLEY + 0.52, J - 0.50), (TROLLEY + 0.80, J - 0.20), (TROLLEY + 0.80, J + 0.14)], 0.05, 2), "x", 0.815 * k - 0.010, 0.815 * k + 0.010) for k in SIDES], [box(1.62, 0.10, 0.09, (0, TROLLEY + 0.66 * s, J - 0.125), 0.008, 1) for s in SIDES], [prism(fillet([(TROLLEY - 0.62, J - 0.23), (TROLLEY - 0.50, J - 0.47), (TROLLEY + 0.50, J - 0.47), (TROLLEY + 0.62, J - 0.23)], 0.03, 2), "x", 0.060 * k - 0.008, 0.060 * k + 0.008) for k in SIDES])
 part("trolley_pins", "metal_zinc", [cyl(0.026, 1.66, "x", (0, TROLLEY + 0.39 * s, J - 0.39), 12) for s in SIDES], [cyl(0.018, 0.10, "x", (0.79 * k, TROLLEY + 0.62 * s, J + 0.028), 8) for k in SIDES for s in SIDES], detail=0.5)
 part("trolley_wheels", "metal_worn", [cyl(0.072, 0.045, "x", (0.758 * k, TROLLEY + 0.62 * s, J + 0.028), 18, 0.006) for k in SIDES for s in SIDES], detail=0.5)
 cage = [(0.90, TROLLEY - 0.45), (1.60, TROLLEY - 0.45), (1.60, TROLLEY + 0.45), (0.90, TROLLEY + 0.45)]
 part("basket", "metal_galvanised", box(0.72, 0.92, 0.02, (1.25, TROLLEY, J - 1.20)), [tube([(*p, J - 1.20 + z) for p in cage] + [(*cage[0], J - 1.20 + z)], 0.014, 6) for z in (0.55, 1.08)], [bar((*p, J - 1.20), (*p, J - 0.11), 0.016, 6) for p in cage], [bar((0.905, TROLLEY + 0.45 * s, J - 0.13), (0.82, TROLLEY + 0.45 * s, J - 0.13), 0.020, 6) for s in SIDES], detail=0.5)
+carried_by("hook")
 part("falls", "metal_black", [bar((0, TROLLEY + 0.22 * s, J - 0.40), (0, TROLLEY + 0.22 * s, HOOK + 0.30), 0.011, 6) for s in SIDES], detail=0.3)
 hy, hz = TROLLEY, HOOK
 part("hook_sheave", "metal_worn", turned([(-0.034, 0), (-0.034, 0.235), (-0.014, 0.235), (0, 0.210), (0.014, 0.235), (0.034, 0.235), (0.034, 0)], 26, "x", (0, hy, hz + 0.30)), detail=0.6)
@@ -265,6 +293,7 @@ for i, (y, z) in enumerate(curl):
 part("hook", "metal_worn", outwards(loft(rings)))
 
 # --- The drive of the trolley, inside the foot of the jib
+carried_by("top")
 part("drive", "paint_grey", turned([(0, 0), (0, 0.10), (0.30, 0.10), (0.31, 0)], 18, "x", (-0.36, -4.27, J + 0.19)), box(0.10, 0.22, 0.24, (-0.02, -4.27, J + 0.15), 0.015), box(0.70, 0.36, 0.02, (0, -4.27, J + 0.027)), detail=0.5)
 part("drive_drum", "metal_worn", cyl(0.085, 0.26, "x", (0.16, -4.27, J + 0.19), 18), [cyl(0.125, 0.014, "x", (x, -4.27, J + 0.19), 20) for x in (0.04, 0.29)], detail=0.5)
 

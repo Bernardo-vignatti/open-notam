@@ -1,10 +1,12 @@
 """Pictures of finished models, from the same glTF files MSFS gets.
 
-Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk|night> <Name[:lod][@x,y,heading]> ...
+Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk|night> <Name[:lod][@x,y,heading[,second]]> ...
 A path to a .glb in place of a name shows a model that was not painted yet.
 GROUND=file.json puts taxiways, stands and grass under them instead of the slabs (see scripts/preview-scene.mjs).
 At dusk and at night the lights of packaged objects (npm run objects) are on. With {} in the name of the picture there is one
 for each light that flashes at its own moment, in linear colours and with nothing else on, and one for all the rest: add them up to see them flash.
+SECONDS=3 shows the machines three seconds into their movement, and SECONDS=0,12,15 makes one picture after the other from there to second 12, 15 for
+each second, with their numbers at the %04d in the name of the picture. A second in the place of an object starts it that much later in its movement.
 EXPOSURE=1 makes it one stop brighter: with no sky in the picture, a pavement looks dark.
 """
 import faulthandler
@@ -16,7 +18,10 @@ import traceback
 
 import bpy
 import mathutils.noise
-from mathutils import Quaternion, Vector
+from mathutils import Matrix, Quaternion, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from moves import Moves  # noqa: E402
 
 faulthandler.dump_traceback_later(600, exit=True)
 sys.excepthook = lambda *e: (traceback.print_exception(*e), sys.stderr.flush(), os._exit(1))
@@ -28,12 +33,12 @@ scene = bpy.context.scene
 dark = light in ("dusk", "night")
 
 
-def lights_in(path):
-    """The lights of a file, as the simulator gets them."""
+def lights_in(path, joints):
+    """The lights of a file, as the simulator gets them. joints: what was read from it, for those that go with a part that moves."""
     if not dark or path.endswith(".glb"):
         return []
-    made = []
-    for node in json.load(open(path))["nodes"]:
+    made, nodes = [], json.load(open(path))["nodes"]
+    for i, node in enumerate(nodes):
         given = node.get("extensions", {}).get("ASOBO_macro_light")
         if not given:
             continue
@@ -48,37 +53,82 @@ def lights_in(path):
         o.location, o.rotation_euler = (x, -z, y), Vector((way.x, -way.z, way.y)).to_track_quat("-Z", "Y").to_euler()
         o["turn"] = tuple(given[k] for k in ("flash_frequency", "flash_duration", "flash_phase"))
         scene.collection.objects.link(o)
+        carrier = next((n["name"] for n in nodes if i in n.get("children", [])), None)
+        o.parent = next((j for j in joints if j.type == "EMPTY" and j.name.split(".")[0] == carrier), None)
         made.append(o)
     return made
 
 
-read = {}
+def copied(o, parent, twins):
+    """Another one of the same, with all that goes with it: same mesh and paint."""
+    twin = twins[o] = o.copy()
+    scene.collection.objects.link(twin)
+    twin.parent = parent
+    twin.matrix_parent_inverse = o.matrix_parent_inverse
+    for child in o.children:
+        copied(child, twin, twins)
+
+
+def curves_of(o):
+    """How Blender understood the animation of an object, and from then on it stands still."""
+    given = o.animation_data
+    if not given:
+        return []
+    action, slot = given.action, given.action_slot
+    if not action and given.nla_tracks:
+        action, slot = given.nla_tracks[0].strips[0].action, given.nla_tracks[0].strips[0].action_slot
+    found = [(c.data_path, c.array_index, c) for c in action.layers[0].strips[0].channelbag(slot).fcurves]
+    o.animation_data_clear()
+    return found
+
+
+read, moving = {}, []
+
+
+def move(second):
+    for what, start, *how in moving:
+        if what == "painted":
+            curves, length = how
+            for o, path, index, curve in curves:
+                getattr(o, path)[index] = curve.evaluate((second + start) % length * scene.render.fps / scene.render.fps_base)
+        else:
+            moves, parts = how
+            here = moves((second + start) % moves.seconds)
+            for o, rest in parts:
+                o.matrix_basis = here[o.get("moves")] @ rest
+
+
 for item in wanted:
     what, _, place = item.partition("@")
     name, _, lod = what.partition(":")
-    x, y, heading = numbers(place) if place else (0, 0, 0)
+    x, y, heading, start = [*(numbers(place) if place else (0, 0, 0)), 0][:4]
     holder = bpy.data.objects.new(name, None)
     scene.collection.objects.link(holder)
     if what in read:
-        # Another one of the same: same mesh and paint.
-        for o in read[what]:
-            twin = o.copy()
-            scene.collection.objects.link(twin)
-            twin.parent = holder
+        twins = {}
+        for o in read[what][0]:
+            copied(o, holder, twins)
+        curves = [(twins[o], *rest) for o, *rest in read[what][1]]
     else:
         before = set(bpy.data.objects)
         path = name if name.endswith(".glb") else os.path.join(folder, f"OpenNOTAM_{name}_LOD{lod or 0}.gltf")
         bpy.ops.import_scene.gltf(filepath=path)
-        lamps = lights_in(path)
+        lamps = lights_in(path, set(bpy.data.objects) - before)
         for o in set(bpy.data.objects) - before - set(lamps):
-            if o.name.startswith("flash_"):
+            if lamps and o.name.startswith("flash_"):
                 # Its glass has a paint of its own, to shine at its own moments.
                 turns = sorted({tuple(l["turn"]) for l in lamps if l["turn"][0]}, key=lambda turn: turn[2])
                 o.data.materials[0] = o.data.materials[0].copy()
                 o.data.materials[0]["turn"] = turns[int(o.name[6:].split(".")[0])]
-        read[what] = [o for o in set(bpy.data.objects) - before if o.parent is None]
-        for o in read[what]:
+        curves = [(o, *c) for o in set(bpy.data.objects) - before for c in curves_of(o)]
+        read[what] = [o for o in set(bpy.data.objects) - before if o.parent is None], curves
+        for o in read[what][0]:
             o.parent = holder
+    if curves:
+        moving.append(("painted", start, curves, max(c.range()[1] for *_, c in curves) / scene.render.fps * scene.render.fps_base))
+    elif name.endswith(".glb") and os.path.exists(name[:-4] + ".moves.json"):
+        parts = [o for o in holder.children_recursive if "moves" in o]
+        moving.append(("raw", start, Moves(name[:-4] + ".moves.json"), [(o, o.matrix_basis.copy()) for o in parts]))
     holder.location, holder.rotation_euler = (x, y, 0), (0, 0, -math.radians(heading))
 
 for material in bpy.data.materials:
@@ -274,6 +324,8 @@ scene.view_settings.view_transform = "Khronos PBR Neutral"  # keeps the hue of b
 scene.view_settings.exposure = {"day": 0.25, "late": 0.35}.get(light, 0.4) + float(os.environ.get("EXPOSURE", 0))
 scene.render.resolution_x, scene.render.resolution_y = int(width), int(height)
 scene.render.filepath = target
+if moving and "SECONDS" in os.environ:
+    move(numbers(os.environ["SECONDS"])[0])
 if "{}" in target:
     scene.render.image_settings.file_format, scene.render.use_persistent_data = "OPEN_EXR", True
     lamps = [(o, o["turn"]) for o in scene.objects if "turn" in o]
@@ -288,6 +340,15 @@ if "{}" in target:
         tree.nodes["Background"].inputs[1].default_value = 0 if turn[0] else backdrop
         scene.render.filepath = target.replace("{}", "_".join(f"{v:.4g}" for v in turn))
         bpy.ops.render.render(write_still=True)
+elif "%" in target:
+    scene.render.use_persistent_data = True
+    first, last, rate = numbers(os.environ["SECONDS"])
+    for n in range(round((last - first) * rate)):
+        scene.render.filepath = target % n
+        if not os.path.exists(scene.render.filepath):  # several may share the work, or go on with it
+            open(scene.render.filepath, "w").close()
+            move(first + n / rate)
+            bpy.ops.render.render(write_still=True)
 else:
     bpy.ops.render.render(write_still=True)
 sys.stdout.flush()

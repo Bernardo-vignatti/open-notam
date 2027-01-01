@@ -65,6 +65,6 @@ This part needs Windows, MSFS 2020 and its SDK. To get the SDK, turn on Develope
 
 If it does not find something, tell it where that is: `build.cmd -Sdk "D:\MSFS SDK" -Community "D:\Packages\Community"`.
 
-`scripts/build-objects.mjs` gives each object its folder. MSFS hides a model with too many vertices for its size on the screen, so each one gets up to seven versions, and the script keeps the ones that look most like the original. It also puts in the lights and makes them flash ([how](models/README.md)). `src/sim/tool.mjs` is a make-believe package tool, which is strict about what the documentation says. The tests use it, as the real one needs the simulator.
+`scripts/build-objects.mjs` gives each object its folder. MSFS hides a model with too many vertices for its size on the screen, so each one gets up to seven versions, and the script keeps the ones that look most like the original. It also puts in the lights, makes them flash, and has the machines move ([how](models/README.md)). `src/sim/tool.mjs` is a make-believe package tool, which is strict about what the documentation says. The tests use it, as the real one needs the simulator.
 
 The link from outside the simulator lives in `src/main/msfs/`, the fake simulator in `src/sim/` and what both sides share in `src/shared/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.

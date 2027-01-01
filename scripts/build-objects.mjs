@@ -7,9 +7,10 @@ import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import sharp from 'sharp'
 import { TITLES } from '../src/shared/engine.ts'
-import { apart, glowOf, lightsOf, turnsOf, withLights } from './lights.ts'
+import { apart, atOnce, glowOf, lightsOf, turnsOf, withLights } from './lights.ts'
 import { mostDraws, mostVertices, readModel, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
+import { fewer, WORK } from './moves.ts'
 import { open, save, shrink, used } from './pictures.ts'
 
 const { MODELS = '.models/msfs', PACKAGE = '.package' } = process.env
@@ -42,7 +43,7 @@ async function readModels(title, lights) {
       return Math.max(data[at], data[at + 1] ?? 0, data[at + 2] ?? 0) > 24
     }
     // The simple ones are not that exact, and have room for one piece more, so there all of it flashes together.
-    return lod < 2 ? apart(model, lights, glows, 0.015) : apart(model, lights, glows, 0.08, turnsOf(lights).slice(0, 1))
+    return lod < 2 ? apart(model, lights, glows, 0.015) : apart(model, lights, glows, 0.08, atOnce(turnsOf(lights)))
   }))
 }
 
@@ -81,11 +82,14 @@ async function versionsOf(title, lights) {
   return { small, versions: all.map((v, i) => ({ ...v, size: i === all.length - 1 ? 0 : Math.max(0.01, smallestSize(verticesOf(v.model) / ROOM)) })) }
 }
 
+const given = (title, what) => { const file = join(MODELS, `${title}_${what}.json`); return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined }
+const guidOf = (name) => { const h = createHash('md5').update(name).digest('hex'); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-') }
 const same = (from, to) => { try { linkSync(from, to) } catch { copyFileSync(from, to) } }
 
 async function build(kind) {
-  const title = TITLES[kind], file = join(MODELS, `${title}_LAMPS.json`), lights = existsSync(file) ? lightsOf(kind, JSON.parse(readFileSync(file, 'utf8'))) : []
+  const title = TITLES[kind], lights = lightsOf(kind, given(title, 'LAMPS') ?? []), moves = given(title, 'MOVES')
   const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights), pictures = new Map(), glow = glowOf(lights)
+  if (moves) for (const v of versions) v.model = fewer(v.model, moves, mostDraws(v.size))
   rmSync(dir, { recursive: true, force: true })
   for (const part of ['model', 'texture']) mkdirSync(join(dir, part), { recursive: true })
   for (const [i, { model, paint }] of versions.entries()) {
@@ -93,7 +97,7 @@ async function build(kind) {
       const name = paint === 'small' && !isPlain(uri) ? uri.replace(`${title}_`, `${title}_SMALL_`) : uri
       pictures.set(name, { uri, ready: (paint === 'small' || isPlain(uri)) && small.get(uri) })
       return `../texture/${name}`
-    })
+    }, moves)
     for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, 'model', name), content)
   }
   let texels = 0
@@ -108,16 +112,17 @@ async function build(kind) {
     else if (size < width) await sharp(from).resize(size).png().toFile(to)
     else same(from, to)
   }))
-  const h = createHash('md5').update(title).digest('hex')
-  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', ...(glow.length ? ['DistanceToNotAnimate=20000'] : []), '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
+  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', ...(glow.length || moves ? [`DistanceToNotAnimate=${glow.length ? 20_000 : 5000}`] : []), '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
   writeFileSync(join(dir, 'model/model.cfg'), lines('[models]', `normal=${title}.xml`))
-  writeFileSync(join(dir, `model/${title}.xml`), lines('<?xml version="1.0" encoding="utf-8"?>', `<ModelInfo version="1.0" guid="{${[h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-')}}">`, '\t<LODS>',
-    ...versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${title}_LOD${i}.gltf"/>`), '\t</LODS>', ...glow, '</ModelInfo>'))
+  writeFileSync(join(dir, `model/${title}.xml`), lines('<?xml version="1.0" encoding="utf-8"?>', `<ModelInfo version="1.0" guid="{${guidOf(title)}}">`, '\t<LODS>',
+    ...versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${title}_LOD${i}.gltf"/>`), '\t</LODS>',
+    // It runs by itself from the moment the object is seen, each one from a moment of its own.
+    ...(moves ? [`\t<Animation name="${WORK}" guid="${guidOf(`${title} ${WORK}`)}" type="Standard" typeParam="AutoPlay,Random"/>`] : []), ...glow, '</ModelInfo>'))
   for (const [i, { model, size }] of versions.entries()) {
     const vertices = verticesOf(model), draws = model.pieces.length
     if (vertices > mostVertices(size) || draws > mostDraws(size)) throw new Error(`${title} LOD${i}: ${vertices} vertices in ${draws} draws are too many at ${(size * 100).toFixed(1)}% of the screen`)
   }
-  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), lights: lights.length, 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
+  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), lights: lights.length, moving: moves ? versions.map(({ model }) => new Set(model.pieces.map((p) => model.gltf.nodes[p.node].joint).filter(Boolean)).size).join(' ') : '', 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
 }
 
 // Each object in a thread of its own, as choosing its versions is a lot of work.

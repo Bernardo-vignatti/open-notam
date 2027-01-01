@@ -2,6 +2,7 @@
 # Single-drum soil roller of the 12 t class: smooth drum in its frame, articulated joint, curved cab, sloping hood, tractor tyres. Metres, Z up, the drum leads to -Y.
 # joined: roof cab, rods glands, frame cap, pins ram_lugs, frame frame, frame mounts, frame drum_plates, frame pins, pins joint, joint joint, joint frame, rods rams, rams pins, fenders hood, chassis chassis, chassis axle, axle axle, axle rim, axle hub, hub rim, hub nut, platform chassis, hood chassis, cab_floor cab, wheel dash, sticks sticks, scraper scraper, scraper frame, stack hood, steps steps, steps chassis, mounts drum_plates, wheel wheel, tail_weight chassis, rails platform, chassis joint
 from kit import *
+from moves import about, moving, slid, smoothly
 
 D, DR, DW = -1.50, 0.765, 1.065     # the drum: axle, radius, half its width
 A, R = 1.38, 0.80                   # rear axle, radius with the lugs
@@ -23,16 +24,17 @@ def hood_how(x, y, z):
 cab_side = [(-0.44, 1.29, 0.05), (-0.545, 1.50, 0.12), (-0.555, 2.05, 0.6), (-0.42, 2.80, 0.16), (-0.16, 2.93, 0.25), (0.62, 2.965, 0.12), (0.86, 2.86, 0.10), (0.95, 2.10, 0.6), (0.93, 1.29, 0.05)]
 hood_side = [(1.00, 0.98, 0.05), (1.00, 1.985, 0.07), (1.55, 1.975, 0.5), (2.35, 1.77, 0.35), (2.70, 1.45, 0.16), (2.74, 0.98, 0.08)]
 
+carried_by("machine")
 if LOD:
     near = LOD == 2
     if near:
-        part("drum", "metal_worn", cyl(DR, 2 * DW, "x", (0, D, DR), 20))
+        part("drum", "metal_worn", cyl(DR, 2 * DW, "x", (0, D, DR), 20), moves="drum")
         part("yellow", "paint_yellow", [box(0.10, 1.96, 0.20, (1.135 * k, D, 0.80)) for k in SIDES], [box(2.36, 0.22, 0.28, (0, y, 0.80)) for y in (D - 0.90, D + 0.92)], Bend(hood_how, x=(-0.3, 0.3))(prism([(1.0, 0.98), (1.0, 1.985), (1.55, 1.965), (2.35, 1.77), (2.68, 1.42), (2.72, 0.98)], "x", -0.54, 0.54)),
              [prism(circle(0.88, (A, R), 6, 15, 160) + circle(0.85, (A, R), 6, 15, 160)[::-1], "x", 0.52 * k, 1.15 * k) for k in SIDES], Bend(cab_how, x=(-0.4, 0.4))(prism([(-0.40, 2.80), (-0.16, 2.93), (0.62, 2.965), (0.86, 2.84)], "x", -0.74, 0.74)))
         part("dark", "paint_dark", Bend(cab_how, x=(-0.4, 0.4))(prism([(-0.44, 1.29), (-0.55, 1.62), (0.95, 1.62), (0.93, 1.29)], "x", -0.735, 0.735)), box(0.80, 2.9, 0.42, (0, 1.05, 0.93)), box(1.9, 1.5, 0.10, (0, 0.24, 1.22)), box(0.40, 0.55, 0.40, (0, -0.42, 0.86)))
         part("glass", "glass_dark", Bend(cab_how, x=(-0.4, 0.4), y=(-0.2,))(prism([(-0.55, 1.62), (-0.555, 2.05), (-0.42, 2.80), (0.86, 2.84), (0.95, 2.10), (0.95, 1.62)], "x", -0.73, 0.73)))
-        part("tyres", "rubber_tyre", [cyl(R - 0.02, 0.58, "x", (0.85 * k, A, R), 18) for k in SIDES])
-        part("rims", "paint_dark", [cyl(0.36, 0.60, "x", (0.85 * k, A, R), 10) for k in SIDES])
+        part("tyres", "rubber_tyre", [cyl(R - 0.02, 0.58, "x", (0.85 * k, A, R), 18) for k in SIDES], moves="wheels")
+        part("rims", "paint_dark", [cyl(0.36, 0.60, "x", (0.85 * k, A, R), 10) for k in SIDES], moves="wheels")
         part("stack", "metal_rusty", cyl(0.045, 0.40, "z", (0.30, 1.25, 2.12), 7))
         part("beacon", "lamp_beacon", cyl(0.06, 0.15, "z", (0, 0.55, 3.06), 8))
         part("tails", "lamp_tail", [box(0.12, 0.05, 0.09, (0.36 * k, 2.70, 1.20)) for k in SIDES])
@@ -43,12 +45,28 @@ if LOD:
         part("tyres", "rubber_tyre", prism(circle(R, (A, R), 6, 30, 390), "x", -1.14, 1.14))
     save()
 
+# --- It rolls 3 m ahead and back, over and over, at the speed of a walk
+AHEAD, EVERY = 3.0, 12.0
+where = smoothly(EVERY, (0.0, 0), (0.6, 0.20), (1.5, 0.90), (3.5, 2.75), (4.2, AHEAD), (6.0, AHEAD), (6.6, AHEAD - 0.20), (7.5, AHEAD - 0.90), (9.5, 0.25), (10.2, 0))
+
+
+def pose(t):
+    ahead = float(where(t)[0])
+    whole = slid(y=-ahead)
+    # Rolling to -Y turns it that way round its axle.
+    return {"machine": whole, "drum": whole @ about((0, D, DR), "X", math.degrees(ahead / DR)), "wheels": whole @ about((0, A, R), "X", math.degrees(ahead / R))}
+
+
+moving(EVERY, {"machine": (None, (0, 0, 0)), "drum": ("machine", (0, D, DR)), "wheels": ("machine", (0, A, R))}, pose, spins=("drum", "wheels"))
+
 # --- Drum: a rolled shell, its plates set in, rubber mounts, hub
+carried_by("drum")
 part("drum", "metal_worn", turned([(-DW, DR - 0.055), (-DW, DR - 0.006), (-DW + 0.006, DR), (DW - 0.006, DR), (DW, DR - 0.006), (DW, DR - 0.055)], 72, "x", (0, D, DR)), detail=1.4)
 part("drum_plates", "metal_track", [turned([(0.88, 0), (0.88, DR - 0.050), (0.91, DR - 0.050), (0.91, 0.40), (0.94, 0.36), (0.94, 0)] if k > 0 else [(-0.88, 0), (-0.94, 0), (-0.94, 0.36), (-0.91, 0.40), (-0.91, DR - 0.050), (-0.88, DR - 0.050)], 40, "x", (0, D, DR)) for k in SIDES])
 part("mounts", "rubber_seal", [cyl(0.055, 0.12, "x", (1.00 * k, D + 0.27 * cos(a), DR + 0.27 * sin(a)), 14, 0.01) for k in SIDES for a in range(0, 360, 45)])
 part("mount_bolts", "metal_zinc", [cyl(0.018, 0.022, "x", (0.920 * k, D + 0.55 * cos(a), DR + 0.55 * sin(a)), 6) for k in SIDES for a in range(0, 360, 30)], detail=0.6)
 # --- Its frame, with scrapers in front and behind
+carried_by("machine")
 rail_ = fillet([(D - 1.02, 0.68, 0.08), (D - 1.02, 0.94, 0.10), (D - 0.62, 0.98, 0.3), (D + 0.62, 0.98, 0.3), (D + 1.04, 0.96, 0.08), (D + 1.04, 0.64, 0.08), (D + 0.62, 0.60, 0.3), (D - 0.62, 0.60, 0.3)], segs=4)
 part("frame", "paint_yellow", [bevel(prism(rail_, "x", 1.105 * k, 1.150 * k), (lambda p, d: abs(p.x) > 1.14, 0.010), segs=2) for k in SIDES], [cyl(0.40, 0.045, "x", (1.085 * k, D, DR), 36, 0.008) for k in SIDES], [bevel(box(2.26, 0.20, 0.27, (0, D - 0.915, 0.81)), (lambda p, d: abs(d.x) > 0.9, 0.05), segs=3)], [bevel(box(2.26, 0.26, 0.32, (0, D + 0.905, 0.80)), (lambda p, d: abs(d.x) > 0.9, 0.05), segs=3)], [box(0.16, 0.10, 0.10, (0.70 * k, D - 0.915, 0.985), 0.015) for k in SIDES], detail=1.4)
 part("cap", "paint_dark", [turned([(1.105, 0), (1.105, 0.24), (1.175, 0.22), (1.185, 0.12), (1.20, 0.10), (1.20, 0)] if k > 0 else [(-1.105, 0), (-1.20, 0), (-1.20, 0.10), (-1.185, 0.12), (-1.175, 0.22), (-1.105, 0.24)], 32, "x", (0, D, DR)) for k in SIDES], [cyl(0.016, 0.02, "x", (1.185 * k, D + 0.185 * cos(a), DR + 0.185 * sin(a)), 6) for k in SIDES for a in range(0, 360, 45)])
@@ -77,11 +95,13 @@ part("hoses", "rubber_seal", [hose((x, -0.10, 1.092), (x, -0.34, 1.104), (x * 1.
 part("chassis", "paint_dark", [bevel(prism(fillet([(-0.14, 0.66), (-0.14, 1.14), (2.62, 1.14), (2.62, 0.84, 0.10), (2.30, 0.70, 0.1), (0.4, 0.62, 0.2)], segs=3), "x", 0.40 * k - 0.025, 0.40 * k + 0.025), (lambda p, d: True, 0.006), segs=1) for k in SIDES], [box(0.78, 0.05, 0.36, (0, y, 0.92)) for y in (-0.10, 0.60, 2.50)], box(0.62, 1.10, 0.36, (0, 1.75, 0.86), 0.04), detail=0.7)
 part("axle", "metal_black", cyl(0.13, 2.00, "x", (0, A, R), 20), ball(0.24, (0, A, R), 20), [cyl(0.20, 0.10, "x", (0.52 * k, A, R), 24, 0.01) for k in SIDES], detail=0.5)
 at = standing(0.85, (A,), R)
+carried_by("wheels")
 part("tyre", "rubber_tyre", big_tyre(0.755, 0.285, 0.34, 44), at=at, sharp=40)
 part("tread", "rubber_tyre", chevrons(0.755, 0.285, 17, 0.045, 0.062), at=at, detail=0.9)
 part("rim", "paint_yellow", dished_rim(0.34, 0.285, 0.12, 34), at=at)
 part("hub", "paint_dark", cyl(0.14, 0.09, "x", (0.185, 0, 0), 28, 0.02), at=at)
 part("nut", "metal_zinc", ring_bolts(0.175, 0.170, 10, 0.017), at=at)
+carried_by("machine")
 part("tail_weight", "paint_dark", bevel(box(1.02, 0.16, 0.42, (0, 2.70, 0.80)), (lambda p, d: True, 0.03), segs=3), [cyl(0.03, 0.08, "y", (0.30 * k, 2.785, 0.72), 14) for k in SIDES])
 part("tail_tape", "stripe_red_white", box(0.90, 0.004, 0.10, (0, 2.782, 0.90)))
 

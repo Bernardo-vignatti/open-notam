@@ -2,6 +2,7 @@
 # Concrete mixer on the 6x4 lorry, 8 m3: leaning drum on its rollers, drive behind the cab, water tank, feed hopper with its ladder, and the chute out at the back. Metres, Z up, it drives to -Y.
 # joined: tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, roller_pins rollers, drops chute_film, drops chute, turntable chute, ladder ladder, turntable turntable
 from lorry import *
+from moves import moving
 
 LEAN, FOOT = 12.0, Vector((0, -1.02, 2.07))      # the axis of the drum, and where it starts
 DRUM = Matrix.Translation(FOOT) @ Matrix.Rotation(rad(LEAN), 4, "X")
@@ -53,9 +54,11 @@ if LOD:
     far(black=[box(0.55, 0.64, 0.55, (-0.95, -1.12, 0.76)), box(0.24, 0.20, 1.75, (0.86, -1.53, 2.05))], frame=[box(0.94, 5.4, 0.14, (0, 1.35, 1.10)), [box(0.10, 0.12, 2.1, (0.66 * k, 3.98, 2.25)) for k in SIDES], box(1.30, 0.50, 0.80, (0, 2.55, 1.55))])
     if LOD == 2:
         white, orange = banded()
+        carried_by("drum")
         part("drum", "paint_white", white, sharp=60)
         part("bands", "paint_orange", orange, sharp=60)
         part("ring", "metal_worn", leaning(turned([(RING - 0.06, 0), (RING - 0.06, 0.94), (RING + 0.06, 0.94), (RING + 0.06, 0)], 12, "y")))
+        carried_by(None)
         flat = lambda w, a, b, z: [(-w, a, z), (w, a, z), (w, b, z), (-w, b, z)]  # noqa: E731
         part("hopper", "paint_orange", [outwards(loft(q)) for q in ([flat(0.22, 3.58, 3.84, 3.06), flat(0.54, 3.44, 4.36, 3.80), flat(0.54, 3.44, 4.36, 3.93)], [flat(0.17, 4.14, 4.44, 1.80), flat(0.60, 3.80, 4.34, 2.50), flat(0.60, 3.95, 4.32, 2.95)])])
         chute = prism(gutter(0.24, 0.02, n=5), "y", 0, CHUTE)
@@ -63,7 +66,7 @@ if LOD:
         part("chute", "paint_orange", chute)
         part("water", "metal_aluminium", cyl(0.20, 1.50, "y", (-1.03, -0.15, 1.42), 8))
     else:
-        part("drum", "paint_white", leaning(turned([(0.1, 0.80), (1.8, 1.16), (4.7, 0.56)], 5, "y")))
+        part("drum", "paint_white", leaning(turned([(0.1, 0.80), (1.8, 1.16), (4.7, 0.56)], 5, "y")), moves="drum")
     save()
 
 cab(fine=False)
@@ -88,7 +91,9 @@ for x, y, z in ROLL:
 part("rollers", "metal_worn", rolls)
 part("roller_pins", "metal_black", [cyl(0.034, 0.34, "y", (x, y, z), 16, 0.005) for x, y, z in ROLL])
 
-# --- Drum: shell, open at the mouth, ring, hand hole, the drip edge
+# --- Drum: shell, open at the mouth, ring, hand hole, the drip edge. It turns six times a minute, the way that brings the concrete out
+carried_by("drum")
+moving(10, {"drum": (None, FOOT)}, lambda t: {"drum": Matrix.Translation(FOOT) @ Matrix.Rotation(rad(-36 * t), 4, DRUM.col[1].to_3d()) @ Matrix.Translation(-FOOT)}, spins=("drum",))
 inner = [(4.70, 0.548), (3.96, 0.735), (3.90, 0.0)]
 part("drum", "paint_drum", leaning(turned([(0.015, 0), (0.02, 0.45), (0.06, 0.68)] + [p for p in SHAPE] + inner, 64, "y")), detail=1.8, sharp=40)
 part("ring", "metal_worn", leaning(turned([(RING - 0.050, wide(RING) - 0.02), (RING - 0.050, 0.908), (RING - 0.040, 0.918), (RING + 0.040, 0.918), (RING + 0.050, 0.908), (RING + 0.050, wide(RING) - 0.05)], 64, "y")))
@@ -106,6 +111,7 @@ for m in hole:
         nuts.append(n)
 part("covers", "paint_white", covers)
 part("cover_nuts", "metal_zinc", nuts, detail=0.6)
+carried_by(None)
 
 # --- Water tank on the left, spare pieces of chute on the right
 part("water", "metal_aluminium", turned([(-0.78, 0), (-0.775, 0.10), (-0.74, 0.175), (-0.69, 0.20), (0.69, 0.20), (0.74, 0.175), (0.775, 0.10), (0.78, 0)], 34, "y", (-1.03, -0.15, 1.40)), cyl(0.05, 0.06, "z", (-1.06, 0.30, 1.605), 18, 0.008))

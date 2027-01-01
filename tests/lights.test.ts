@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { lampsOf, type Lamp } from '../scripts/lamps.ts'
-import { apart, glowOf, lightsOf, turnsOf, withLights } from '../scripts/lights.ts'
+import { apart, atOnce, glowOf, lightsOf, turnsOf, withLights } from '../scripts/lights.ts'
 import type { Model } from '../scripts/lods.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'open-notam-'))
@@ -44,12 +44,12 @@ describe('where the lamps are', () => {
       { name: 'body', material: 'paint_white', ...box([0, 0, 0], 1) },
       { name: 'beacons', material: 'lamp_beacon', ...join2(box([-0.7, 3, 1]), box([-0.7, 3.03, 1]), box([0.7, 3, 1])) },
       // A quarter turn to the left around the vertical, and then moved.
-      { name: 'bulbs', material: 'lamp_head', ...box([0, 0, 1]), node: { rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], translation: [0, 0.5, 0] } },
+      { name: 'bulbs', material: 'lamp_head', ...box([0, 0, 1]), node: { extras: { moves: 'house' }, rotation: [0, Math.SQRT1_2, 0, Math.SQRT1_2], translation: [0, 0.5, 0] } },
     ])
     expect(lampsOf(file)).toEqual([
       { part: 'beacons', finish: 'lamp_beacon', low: [-0.71, 2.99, 0.99], high: [-0.69, 3.04, 1.01] },
       { part: 'beacons', finish: 'lamp_beacon', low: [0.69, 2.99, 0.99], high: [0.71, 3.01, 1.01] },
-      { part: 'bulbs', finish: 'lamp_head', low: [0.99, 0.49, -0.01], high: [1.01, 0.51, 0.01] },
+      { part: 'bulbs', finish: 'lamp_head', low: [0.99, 0.49, -0.01], high: [1.01, 0.51, 0.01], joint: 'house' },
     ])
   })
 })
@@ -115,7 +115,7 @@ describe('a model with its lights', () => {
     expect(gltf.scenes[0].nodes).toEqual([0, 1, 2])
     expect(model.gltf.nodes).toHaveLength(1)
     // In the simplest versions, all in one.
-    expect(apart(model, lights, shines, 0.02, turnsOf(lights).slice(0, 1)).pieces.map((p) => p.indices.length)).toEqual([3, 6])
+    expect(apart(model, lights, shines, 0.02, atOnce(turnsOf(lights))).pieces.map((p) => p.indices.length)).toEqual([3, 6])
     // What does not shine is not glass, even right next to it.
     expect(apart(model, lights, () => false, 0.02).pieces).toHaveLength(1)
   })
@@ -147,7 +147,7 @@ describe('the glow of the glass', () => {
   it.each([['a van', lights], ['the X', lightsOf('runway-x', CROSS)], ['an arrow board', lightsOf('arrow-board', [lamp('beacon', 'lamp_beacon', 0, 2, 0)])]])('is on when the light of %s is on, from the moment it appears and two hours later', (_, all) => {
     const xml = glowOf(all).join('\n'), codes = [...xml.matchAll(/<Component ID="Flash_(\d)" Node="flash_\1">\s*<EmissiveFactor>\s*<Parameter>\s*<Code>(.*?)<\/Code>/g)].map((m) => m[2].replaceAll('&lt;', '<').replaceAll('&gt;', '>'))
     expect(codes).toHaveLength(turnsOf(all).length)
-    turnsOf(all).forEach((wait, i) => {
+    turnsOf(all).forEach(({ wait }, i) => {
       const [times, on] = all.find((l) => l.pace && l.wait === wait)!.pace!, every = 60 / times, kept = {}
       let wrong = 0, lit = 0
       for (let frame = 0; frame < 1000; frame++) {

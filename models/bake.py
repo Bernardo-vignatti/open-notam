@@ -356,6 +356,13 @@ class Paint:
         x = self.node("ShaderNodeSeparateXYZ")
         self.link(self.position, x.inputs[0])
         x, y, z = x.outputs
+        if plan["spins"]:
+            # Where it stands in the machine, also while it is away from it.
+            x = m("SUBTRACT", x, m("MULTIPLY", m("ROUND", m("DIVIDE", x, AWAY)), AWAY))
+            place = self.node("ShaderNodeCombineXYZ")
+            for value, socket in zip((x, y, z), place.inputs):
+                self.link(value, socket)
+            self.position = place.outputs[0]
         up = self.node("ShaderNodeSeparateXYZ")
         self.link(geometry.outputs["Normal"], up.inputs[0])
         up = up.outputs[2]
@@ -630,6 +637,17 @@ def msfs_material(label, images, kind="msfs_standard", **factors):
 # All in before Asobo's exporter is on: its import hook fails on files without extensions.
 parts, *far = [load(f) for f in files]
 
+# What moves on its own stays apart, each joint of the machine in a piece (see moves.py). Each face keeps the number of its joint.
+plan = os.path.splitext(files[0])[0] + ".moves.json"
+plan = json.load(open(plan)) if os.path.exists(plan) else dict(joints=[], spins=[])
+JOINTS = [None, *(j["name"] for j in plan["joints"])]
+for o in [o for group in (parts, *far) for o in group]:
+    if o.get("moves") not in JOINTS:
+        raise RuntimeError(f"{o.name} moves with {o['moves']}, which is no joint of this model")
+    if JOINTS[1:]:
+        o.data.attributes.new("joint", "INT", "FACE").data.foreach_set("value", [JOINTS.index(o.get("moves"))] * len(o.data.polygons))
+AWAY = 60.0  # metres between the machine and what turns round, while they are painted
+
 
 def take_sheet(group):
     """The sheet of ground.py comes with its pictures, and every version shows the same ones."""
@@ -662,8 +680,13 @@ twins = list(twins.values())
 for i, (first, *rest) in enumerate(twins):
     first.data.attributes.new("twin", "INT", "FACE").data.foreach_set("value", [i + 1] * len(first.data.polygons))
     solid = [o for o in solid if o not in rest]
-places = [[Matrix(o["place"]) @ Matrix(first["place"]).inverted() for o in rest] for first, *rest in twins]
-hidden = drop_hidden(solid)
+places = [[(Matrix(o["place"]) @ Matrix(first["place"]).inverted(), JOINTS.index(o.get("moves"))) for o in rest] for first, *rest in twins]
+# What another piece hides now may come out of it later, so only what goes with it counts.
+hidden = np.mean([drop_hidden([o for o in solid if o.get("moves") == joint]) for joint in {o.get("moves") for o in solid}])
+for o in solid:
+    if o.get("moves") in plan["spins"]:
+        # A shadow of what stands next to it would turn with it.
+        o.data.transform(Matrix.Translation((AWAY * (1 + plan["spins"].index(o["moves"])), 0, 0)))
 solid = [o for o in solid if o.data.polygons]
 for i, o in enumerate(solid):
     small = max(o.dimensions) < 0.07
@@ -789,13 +812,18 @@ def with_twins(o):
         marks = np.zeros(len(o.data.polygons), np.int32)
         o.data.attributes["twin"].data.foreach_get("value", marks)
         for i, others in enumerate(places):
-            for matrix in others if (marks == i + 1).any() else []:
+            for matrix, joint in others if (marks == i + 1).any() else []:
                 copies.append(only(o, "twin", marks == i + 1))
                 copies[-1].data.transform(matrix)
+                if "joint" in copies[-1].data.attributes:
+                    copies[-1].data.attributes["joint"].data.foreach_set("value", [joint] * len(copies[-1].data.polygons))
     return join([o, *copies])
 
 
 lods = [[], [], [], []]
+if plan["spins"]:
+    for v in body.data.vertices:
+        v.co.x -= AWAY * round(v.co.x / AWAY)
 body = with_twins(body)
 is_beacon = [False] * len(body.data.polygons) if not any(is_beacon) else is_beacon + [False] * (len(body.data.polygons) - len(is_beacon))
 if any(is_beacon):
@@ -910,14 +938,28 @@ if sheets[0]:
         o.name = o.data.name = "sheet"
         lods[lod].append(o)
 
+
+def by_joint(o):
+    """The pieces of an object, one for each joint: "body" stands still, and "body@boom" goes with the boom."""
+    less = o.evaluated_get(context.evaluated_depsgraph_get())
+    o.data = bpy.data.meshes.new_from_object(less, preserve_all_data_layers=True, depsgraph=context.evaluated_depsgraph_get())
+    o.modifiers.clear()
+    joints = np.zeros(len(o.data.polygons), np.int32)
+    o.data.attributes["joint"].data.foreach_get("value", joints)
+    label = re.sub(r"\.\d{3}$", "", o.name)
+    return [only(o, label + (f"@{JOINTS[j]}" if j else ""), joints == j) for j in np.unique(joints)]
+
+
 # --- Out, with Asobo's exporter
 report = []
 for lod, objects in enumerate(lods):
+    if JOINTS[1:]:
+        lods[lod] = objects = [piece for o in objects for piece in by_joint(o)]
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
         o.hide_render = False
         o.select_set(True)
-        for extra in ("small", "twin", "detail", "_TINT", "_FLAT"):
+        for extra in ("small", "twin", "detail", "joint", "_TINT", "_FLAT"):
             if extra in o.data.attributes:
                 o.data.attributes.remove(o.data.attributes[extra])
     target = os.path.join(out, f"OpenNOTAM_{name}_LOD{lod}.gltf")

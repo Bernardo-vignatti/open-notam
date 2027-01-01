@@ -2,8 +2,8 @@
 import { readFileSync } from 'node:fs'
 
 type Point = [number, number, number]
-/** The box around the glass, in metres, as in glTF: Y up, and the front of the model towards +Z. */
-export interface Lamp { part: string; finish: string; low: Point; high: Point }
+/** The box around the glass, in metres, as in glTF: Y up, and the front of the model towards +Z. `joint`: what carries it, on a machine that moves. */
+export interface Lamp { part: string; finish: string; low: Point; high: Point; joint?: string }
 
 interface Box { low: number[]; high: number[] }
 
@@ -23,12 +23,12 @@ function* partsOf(file: string) {
     const [i, j, k] = [2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)]
     return [a + w * i + y * k - z * j, b + w * j + z * i - x * k, c + w * k + x * j - y * i]
   }
-  const walk = function* (n: number, place: (p: number[]) => number[]): Generator<{ part: string; finish: string; points: number[][]; indices: number[] }> {
-    const { mesh, name, children = [], matrix, translation: t = [0, 0, 0], rotation: r = [0, 0, 0, 1], scale: s = [1, 1, 1] } = gltf.nodes[n]
+  const walk = function* (n: number, place: (p: number[]) => number[]): Generator<{ part: string; finish: string; joint?: string; points: number[][]; indices: number[] }> {
+    const { mesh, name, extras, children = [], matrix, translation: t = [0, 0, 0], rotation: r = [0, 0, 0, 1], scale: s = [1, 1, 1] } = gltf.nodes[n]
     const here = (p: number[]) => place(matrix ? [0, 1, 2].map((i) => matrix[i] * p[0] + matrix[4 + i] * p[1] + matrix[8 + i] * p[2] + matrix[12 + i]) : turn(r, p.map((v, i) => v * s[i])).map((v, i) => v + t[i]))
     for (const p of mesh === undefined ? [] : gltf.meshes[mesh].primitives) {
       const flat = read(p.attributes.POSITION)
-      yield { part: name ?? gltf.meshes[mesh].name, finish: gltf.materials?.[p.material]?.name ?? '', points: Array.from({ length: flat.length / 3 }, (_, i) => here(flat.slice(i * 3, i * 3 + 3))), indices: read(p.indices) }
+      yield { part: name ?? gltf.meshes[mesh].name, finish: gltf.materials?.[p.material]?.name ?? '', joint: extras?.moves, points: Array.from({ length: flat.length / 3 }, (_, i) => here(flat.slice(i * 3, i * 3 + 3))), indices: read(p.indices) }
     }
     for (const child of children) yield* walk(child, here)
   }
@@ -37,7 +37,7 @@ function* partsOf(file: string) {
 
 export function lampsOf(file: string): Lamp[] {
   const lamps: Lamp[] = []
-  for (const { part, finish, points, indices } of partsOf(file)) {
+  for (const { part, finish, joint, points, indices } of partsOf(file)) {
     if (!finish.startsWith('lamp_')) continue
     // Triangles that share a corner are one piece of glass.
     const first = new Map<string, number>(), root = points.map((p, i) => { const key = round(p).join(); if (!first.has(key)) first.set(key, i); return first.get(key)! })
@@ -53,7 +53,7 @@ export function lampsOf(file: string): Lamp[] {
       for (let near = -1; (near = whole.findIndex((o) => o.low.every((v, k) => v - GAP < next.high[k] && o.high[k] + GAP > next.low[k]))) >= 0;) next = around(next, whole.splice(near, 1)[0])
       whole.push(next)
     }
-    for (const { low, high } of whole) lamps.push({ part, finish, low: round(low), high: round(high) })
+    for (const { low, high } of whole) lamps.push({ part, finish, low: round(low), high: round(high), ...(joint && { joint }) })
   }
   return lamps
 }

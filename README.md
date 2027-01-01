@@ -49,6 +49,7 @@ More on the **[roadmap](ROADMAP.md)**. To know when the beta is out, use **Watch
 - **Something in the way**, such as a hole or a broken-down aircraft: cones and the operations car around it.
 - **Works:** machines, material and workers on the closed pavement, away from what is in use. They follow what the notice says (resurfacing, repairs, concrete slabs, drainage, lights) and how far along its dates are.
 - **Cranes** at the position in the notice: a tower crane when it says so, when it is very tall or when it stays for months, and a mobile one otherwise.
+- **Machines at work:** excavators dig and load the lorry, rollers go back and forth, and the drum of the mixer turns.
 - **Lights:** the X, the beacons and the lamps on cones and barricades flash at the pace of the real ones, and headlights and light towers come on at night.
 
 The notices come from your SimBrief plan, with only your username, or from text you paste, in English or Portuguese. **You will never need an API key.**

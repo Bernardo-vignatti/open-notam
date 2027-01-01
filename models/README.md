@@ -9,15 +9,16 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `<object>/model.py` | The newer ones instead: written in Python, with every version in one file. |
 | `shape.py` | What those use: outlines, solids, cuts, finishes, and `Bend`, which gives a straight drawing the curves of real bodywork. |
 | `kit.py` | Parts that several share: cabs, roofs, hydraulics, tyres, crawler tracks, lamps, heaps, stones. |
+| `moves.py` | How a machine moves: its joints, what each one does at every moment, hydraulic rams that follow the arm, and earth that fills a bucket and falls out of it. |
 | `lorry.py` | The lorry under the tipper, the concrete mixer and the one with the crane: cab, chassis, wheels, rear. |
 | `figure.py` | Shapes that melt into one another, creases, and small parts of people. |
 | `people.py` | People at work: a body with its own face and build, a pose (where the feet are and what each hand holds), clothes that fall over it, and the gear. Each arm takes the most comfortable way to hold the thing, and the build fails when a wrist would have to do what nobody can. `ARMS=1` prints the angles, and `FAST=1` skips the fall of the cloth. |
 | `human/` | The body they all start from, `base.npz`: a selection of [MakeHuman](https://github.com/makehumancommunity/makehuman)'s free human (CC0), packed by `pack.py`. |
 | `ground.py` | Damage to a pavement. It is carved as a relief, and the relief becomes the picture on a thin sheet over the simulator's ground, with real stones and earth on top. |
 | `lib.sculta` | Finishes and parts the Sculta ones share: paints, tyres, bolts, lamps. |
-| `check.py`, `pieces.py` | Fails when a piece goes through another, is hidden inside it, or floats without touching anything. |
+| `check.py`, `pieces.py` | Fails when a piece goes through another, is hidden inside it, or floats without touching anything. What moves is checked at 24 moments of its movement. |
 | `bake.py` | UVs, painted textures (wear, dents, dust, mud, rust, dirty glass) and glTF for MSFS 2020. |
-| `preview.py` | Photographs of the final glTF. |
+| `preview.py` | Photographs of the final glTF, and sequences of a machine at work. |
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
@@ -61,5 +62,17 @@ The lights are put in at the same time. `npm run models` notes where each lamp i
 | Tail lamps, indicators, wands | They glow and light nothing |
 
 The simulator makes them flash by itself (`ASOBO_macro_light` in the glTF). The glass of a lamp that flashes is a piece of its own, `flash_0` or `flash_1`, which the `.xml` of the model makes glow at the same moments. To see them: `python preview.py <folder> out.png 1600 900 60 0,-17,2 0,6,2 27 night RunwayX`, where the folder has the `model` and `texture` of the packaged objects together.
+
+## Movement
+
+Eight machines work by themselves, over and over: the excavator, the backhoe loader and the wheel loader dig and empty their buckets, the roller goes back and forth, the drum of the mixer turns, the two cranes turn slowly, and the pipe on the crane lorry sways.
+
+A `model.py` gives each part its joint (`part(..., moves="boom")`, or `carried_by("boom")` for all that follow), and `moving(seconds, joints, pose)` says where each joint is at each second. It starts again where it ended. Only turns, slides and changes of size in all directions at once: MSFS gets a stretch in one direction wrong. The result goes to a small `.moves.json` next to the model, with as few moments as it takes to stay within a millimetre.
+
+`npm run objects` puts the joints and one animation, `work`, in every version (`scripts/moves.ts`), and the `.xml` starts it at a moment of its own for each object. Each joint is one more thing to draw, and MSFS allows few of them from afar. There the small parts stand still, and in the end the whole machine does.
+
+Nobody knows what each machine is doing when you look, so the places where they work (`SWEPT` in `src/shared/notam/works.ts`) have to be safe at any moment. The tests fail when a person, a vehicle or another machine is within reach. Only the bed of a lorry, a heap or a trench may be under a bucket.
+
+To see one: `SECONDS=0,18,15 python preview.py <folder> out-%04d.png 960 540 12 9,13,6 0,-2.5,1.6 30 day Excavator`, 15 pictures for each of its 18 seconds.
 
 Everything is drawn here, with one exception: the bare body and the bones of the people come from MakeHuman, which gave them to the public domain. Faces, builds, poses, clothes and gear are set here. Never bring in models or textures taken from the simulator or from other add-ons.

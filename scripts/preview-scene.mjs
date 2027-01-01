@@ -1,6 +1,7 @@
 // Pictures of what the app places for a notice, on a small make-believe airport and with the finished models.
 // Usage: npm run scene -- <out.png> <place> "<notice>" [hours|days|months] [eye x,y,z] [aim x,y,z] [lens]
-// STAGE=1 to 4 is how far the works are.
+// STAGE=1 to 4 is how far the works are. SECONDS, as in models/preview.py, has the machines move, each from a moment of its own.
+// MODELS is the folder they come from. Only those of the package have lights and movement: all of their `model` and `texture` folders in one.
 // Needs the models in .models/msfs, and PYTHON with bpy (see models/README.md).
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
@@ -12,7 +13,7 @@ import { readClosures } from '../src/shared/notam/closures.ts'
 import { planNotices } from '../src/shared/notam/plan.ts'
 import { readSites, worksIn } from '../src/shared/notam/works.ts'
 
-const { PYTHON = 'python3', WIDTH = '1200', HEIGHT = '760', SAMPLES = '24', LIGHT = 'day', STAGE = '2' } = process.env
+const { PYTHON = 'python3', WIDTH = '1200', HEIGHT = '760', SAMPLES = '24', LIGHT = 'day', STAGE = '2', MODELS = '.models/msfs' } = process.env
 const origin = { lat: 0, lon: 0 }, WIDE = 23
 // Metres east and north. Taxiway A runs east, B leaves it to the north and crosses C, and D ends in the apron at the south.
 // E goes straight over runway 09/27, which is 900 m to the north.
@@ -57,9 +58,9 @@ const south = eye && Number(eye.split(',')[1]) > 500 ? 900 : 0, nearer = (spot) 
 const plan = planNotices(airportWith(place === '-' ? [] : place.split(',')), readClosures(text).map((c) => ({ ...c, works: worksIn(text), lasts, stage: Number(STAGE) })), readSites(text).map((s) => ({ ...s, lasts })))
 for (const p of plan.problems) console.log(p.what, p.name)
 // In the pictures, a model with no turn faces south.
-const items = plan.objects.map((o) => { const { east, north } = delta(origin, o); return `${TITLES[o.kind].replace('OpenNOTAM_', '')}@${east.toFixed(2)},${(north - south).toFixed(2)},${Math.round(o.heading + 180) % 360}` })
+const items = plan.objects.map((o, i) => { const { east, north } = delta(origin, o); return `${TITLES[o.kind].replace('OpenNOTAM_', '')}@${east.toFixed(2)},${(north - south).toFixed(2)},${Math.round(o.heading + 180) % 360},${((i * 3.7) % 19).toFixed(1)}` })
 console.log(items.join(' '))
 const file = join(mkdtempSync(join(tmpdir(), 'open-notam-')), 'ground.json')
 const { asphalt, lines, white, concrete } = ground(), moved = (all) => all.map(([a, b, c, d, thick]) => [a, b - south, c, d - south, thick])
 writeFileSync(file, JSON.stringify({ asphalt: asphalt.map((shape) => shape.map(([x, y]) => [x, y - south])), lines: moved(lines), white: moved(white), concrete: concrete.map(([x, y, columns, rows]) => [x, y - south, columns, rows]) }))
-if (eye) execFileSync(PYTHON, ['models/preview.py', '.models/msfs', out, WIDTH, HEIGHT, SAMPLES, nearer(eye), nearer(aim), lens, LIGHT, ...items], { env: { ...process.env, GROUND: file }, stdio: ['ignore', 'ignore', 'inherit'] })
+if (eye) execFileSync(PYTHON, ['models/preview.py', MODELS, out, WIDTH, HEIGHT, SAMPLES, nearer(eye), nearer(aim), lens, LIGHT, ...items], { env: { ...process.env, GROUND: file }, stdio: ['ignore', 'ignore', 'inherit'] })

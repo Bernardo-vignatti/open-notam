@@ -35,7 +35,7 @@
 
 ## 💡 After the beta
 
-More vehicles, machines and people that move, and MSFS 2024.
+More vehicles, people that move, and MSFS 2024.
 
 <div align="center">
 

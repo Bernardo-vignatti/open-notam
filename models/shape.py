@@ -621,9 +621,18 @@ def finish(name):
     return m
 
 
-def part(name, look, *many, sharp=32, at=None, detail=1.0, wipe=None):
+carrier = [None]
+
+
+def carried_by(joint):
+    """The parts from here on go with this joint of the machine (see moves.py), or with none."""
+    carrier[0] = joint
+
+
+def part(name, look, *many, sharp=32, at=None, detail=1.0, wipe=None, moves=None):
     """Adds a named part to the model. at: where its copies stand, as matrices. They share one piece of the texture.
-    detail: how much of the texture it gets, next to the others. wipe: for glass, the (x, y, z, reach) of each wiper."""
+    detail: how much of the texture it gets, next to the others. wipe: for glass, the (x, y, z, reach) of each wiper.
+    moves: the joint it goes with, if not the one of carried_by. "" is none. A list has one for each copy."""
     m = merged(many) if len(many) > 1 or isinstance(many[0], (list, tuple)) else many[0]
     if "bent" not in m:
         m = clean(m, 0.05)
@@ -642,6 +651,9 @@ def part(name, look, *many, sharp=32, at=None, detail=1.0, wipe=None):
         o = bpy.data.objects.new(name if at is None else f"{name}_{i}", m)
         o.matrix_world = matrix
         o["detail"] = detail
+        joint = carrier[0] if moves is None else moves if isinstance(moves, str) else moves[i]
+        if joint:
+            o["moves"] = joint
         if wipe:
             o["wipe"] = [float(v) for one in wipe for v in one]
         if at and len(at) > 1:
