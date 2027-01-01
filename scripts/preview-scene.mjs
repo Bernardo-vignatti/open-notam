@@ -1,6 +1,6 @@
 // Pictures of what the app places for a notice, on a small make-believe airport and with the finished models.
 // Usage: npm run scene -- <out.png> <place> "<notice>" [hours|days|months] [eye x,y,z] [aim x,y,z] [lens]
-// STAGE=1 to 4 is how far the works are. SECONDS, as in models/preview.py, has the machines move, each from a moment of its own.
+// STAGE=1 to 4 is how far the works are. TIMES, as in models/preview.py, has the machines move, each from a moment of its own.
 // MODELS is the folder they come from. Only those of the package have lights and movement: all of their `model` and `texture` folders in one.
 // Needs the models in .models/msfs, and PYTHON with bpy (see models/README.md).
 import { execFileSync } from 'node:child_process'

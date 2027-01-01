@@ -73,6 +73,6 @@ A `model.py` gives each part its joint (`part(..., moves="boom")`, or `carried_b
 
 Nobody knows what each machine is doing when you look, so the places where they work (`SWEPT` in `src/shared/notam/works.ts`) have to be safe at any moment. The tests fail when a person, a vehicle or another machine is within reach. Only the bed of a lorry, a heap or a trench may be under a bucket.
 
-To see one: `SECONDS=0,18,15 python preview.py <folder> out-%04d.png 960 540 12 9,13,6 0,-2.5,1.6 30 day Excavator`, 15 pictures for each of its 18 seconds.
+To see one: `TIMES=0,18,15 python preview.py <folder> out-%04d.png 960 540 12 9,13,6 0,-2.5,1.6 30 day Excavator`, 15 pictures for each of its 18 seconds.
 
 Everything is drawn here, with one exception: the bare body and the bones of the people come from MakeHuman, which gave them to the public domain. Faces, builds, poses, clothes and gear are set here. Never bring in models or textures taken from the simulator or from other add-ons.

@@ -5,7 +5,7 @@ A path to a .glb in place of a name shows a model that was not painted yet.
 GROUND=file.json puts taxiways, stands and grass under them instead of the slabs (see scripts/preview-scene.mjs).
 At dusk and at night the lights of packaged objects (npm run objects) are on. With {} in the name of the picture there is one
 for each light that flashes at its own moment, in linear colours and with nothing else on, and one for all the rest: add them up to see them flash.
-SECONDS=3 shows the machines three seconds into their movement, and SECONDS=0,12,15 makes one picture after the other from there to second 12, 15 for
+TIMES=3 shows the machines three seconds into their movement, and TIMES=0,12,15 makes one picture after the other from there to second 12, 15 for
 each second, with their numbers at the %04d in the name of the picture. A second in the place of an object starts it that much later in its movement.
 EXPOSURE=1 makes it one stop brighter: with no sky in the picture, a pavement looks dark.
 """
@@ -324,8 +324,8 @@ scene.view_settings.view_transform = "Khronos PBR Neutral"  # keeps the hue of b
 scene.view_settings.exposure = {"day": 0.25, "late": 0.35}.get(light, 0.4) + float(os.environ.get("EXPOSURE", 0))
 scene.render.resolution_x, scene.render.resolution_y = int(width), int(height)
 scene.render.filepath = target
-if moving and "SECONDS" in os.environ:
-    move(numbers(os.environ["SECONDS"])[0])
+if moving and "TIMES" in os.environ:
+    move(numbers(os.environ["TIMES"])[0])
 if "{}" in target:
     scene.render.image_settings.file_format, scene.render.use_persistent_data = "OPEN_EXR", True
     lamps = [(o, o["turn"]) for o in scene.objects if "turn" in o]
@@ -342,7 +342,7 @@ if "{}" in target:
         bpy.ops.render.render(write_still=True)
 elif "%" in target:
     scene.render.use_persistent_data = True
-    first, last, rate = numbers(os.environ["SECONDS"])
+    first, last, rate = numbers(os.environ["TIMES"])
     for n in range(round((last - first) * rate)):
         scene.render.filepath = target % n
         if not os.path.exists(scene.render.filepath):  # several may share the work, or go on with it
