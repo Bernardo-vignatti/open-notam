@@ -18,8 +18,6 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-What each part is for, and the score of each model: [docs/MODELOS.md](../docs/MODELOS.md) (in Portuguese). A model needs an 8 to be accepted.
-
 `npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 32 take about 30 minutes on four cores. It needs:
 
 - Python 3.11 with `pip install bpy==4.5.18`, in the `PYTHON` variable
