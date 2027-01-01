@@ -1,6 +1,7 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
 import { alongRunway, delta, distance, offset } from '../geo.ts'
 import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
+import { loosen } from './room.ts'
 import { aroundTower, standWork, workSite, type Size, type WorkSite } from './site.ts'
 import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, type Prop } from './works.ts'
 
@@ -412,7 +413,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     else say(c, 'in-the-way')
     if (c.works && cones && (repaired.get(c.source) ?? 0) < 3) {
       // Aircraft pass closer to a stand than to anything else, so only this much room.
-      const inside = build(standWork(s.radius, c.lasts, c.works), s, s.heading).filter((o) => openTaxiways.every((t) => toSegment(o, t) > t.width / 2 + 8) && !cones.some((x) => touching(x, o)))
+      const inside = build(standWork(s.radius, c.lasts, c.works, s.name), s, s.heading).filter((o) => openTaxiways.every((t) => toSegment(o, t) > t.width / 2 + 8) && !cones.some((x) => touching(x, o)))
       add(inside, c.source, 3)
       repaired.set(c.source, (repaired.get(c.source) ?? 0) + 1)
     }
@@ -422,6 +423,8 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
   const openRunways = airport.runways.filter((r) => !runways.some(([, x]) => x === r))
   const free = (p: Point, radius: number, wing: number) =>
     openRunways.every((r) => toRunway(p, r) > HOLD + radius) && openTaxiways.every((t) => toSegment(p, t) > t.width / 2 + wing + radius) && groups.every((g) => g.objects.every((o) => distance(o, p) > radius + 3))
+  /** What tells one place from another, for scenes that are not all alike. */
+  const wordsOf = (p: Point) => `${p.lat.toFixed(4)} ${p.lon.toFixed(4)}`
   /** Cones around something in the way, and the operations car beside it. */
   const surround = (s: Site, given: Point, tell: (what: Problem['what'], name?: string) => void) => {
     const runway = airport.runways.find((r) => toRunway(given, r) <= HOLD), stand = airport.stands.find((x) => distance(x, given) < x.radius)
@@ -450,7 +453,8 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     const across = new Set(lanes.filter((t) => toSegment(at, t) < t.width / 2).map((t) => t.name)), others = openTaxiways.filter((t) => !across.has(t.name))
     const clear = (o: Point, room: number) => others.every((t) => toSegment(o, t) > t.width / 2 + room) && openRunways.every((r) => toRunway(o, r) > HOLD)
     const paved = (p: Point) => airport.taxiways.some((t) => toSegment(p, t) < t.width / 2) || airport.runways.some((r) => toRunway(p, r) === 0) || airport.stands.some((x) => distance(x, p) < x.radius)
-    const placed = groups.flatMap((g) => g.objects), ways = [0, 180, 90, 270].map((turn) => build((s.wide ? AROUND_AIRCRAFT : s.hole && paved(at) ? AROUND_HOLE : AROUND_SPOT).props, at, heading + turn))
+    const placed = groups.flatMap((g) => g.objects), around = loosen((s.wide ? AROUND_AIRCRAFT : s.hole && paved(at) ? AROUND_HOLE : AROUND_SPOT).props.map((p) => [p]), wordsOf(at)).flat()
+    const ways = [0, 180, 90, 270].map((turn) => build(around, at, heading + turn))
     const fits = ways.find((g) => g.every((o) => o.kind !== 'pickup' || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
     // With no room for the car, the cones stay.
     const kept = (fits ?? ways[0].filter((o) => o.kind !== 'pickup')).filter((o) => clear(o, 1))
@@ -473,14 +477,14 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     // The hook of the crane is ahead of it: it points away from the runway.
     const away = longest && onRunway(longest, s.at).right < 0 ? 270 : 90
     // Even on closed pavement: the notice that closes it brings its own machines.
-    const site = s.kind === 'crane' ? null : workSite(s.job ?? 'general', 'small', null)
+    const site = s.kind === 'crane' ? null : workSite(s.job ?? 'general', 'small', null, 'days', 2, wordsOf(s.at))
     const clear = airport.runways.every((r) => toRunway(s.at!, r) > HOLD) && free(s.at, site ? site.half : 6, 10)
     if (!clear) tell('in-the-way')
     else if (site) { add(build(site.isolation, s.at, heading), s.source, 2); add(build(site.front, s.at, heading), s.source, 3) } else {
       // One that stays for months is a tower crane, unless the notice says another kind.
       const tower = s.tower ?? s.lasts === 'months', roomy = tower && free(s.at, TOWER_ROOM, 10)
       add([{ kind: tower ? 'tower-crane' : 'crane', heading: (heading + away) % 360, lat: s.at.lat, lon: s.at.lon }], s.source)
-      if (roomy) add(build(aroundTower, s.at, (heading + away) % 360), s.source, 5)
+      if (roomy) add(build(aroundTower(wordsOf(s.at)), s.at, (heading + away) % 360), s.source, 5)
     }
   }
   /** Whether all of a site, there, keeps away from what is in use and from everything placed before it, and is on the pavement. */
@@ -496,7 +500,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     if (!c.works || c.taxiable || (c.source !== undefined && working.has(c.source))) return
     const sizes: Size[] = ['large', 'medium', 'small']
     for (const size of sizes.slice(sizes.indexOf(biggest))) {
-      const site = workSite(c.works, size, width, c.lasts, c.stage)
+      const site = workSite(c.works, size, width, c.lasts, c.stage, c.name)
       for (const { at, heading } of places) {
         const layers = [site.isolation, site.front, site.stock].map((props) => build(props, at, heading))
         if (!fits(site, layers.flat(), at, heading, own, on)) continue

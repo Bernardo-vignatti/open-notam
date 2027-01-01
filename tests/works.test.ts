@@ -56,13 +56,36 @@ const JOBS: Job[] = ['general', 'repair', 'slab', 'trench', 'lights', 'resurfaci
 
 describe('a work site', () => {
   it.each(JOBS)('for %s has nothing inside anything else, and stays within its size and the pavement', (job) => {
-    for (const size of ['small', 'medium', 'large'] as const) for (const width of [15, 23, 30, 45, 60, null]) for (const lasts of ['hours', 'days', 'months'] as const) for (const stage of [1, 2, 3, 4] as const) {
-      const site = workSite(job, size, width, lasts, stage), props = [...site.isolation, ...site.front, ...site.stock], name = `${size} ${width} ${lasts} ${stage}`
+    for (const size of ['small', 'medium', 'large'] as const) for (const width of [15, 23, 30, 45, 60, null]) for (const lasts of ['hours', 'days', 'months'] as const) for (const stage of [1, 2, 3, 4] as const) for (const words of ['', 'taxiway B', 'runway 09/27']) {
+      const site = workSite(job, size, width, lasts, stage, words), props = [...site.isolation, ...site.front, ...site.stock], name = `${size} ${width} ${lasts} ${stage} ${words}`
       expect(clashes(props), name).toEqual([])
       expect(hit(props), name).toEqual([])
       expect(clashes(site.support)).toEqual([])
       expect(site.side, name).toBeLessThanOrEqual((width ?? 15) / 2)
       for (const p of props) { expect(Math.abs(p.ahead), name).toBeLessThan(site.half); expect(Math.abs(p.right), name).toBeLessThanOrEqual(site.side) }
+    }
+  })
+  it('has its lights turned to who is working', () => {
+    const MACHINES = ['excavator', 'backhoe-loader', 'roller', 'paver', 'milling-machine', 'concrete-mixer'], PEOPLE = ['workers', 'workers-kneel', 'workers-rake', 'workers-survey', 'workers-guide']
+    const scenes = JOBS.flatMap((job) => [23, 45].flatMap((width) => ([1, 2, 3, 4] as const).flatMap((stage) => ['B', 'C', 'D'].map((name) => workSite(job, 'large', width, 'days', stage, name).front))))
+    for (const props of [...scenes, standWork(24), standWork(24, 'days', 'slab')]) for (const light of props.filter((p) => p.kind === 'light-tower')) {
+      // The nearest machine at work, or with none the nearest people. The lamps look ahead.
+      const near = (kinds: string[]) => props.filter((p) => kinds.includes(p.kind)).map((p) => ({ far: Math.hypot(p.ahead - light.ahead, p.right - light.right), turn: Math.abs(((Math.atan2(p.right - light.right, p.ahead - light.ahead) * 180 / Math.PI - light.heading + 540) % 360) - 180) })).filter((x) => x.far < 14).sort((a, b) => a.far - b.far)[0]
+      const lit = near(MACHINES) ?? near(PEOPLE)
+      expect(lit).toBeDefined()
+      expect(lit.turn).toBeLessThan(75)
+    }
+  })
+  it('is never drawn with a ruler, and is the same each time for the same place', () => {
+    const site = (name: string) => workSite('general', 'medium', 23, 'days', 2, name), all = (name: string) => [...site(name).isolation, ...site(name).front, ...site(name).stock]
+    expect(all('B')).toEqual(all('B'))
+    expect(all('B')).not.toEqual(all('C'))
+    for (const name of ['B', 'C', 'D1']) {
+      const big = site(name).front.filter((p) => ['excavator', 'dump-truck', 'pickup', 'roller', 'light-tower', 'soil-heap'].includes(p.kind))
+      expect(big.length).toBeGreaterThan(6)
+      expect(big.filter((p) => p.heading % 90 === 0)).toEqual([])
+      const lines = site(name).isolation.filter((p) => p.kind === 'cone' && p.right > 0).map((p) => p.right)
+      expect(new Set(lines).size).toBe(lines.length)
     }
   })
   it('is bigger for a bigger closure, and only a large one has people living beside it', () => {
@@ -172,9 +195,12 @@ describe('works on a closed stand', () => {
     expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers-kneel', 'workers-rake', 'backhoe-loader', 'fence']))
     for (const o of inside) expect(distance(o, a.stands[1])).toBeLessThan(24)
     for (const radius of [10, 14, 24]) for (const job of ['general', 'slab'] as const) {
-      expect(clashes(standWork(radius, 'days', job))).toEqual([])
-      expect(hit(standWork(radius, 'days', job))).toEqual([])
-      for (const p of standWork(radius, 'days', job)) expect(Math.hypot(p.ahead, p.right)).toBeLessThan(radius)
+      for (const words of ['', '51', '52', 'A3']) {
+        const props = standWork(radius, 'days', job, words)
+        expect(clashes(props)).toEqual([])
+        expect(hit(props)).toEqual([])
+        for (const p of props) expect(Math.hypot(p.ahead, p.right)).toBeLessThan(radius)
+      }
     }
   })
   it('need room, and are on three of them at most', () => {
@@ -239,8 +265,10 @@ describe('a crane', () => {
   it('of the tower kind has a fence and what runs it around its foot, where there is room', () => {
     const at = (east: number, north: number) => plan(`TOWER CRANE PSN ${written(offset(origin, east, north))}`).objects
     expect(kindsOf(at(-600, 400))).toEqual(expect.arrayContaining(['tower-crane', 'fence', 'generator', 'container', 'workers-guide']))
-    expect(clashes([{ kind: 'tower-crane', ahead: 0, right: 0, heading: 0 }, ...aroundTower])).toEqual([])
-    for (const p of aroundTower) expect(Math.hypot(p.ahead, p.right)).toBeLessThan(14)
+    for (const words of ['', 'a', 'b', 'c']) {
+      expect(clashes([{ kind: 'tower-crane', ahead: 0, right: 0, heading: 0 }, ...aroundTower(words)])).toEqual([])
+      for (const p of aroundTower(words)) expect(Math.hypot(p.ahead, p.right)).toBeLessThan(14)
+    }
     // Nearer the runway there is only room for the crane.
     expect(planNotices(airport, [], [{ kind: 'crane', at: offset(origin, -700, -72), tower: true }]).objects.map((o) => o.kind)).toEqual(['tower-crane'])
   })

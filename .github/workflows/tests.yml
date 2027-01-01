@@ -105,7 +105,7 @@ jobs:
         id: built
         with:
           path: .models/msfs
-          key: models-${{ hashFiles('models/**', '!models/**/*.md', 'scripts/build-models.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
+          key: models-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', 'scripts/build-models.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
       - uses: actions/checkout@v4
         if: steps.built.outputs.cache-hit != 'true'
         with:

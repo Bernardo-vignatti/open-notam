@@ -6,7 +6,7 @@ GROUND=file.json puts taxiways, stands and grass under them instead of the slabs
 At dusk and at night the lights of packaged objects (npm run objects) are on. With {} in the name of the picture there is one
 for each light that flashes at its own moment, in linear colours and with nothing else on, and one for all the rest: add them up to see them flash.
 TIMES=3 shows the machines three seconds into their movement, and TIMES=0,12,15 makes one picture after the other from there to second 12, 15 for
-each second, with their numbers at the %04d in the name of the picture. A second in the place of an object starts it that much later in its movement.
+each second, with their numbers at the %04d in the name of the picture, and the lamps that flash doing so. A second in the place of an object starts it that much later in its movement.
 EXPOSURE=1 makes it one stop brighter: with no sky in the picture, a pavement looks dark.
 """
 import faulthandler
@@ -326,10 +326,34 @@ scene.render.resolution_x, scene.render.resolution_y = int(width), int(height)
 scene.render.filepath = target
 if moving and "TIMES" in os.environ:
     move(numbers(os.environ["TIMES"])[0])
+lamps = [(o, o["turn"]) for o in scene.objects if "turn" in o]
+glows = [(n.inputs["Emission Strength"], m.get("turn", (0, 0, 0)), n.inputs["Emission Strength"].default_value) for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
+powers = [o.data.energy for o, _ in lamps]
+
+
+def flash(second):
+    """Every lamp that flashes, as it is at that moment."""
+    lit = lambda t: not t[0] or (second - t[2]) % (60 / t[0]) < t[1]  # noqa: E731
+    for (o, t), power in zip(lamps, powers):
+        o.data.energy = power if lit(t) else 0
+    for strength, t, full in glows:
+        strength.default_value = full if lit(t) else 0
+
+
+if dark and "{}" not in target:
+    # The light around a lamp, as an eye or a lens sees it.
+    scene.use_nodes = True
+    draw = scene.node_tree
+    picture, done = (next(n for n in draw.nodes if n.type == t) for t in ("R_LAYERS", "COMPOSITE"))
+    halo = draw.nodes.new("CompositorNodeGlare")
+    halo.glare_type, halo.quality = "BLOOM", "HIGH"
+    for name, v in (("Threshold", 1.5), ("Strength", 0.35), ("Size", 0.45), ("Maximum", 30.0)):
+        if name in halo.inputs:
+            halo.inputs[name].default_value = v
+    draw.links.new(picture.outputs[0], halo.inputs[0])
+    draw.links.new(halo.outputs[0], done.inputs[0])
 if "{}" in target:
     scene.render.image_settings.file_format, scene.render.use_persistent_data = "OPEN_EXR", True
-    lamps = [(o, o["turn"]) for o in scene.objects if "turn" in o]
-    glows = [(n.inputs["Emission Strength"], m.get("turn", (0, 0, 0)), n.inputs["Emission Strength"].default_value) for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
     backdrop = tree.nodes["Background"].inputs[1].default_value
     for turn in sorted({tuple(t) if t[0] else (0, 0, 0) for _, t in lamps} | {(0, 0, 0)}):
         now = lambda t: (tuple(t) if t[0] else (0, 0, 0)) == turn  # noqa: E731, B023
@@ -348,6 +372,7 @@ elif "%" in target:
         if not os.path.exists(scene.render.filepath):  # several may share the work, or go on with it
             open(scene.render.filepath, "w").close()
             move(first + n / rate)
+            flash(first + n / rate)
             bpy.ops.render.render(write_still=True)
 else:
     bpy.ops.render.render(write_still=True)
