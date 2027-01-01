@@ -6,6 +6,8 @@ screens/
 .package/
 .module*/
 .tools/
+/notas/
+/aeroporto/
 *.log
 .env
 __pycache__/
