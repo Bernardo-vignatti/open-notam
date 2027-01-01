@@ -17,6 +17,9 @@
 <td><img src="docs/works.jpg" alt="Obra de drenagem numa taxiway fechada, com vala, tubos, escavadeira e trabalhadores"><br><b>Obras</b><br>Cada tipo tem a sua cena, e ela avança com os dias.</td>
 <td><img src="docs/resurfacing.jpg" alt="Recapeamento de uma pista, com rolo, vibroacabadora, caminhões e fresadora"><br><b>Máquinas</b><br>Mais de 40 modelos prontos, e outros a caminho.</td>
 </tr>
+<tr>
+<td colspan="2"><img src="docs/night.gif" width="100%" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo"><br><b>Luzes</b><br>Tudo o que pisca tem o ritmo do de verdade, e os faróis acendem à noite.</td>
+</tr>
 </table>
 
 ## 📦 O que vem no beta
