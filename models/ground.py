@@ -148,6 +148,10 @@ def fresh_line(wide, color, border=0.0, seed=70):
     g.tint(1 - 0.16 * wet * (1 - smooth(dome, 0.05, 0.35)))
     g.height += 0.0016 * dome * tone + 0.0009 * wet + 0.0006 * wet * (bead > 0.72) * top
     sheet(g)
+    # Grains the brooms left, beside it and never on what is wet.
+    random.seed(seed)
+    if LOD < 2:
+        part("crumbs", "earth_asphalt", crumbs(26, lambda: (random.choice(SIDES) * (wide / 2 + border + random.uniform(0.03, 0.13)), random.uniform(-2.9, 2.9)), (0.003, 0.008)), sharp=22)
 
 
 taken = []  # x, y and radius of what already lies on the pavement
