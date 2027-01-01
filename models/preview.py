@@ -146,7 +146,7 @@ for material in bpy.data.materials:
         tree.links.new(together.outputs[0], n.inputs["Color"])
     for n in tree.nodes:
         if n.type == "BSDF_PRINCIPLED" and n.inputs["Emission Color"].is_linked:
-            n.inputs["Emission Strength"].default_value = {"dusk": 9, "night": 3 if "turn" in material else 4}.get(light, 1.5)
+            n.inputs["Emission Strength"].default_value = {"dusk": 9, "night": 14 if "turn" in material else 20}.get(light, 1.5)
 
 # An apron of old concrete slabs, with grass and a line of trees far behind: the paint needs something to reflect.
 def surface(name, shade, rough, bump=0.004, slabs=False):
@@ -309,7 +309,7 @@ tree.links.new(amount.outputs[0], mix.inputs[0])
 tree.links.new(sky.outputs[0], mix.inputs[6])
 mix.inputs[7].default_value = {"day": (6.5, 6.7, 7.0, 1), "late": (3.4, 2.9, 2.6, 1), "night": (0.16, 0.20, 0.34, 1)}.get(light, (0.25, 0.22, 0.26, 1))
 tree.links.new(mix.outputs[2], tree.nodes["Background"].inputs[0])
-tree.nodes["Background"].inputs[1].default_value = {"day": 0.10, "late": 0.15, "night": 0.07}.get(light, 0.25)
+tree.nodes["Background"].inputs[1].default_value = {"day": 0.10, "late": 0.15, "night": 0.18}.get(light, 0.25)
 
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 scene.collection.objects.link(camera)
@@ -347,7 +347,7 @@ if dark and "{}" not in target:
     picture, done = (next(n for n in draw.nodes if n.type == t) for t in ("R_LAYERS", "COMPOSITE"))
     halo = draw.nodes.new("CompositorNodeGlare")
     halo.glare_type, halo.quality = "BLOOM", "HIGH"
-    for name, v in (("Threshold", 1.5), ("Strength", 0.35), ("Size", 0.45), ("Maximum", 30.0)):
+    for name, v in (("Threshold", 7.0), ("Strength", 0.5), ("Size", 0.35), ("Maximum", 20.0)):
         if name in halo.inputs:
             halo.inputs[name].default_value = v
     draw.links.new(picture.outputs[0], halo.inputs[0])

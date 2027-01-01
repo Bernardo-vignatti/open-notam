@@ -18,6 +18,9 @@
 <td><img src="docs/resurfacing.jpg" alt="Resurfacing a runway, with a roller, a paver, lorries and a milling machine"><br><b>Machines</b><br>More than 40 models, and others on the way.</td>
 </tr>
 <tr>
+<td colspan="2"><img src="docs/moving.gif" width="100%" alt="An excavator digs the pavement of a closed taxiway and fills the lorry beside it, over and over, while a roller goes back and forth"><br><b>Machines at work</b><br>Excavators dig, rollers go back and forth, and cranes turn.</td>
+</tr>
+<tr>
 <td colspan="2"><img src="docs/night.gif" width="100%" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace"><br><b>Lights</b><br>Everything that flashes does it at the pace of the real one, and headlights come on at night.</td>
 </tr>
 </table>

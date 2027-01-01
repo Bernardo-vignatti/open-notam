@@ -47,12 +47,16 @@ Mais na página de **[progresso](ROADMAP.pt-BR.md)**. Para saber quando o beta s
 - **Pistas e taxiways fechadas**, inteiras ou só um trecho, no horário do aviso. Uma taxiway em uso que cruza a pista fechada continua livre.
 - **Fechamentos sem obra:** cones, cavaletes zebrados, barreiras ou tambores em taxiways, posições e pátios fechados, conforme a duração.
 - **Algo no caminho**, como um buraco ou uma aeronave parada: cones e a caminhonete de operações em volta.
-- **Obras:** máquinas, material e trabalhadores no piso fechado, longe do que está em uso. Seguem o que o aviso diz (recapeamento, reparo, placas de concreto, drenagem, luzes) e em que ponto das datas ele está.
+- **Obras:** máquinas, material e trabalhadores no piso fechado, longe do que está em uso. Seguem o que o aviso diz (recapeamento, reparo, placas de concreto, drenagem, luzes) e em que ponto das datas ele está. Cada canteiro é arrumado de um jeito, e nada fica estacionado com régua.
 - **Guindastes** na coordenada do aviso: uma grua de torre quando ele diz isso, quando é muito alto ou quando fica por meses, e um guindaste móvel nos outros casos.
 - **Máquinas trabalhando:** escavadeiras cavam e enchem o caminhão, rolos vão e voltam, e o tambor da betoneira gira.
 - **Luzes:** o X, os giroflex e as lâmpadas dos cones e cavaletes piscam no ritmo dos de verdade, e os faróis e as torres de luz acendem à noite.
 
 Os avisos vêm do seu plano do SimBrief, só com o nome de usuário, ou de um texto colado, em português ou inglês. **Você nunca vai precisar de uma chave de API.**
+
+<p align="center">
+  <img src="docs/moving.gif" width="760" alt="Uma escavadeira cava o piso de uma taxiway fechada e enche o caminhão ao lado, sem parar, enquanto um rolo vai e volta">
+</p>
 
 <p align="center">
   <img src="docs/night.gif" width="760" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo">
