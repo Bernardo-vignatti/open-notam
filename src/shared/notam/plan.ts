@@ -392,7 +392,7 @@ const FAR = 15_000
 
 export function planNotices(airport: Airport, closures: Closure[], sites: Site[] = [], limit = 150, upTo = 9): Plan {
   const problems: Problem[] = [], groups: { objects: PlannedObject[]; rank: number }[] = []
-  /** When there are too many, the last ones go first: the closure stays, then what closes off the works, the works, the material and the rest. */
+  /** When there are too many, the last ones go first: the closure stays, then the works and what closes them off, the material and the rest. */
   const add = (objects: PlannedObject[], source: string | undefined, rank = objects[0]?.kind === 'runway-x' ? 0 : 1) => { if (objects.length) groups.push({ objects: objects.map((o) => ({ ...o, source })), rank }) }
   /** Everything a closure says or places is marked with the notice it came from. */
   const collect = (c: Closure, work: (problems: Problem[]) => PlannedObject[][]) => {
@@ -567,8 +567,9 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     return !hit
   })
 
-  // Each group goes in whole or not at all.
-  safe.sort((a, b) => a.rank - b.rank)
+  // Each group goes in whole or not at all. The works go next to what closes them off.
+  const turn = (rank: number) => (rank === 3 ? 2 : rank)
+  safe.sort((a, b) => turn(a.rank) - turn(b.rank))
   const objects: PlannedObject[] = [], seen = new Set<string>(), full = new Set<string | undefined>()
   for (const { objects: g, rank } of safe) {
     if (rank > upTo) continue
@@ -576,9 +577,11 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     if (rank > 1 && full.has(g[0].source)) continue
     // Where two rows meet at a corner, or a row meets the cones around something, the first one there stays.
     const fresh = g.filter((o) => !seen.has(objectKey(o)) && !objects.some((x) => touching(x, o)))
-    if (objects.length + fresh.length > limit) {
-      if (!full.has(g[0].source)) problems.push({ what: 'too-many', name: String(limit), source: g[0].source })
-      full.add(g[0].source)
+    // A ring of cones with nothing inside says little: it gives its place to the works, which stand where nobody passes anyway.
+    const inside = rank === 2 ? safe.find((x) => x.rank === 3 && x.objects[0].source === g[0].source)?.objects.length ?? 0 : 0
+    if (objects.length + fresh.length + inside > limit) {
+      if (!problems.some((p) => p.what === 'too-many' && p.source === g[0].source)) problems.push({ what: 'too-many', name: String(limit), source: g[0].source })
+      if (!inside) full.add(g[0].source)
       continue
     }
     for (const o of fresh) { seen.add(objectKey(o)); objects.push(o) }

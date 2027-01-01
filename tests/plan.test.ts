@@ -119,6 +119,16 @@ describe('what cannot be shown', () => {
     expect(problems.every((p) => p.what === 'too-many')).toBe(true)
     expect(problems.length).toBeGreaterThan(0)
   })
+  it('gives up the cones around the works before the works, and says so', () => {
+    const closures = readClosures('RWY 09/27 CLSD').map((c) => ({ ...c, source: '0', works: 'resurfacing' as const, lasts: 'days' as const, stage: 2 as const }))
+    const at = (limit: number) => { const { objects, problems } = planNotices(airport, closures, [], limit), n = (...kinds: string[]) => objects.filter((o) => kinds.includes(o.kind)).length; return { ring: n('cone', 'traffic-drum'), works: n('paver', 'milling-machine'), all: objects.length, problems: problems.map((p) => p.what) } }
+    const whole = at(300), some = Array.from({ length: 60 }, (_, i) => at(5 + i * 5))
+    expect(whole.ring && whole.works).toBeTruthy()
+    for (const s of some) if (s.ring) expect(s.works).toBeGreaterThan(0)
+    const only = some.filter((s) => s.works && !s.ring)
+    expect(only.length).toBeGreaterThan(0)
+    for (const s of only) expect(s.problems).toEqual(['too-many'])
+  })
 })
 
 describe('runways in use', () => {
