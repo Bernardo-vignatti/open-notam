@@ -2,7 +2,7 @@
 # Two site workers: one digs with a shovel, one reads a list and speaks on the radio. Metres, Z up, they face -Y.
 # standing apart: 2
 # one body: a_, b_
-# joined: a_* a_*, b_* b_*, a_gloves shaft, a_gloves d_grip, b_hands radio, b_hands board, d_grip d_grip, d_grip shaft, shaft blade, blade blade, soil soil, soil blade
+# joined: a_* a_*, b_* b_*, a_gloves shaft, a_gloves d_grip, b_hands radio, board b_*, paper b_*, d_grip d_grip, d_grip shaft, shaft blade, blade blade, soil soil, soil blade
 from kit import *
 from people import *
 
