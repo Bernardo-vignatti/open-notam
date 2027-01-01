@@ -1,7 +1,7 @@
 // Puts the finished 3D models in the package project, each as an object the simulator knows by name.
-// Usage: npm run objects [-- <folder> ...], after npm run panel and npm run models.
+// Usage: npm run objects [-- <folder> ...] [-- --changed], after npm run panel and npm run models. With --changed it skips the ones already there, made from the same files.
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
@@ -12,11 +12,12 @@ import { mostDraws, mostVertices, readModel, simplify, smallestSize, trianglesOf
 import { ballOf, difference, look, weather } from './looks.ts'
 import { fewer, WORK } from './moves.ts'
 import { open, save, shrink, used } from './pictures.ts'
+import { stampOf } from './stamp.mjs'
 
 const { MODELS = '.models/msfs', PACKAGE = '.package' } = process.env
 const OBJECTS = join(PACKAGE, 'PackageSources/SimObjects/Misc'), PROJECT = join(PACKAGE, 'PackageDefinitions/open-notam.xml')
 if (!existsSync(PROJECT)) throw new Error('There is no package yet: run npm run panel before')
-const wanted = process.argv.slice(2), kinds = Object.keys(TITLES).filter((kind) => !wanted.length || wanted.includes(kind))
+const wanted = process.argv.slice(2).filter((a) => !a.startsWith('--')), kinds = Object.keys(TITLES).filter((kind) => !wanted.length || wanted.includes(kind))
 const lines = (...all) => `${all.join('\r\n')}\r\n`
 
 // The simulator changes version by size on the screen, and hides one with too much detail for its size.
@@ -58,7 +59,10 @@ async function versionsOf(title, lights) {
     if (mask) masks.set(`${material} ${width}`, mask)
     small.set(uri, shrink(picture, Math.max(256, width / 4), mask))
   }
-  const paints = new Map([near, far].map((model) => [model, (model.gltf.materials ?? []).map((m) => small.get(albedoOf(model.gltf, m)))])), real = look(near, paints.get(near), ball)
+  const paints = new Map([whole, near, far].map((model) => [model, (model.gltf.materials ?? []).map((m) => small.get(albedoOf(model.gltf, m)))])), real = look(near, paints.get(near), ball)
+  // The simulator goes from one to the other while people look at it. Something hidden that comes through a simpler one shows here.
+  const off = difference(look(whole, paints.get(whole), ball), real)
+  if (off > 0.06) throw new Error(`${title}: LOD1 looks ${Math.round(off * 100)}% different from LOD0. Is there something just below its surface?`)
   const plain = far.gltf.materials?.findIndex((m) => isPlain(albedoOf(far.gltf, m) ?? '')) ?? -1, palette = paints.get(far)[plain]
   if (palette) palette.data = weather(look(far, paints.get(far), ball), real, plain, palette)
   /** Of several ways to take triangles out, the one that looks most like the original. */
@@ -130,12 +134,21 @@ if (isMainThread) await main()
 else parentPort.postMessage(await build(workerData))
 
 async function main() {
-  rmSync(OBJECTS, { recursive: true, force: true })
-  const queue = [...kinds], table = []
+  // Of the scripts here, and of the model itself, which has a stamp of its own. Next to the objects, where the package tool does not look.
+  const NOTES = join(OBJECTS, '../made.json'), before = process.argv.includes('--changed') && existsSync(NOTES) ? JSON.parse(readFileSync(NOTES, 'utf8')) : {}, notes = {}
+  const scripts = stampOf(['build-objects.mjs', 'lights.ts', 'lods.ts', 'looks.ts', 'moves.ts', 'pictures.ts'].map((file) => `scripts/${file}`))
+  const stampFor = (kind) => { const file = join(MODELS, `${TITLES[kind]}_STAMP.txt`); return existsSync(file) ? `${scripts} ${readFileSync(file, 'utf8')}` : undefined }
+  const done = new Set(kinds.filter((kind) => before[kind] && before[kind] === stampFor(kind) && existsSync(join(OBJECTS, TITLES[kind], 'sim.cfg'))))
+  if (existsSync(OBJECTS)) for (const title of readdirSync(OBJECTS)) if (!kinds.some((kind) => done.has(kind) && TITLES[kind] === title)) rmSync(join(OBJECTS, title), { recursive: true, force: true })
+  mkdirSync(OBJECTS, { recursive: true })
+  rmSync(NOTES, { force: true })
+  const queue = kinds.filter((kind) => !done.has(kind)), table = []
   await Promise.all(Array.from({ length: availableParallelism() }, async () => {
     for (let kind = queue.shift(); kind; kind = queue.shift()) table.push(await new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: kind }).once('message', done).once('error', fail)))
   }))
-  console.table(table.sort((a, b) => a.name.localeCompare(b.name)))
+  if (table.length) console.table(table.sort((a, b) => a.name.localeCompare(b.name)))
+  for (const kind of kinds) if (stampFor(kind)) notes[kind] = stampFor(kind)
+  writeFileSync(NOTES, JSON.stringify(notes))
 
   // One group for each object, as the package tool wants.
   const groups = kinds.map((kind) => TITLES[kind]).map((title) => `		<AssetGroup Name="${title}">
@@ -149,5 +162,6 @@ async function main() {
 `).join('')
   const project = readFileSync(PROJECT, 'utf8').replace(/\t\t<AssetGroup Name="OpenNOTAM_[\s\S]*?<\/AssetGroup>\n/g, '')
   writeFileSync(PROJECT, project.replace('\t</AssetGroups>', () => `${groups}\t</AssetGroups>`))
-  console.log(`${kinds.length} objects in the package, with ${Math.round(table.reduce((sum, t) => sum + t['MB of pictures'], 0))} MB of pictures once the package tool converts them`)
+  console.log(`${kinds.length} objects in the package${done.size ? `, ${done.size} of them as they were` : ''}`)
+  if (table.length) console.log(`${done.size ? 'The new ones have' : 'They have'} ${Math.round(table.reduce((sum, t) => sum + t['MB of pictures'], 0))} MB of pictures once the package tool converts them`)
 }
