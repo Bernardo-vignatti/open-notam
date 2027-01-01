@@ -934,6 +934,7 @@ for lod, objects in enumerate(lods):
     report.append(dict(lod=lod, vertices=sum(gltf["accessors"][p["attributes"]["POSITION"]]["count"] for p in pieces),
                        triangles=sum(gltf["accessors"][p["indices"]]["count"] // 3 for p in pieces), materials=len(gltf["materials"])))
 spots = np.array([o.matrix_world @ v.co for o in lods[0] for v in o.data.vertices])
+spots = spots[spots[:, 2] < 30]  # the jib of a tower crane takes no room on the ground: nothing on an apron is that tall
 extent = dict(front=-spots[:, 1].min(), back=spots[:, 1].max(), side=np.abs(spots[:, 0]).max())
 print("MODEL", json.dumps(dict(name=name, size={k: round(float(v), 2) for k, v in extent.items()}, uv=uvs, hidden=round(hidden, 2), lods=report)))
 leave(0)

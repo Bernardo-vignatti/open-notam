@@ -6,6 +6,17 @@ const WORKS = /\b(?:WIP|WORKS? IN PROGRESS|OBRAS?|CONSTRUCTION|CONSTRUCAO)\b/
 /** Reasons that bring machines to a closed pavement. A hole or an inspection does not. */
 const REPAIRS = /\b(?:MAINT|MNT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|RESURFACING|REPAVING|PAVING|OVERLAY|MILLING|PATCHING|REHABILITATION|DRAINAGE|TRENCHING|EXCAVATIONS?|RECAPEAMENTO|FRESAGEM|DRENAGEM|ESCAVACAO|TAPA[- ]BURACOS?|PAVIMENTACAO|REFORMA|WORKS|SLABS? REPLACEMENT|REPLACEMENT OF (?:CONCRETE )?SLABS?|CONCRETING|CONCRETAGEM|(?:SUBSTITUICAO|TROCA|RECUPERACAO) (?:DE|DAS) PLACAS?(?! DE SINALIZACAO))\b/
 const CRANE = /\b(?:CRANES?|GUINDASTES?|GRUAS?)\b/
+const TOWER = /\b(?:TOWER CRANES?|(?:FIXED|STATIC|HAMMERHEAD) (?:TOWER )?CRANES?|(?:TORRE )?GRUAS?|GUINDASTES? (?:DE |TIPO )?(?:TORRES?|GRUAS?)|GUINDASTES? FIXOS?)\b/
+const MOBILE = /\b(?:(?:MOBILE|CRAWLER|TRUCK|LORRY|TELESCOPIC)(?: MOUNTED)? CRANES?|(?:GUINDASTES?|GRUAS?) (?:MOVE(?:L|IS)|MOVILE?S?|TELESCOPIC[AO]S?|SOBRE (?:RODAS|ESTEIRAS|CAMINHAO)))\b/
+/** No lorry has a boom like this one. Metres. */
+const TALL = 50
+/** Metres above the ground, when the notice says it. A height above the sea is something else. */
+function heightIn(t: string): number | null {
+  const m = /\b(?:HGT|HEIGHT|ALTURA)(?: (?:MAX|MAXIMA|OF|DE|IS))*[ :]*(\d{1,4})(?:[.,]\d+)? ?(M|MTS?|METROS|METRES|METERS|FT|FEET|PES)\b(?! ?A?MSL)/.exec(t) ?? /(?<![\d.,])(\d{1,4})(?:[.,]\d+)? ?(M|MTS?|METROS|METRES|METERS|FT|FEET|PES) ?AGL\b/.exec(t)
+  return m && Number(m[1]) * (/^(?:F|P)/.test(m[2]) ? 0.3048 : 1)
+}
+/** Whether it is a tower crane: what the notice calls it, or else how tall it is. */
+const towerIn = (t: string): { tower?: boolean } => (MOBILE.test(t) ? { tower: false } : TOWER.test(t) || (heightIn(t) ?? 0) > TALL ? { tower: true } : {})
 const GONE = /\b(?:REMOVED|WITHDRAWN|DISMANTLED|COMPLETED|CONCLUID[AO]S?|RETIRAD[AO]S?|REMOVID[AO]S?|DESMONTAD[AO]S?)\b/
 const plain = (text: string) => text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
@@ -87,23 +98,25 @@ export function readSites(text: string): Site[] {
   if (!kind) return readBlocked(text)
   if (GONE.test(t)) return []
   const places = readPositions(t)
-  const job = kind === 'works' && { job: jobIn(t) }
+  const job = kind === 'works' ? { job: jobIn(t) } : towerIn(t)
   if (!places.length) return [{ kind, at: null, ...job }]
   // The corners of an area are not one crane each.
   if (/\b(?:AREA|BOUNDED|POLYGON|POLIGONO|DELIMITAD[AO]|LIMITAD[AO])\b/.test(t) || kind === 'works') return [{ kind, at: middleOf(places), ...job }]
-  return places.map((at) => ({ kind, at }))
+  return places.map((at) => ({ kind, at, ...job }))
 }
 
 /** Metres each model takes ahead of its origin, behind it, and to each side. Measured on the models. */
 export const SIZE: Record<ObjectKind, { front: number; back: number; side: number }> = {
   'runway-x': { front: 1.25, back: 3.2, side: 2.6 }, barrier: { front: 0.45, back: 0.45, side: 1.55 }, cone: { front: 0.25, back: 0.25, side: 0.25 }, fence: { front: 0.4, back: 0.4, side: 1.8 },
   excavator: { front: 5.9, back: 2.85, side: 1.7 }, roller: { front: 2.55, back: 2.85, side: 1.25 }, 'dump-truck': { front: 3.9, back: 4.4, side: 1.6 }, crane: { front: 12.4, back: 5.7, side: 3.6 },
+  // On the ground. Its jib goes over everything.
+  'tower-crane': { front: 2.8, back: 2.8, side: 2.8 },
   'light-tower': { front: 1.25, back: 2.75, side: 1.6 }, pickup: { front: 2.85, back: 2.85, side: 1.15 }, workers: { front: 0.75, back: 0.5, side: 1.1 },
   'workers-survey': { front: 0.95, back: 0.7, side: 1.1 }, 'workers-kneel': { front: 0.85, back: 0.8, side: 1 }, 'workers-rake': { front: 1.4, back: 0.7, side: 1.1 }, 'workers-guide': { front: 0.6, back: 0.25, side: 0.55 },
   'workers-talk': { front: 0.65, back: 0.55, side: 1 }, 'workers-walk': { front: 0.65, back: 0.6, side: 0.5 },
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
-  container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 },
+  container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 }, generator: { front: 2.15, back: 2.95, side: 0.95 }, barricade: { front: 0.33, back: 0.33, side: 1.2 },
   cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 },
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },

@@ -57,7 +57,7 @@ const hole: Plan = (lane) => ({
 /** The mixer backs up to the boards, its chute over them. */
 const pouring: Plan = (lane) => ({
   length: 14.2,
-  props: [prop('new-slab', 3.1, 0), prop('concrete-mixer', 10.14, 0), prop('workers-rake', 2.4, 3.9, 270), prop('workers-guide', 3.2, -3.2), prop('pickup', 4, -lane), prop('light-tower', 10.5, lane, 270)],
+  props: [prop('new-slab', 3.1, 0), prop('concrete-mixer', 10.14, 0), prop('workers-rake', 2.4, 3.9, 270), prop('workers-guide', 3.2, -3.2), prop('pickup', 4, -lane), prop('generator', 3.4, lane, 180), prop('light-tower', 10.5, lane, 270)],
 })
 /** The mixer is gone, and what it left is levelled by hand. */
 const levelling: Plan = (lane) => ({
@@ -89,7 +89,7 @@ const closing: Plan = (lane) => ({
 const lights = (turn: number): Plan => (lane) => ({
   length: 14,
   props: [
-    prop('cable-cut', 2.6, 0), prop('cable-cut', 10.2, 0), prop('workers-kneel', 3.4, 2.3, 270), prop(turn % 2 ? 'workers' : 'workers-talk', 11.8, -2.3, 90), prop('cable-drum', 7.6, 2.6), prop('van', 5, -lane),
+    prop('cable-cut', 2.6, 0), prop('cable-cut', 10.2, 0), prop('workers-kneel', 3.4, 2.3, 270), prop(turn % 2 ? 'workers' : 'workers-talk', 11.8, -2.3, 90), prop('cable-drum', 7.6, 2.6), prop('van', 5, -lane), ...(turn % 2 ? [] : [prop('generator', 7, lane, 180)]),
   ],
 })
 /** New asphalt on one end, the old surface gone on the other, and the paver where they meet, fed by the lorry in front of it.
@@ -145,7 +145,7 @@ function plansFor(job: Job, size: Size, stage: Stage): Plan[] {
   // A large one works in two places at a time.
   return [...main, ...material, ...(size === 'large' ? main.slice(0, 1) : [])]
 }
-const SUPPORT = [prop('container', -9, 6.6), prop('portable-toilet', -3.4, 5.8, 270), prop('van', 3.2, 6.2), prop('workers-walk', 6.8, 5.2, 180), prop('pickup', 10.4, 6.2)]
+const SUPPORT = [prop('generator', -15.4, 6.4), prop('container', -9, 6.6), prop('portable-toilet', -3.4, 5.8, 270), prop('van', 3.2, 6.2), prop('workers-walk', 6.8, 5.2, 180), prop('pickup', 10.4, 6.2)]
 
 const spread = (from: number, to: number, count: number) => Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1))
 
@@ -187,12 +187,18 @@ export function workSite(job: Job, size: Size, width: number | null, lasts: Last
   return { half: half + (board.length ? 5 : 0.5), side: side + 0.5, isolation: [...closeOff(half, side, lasts, lane > 0), ...board], front, stock: material, support: size === 'large' ? SUPPORT : [] }
 }
 
+/** Around the foot of a tower crane: a fence with a gate at the back, and outside it what runs the crane and who works there. */
+export const aroundTower: Prop[] = [
+  ...[-1.85, 1.85].flatMap((a) => [prop('fence', 4.3, a), prop('fence', a, 4.3, 90), prop('fence', a, -4.3, 270)]), prop('fence', -4.3, 1.85, 180),
+  prop('workers-guide', -3.4, -1.9, 180), prop('workers-talk', -6.6, -1.2), prop('container', -2.4, 7.4), prop('generator', 4.6, 6.8, 180), prop('pallets', 2.6, -6.4, 90), prop('pallets', -0.6, -6.4, 90), prop('pickup', -9.8, 2.6, 90),
+]
+
 /** Inside a stand, and around it where there is room for more. */
 const STAND = [prop('cracks', -3, -3), prop('patch', 2.6, -3), prop('workers-kneel', -3, 0.1, 270), prop('workers-rake', 2.6, 0.4, 270), prop('backhoe-loader', -1.6, 4.8), prop('pallets', 5.2, 4.6)]
 /** The same with a slab of concrete instead: the mixer backs up to it. */
 const STAND_SLAB = [prop('new-slab', -3, -3.3), prop('concrete-mixer', 4.04, -3.3), prop('workers-kneel', -3, 0.6, 270), prop('workers-guide', 1.6, 0.4, 270), prop('backhoe-loader', -1.6, 4.8), prop('pallets', 5.2, 4.6)]
 const STAND_FENCE = [-3.7, 0, 3.7].flatMap((a) => [prop('fence', a, -7.4, 270), prop('fence', a, 7.6, 90)])
-const STAND_MORE = [prop('van', -9.6, -3.2), prop('soil-heap', 10.4, -3.4), prop('light-tower', 9.6, 4.6)]
+const STAND_MORE = [prop('van', -9.6, -3.2), prop('generator', -10, 2.4), prop('soil-heap', 10.4, -3.4), prop('light-tower', 9.6, 4.6)]
 /** Inside a closed stand, as far as it has room. The cones at its entrance are already there. */
 export const standWork = (radius: number, lasts: Lasts = 'days', job: Job = 'general'): Prop[] => (radius < 10 ? [] : [
   ...(job === 'slab' ? STAND_SLAB : STAND), ...(radius >= 13 && lasts !== 'hours' ? STAND_FENCE : []), ...(radius >= 18 ? STAND_MORE.filter((p) => job !== 'slab' || p.kind !== 'soil-heap') : []),

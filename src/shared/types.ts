@@ -99,15 +99,19 @@ export interface Site {
   shut?: boolean
   /** It is a hole in the pavement. */
   hole?: boolean
+  /** For a crane: a tower crane, or surely not one. Unset when the notice does not say. */
+  tower?: boolean
+  /** How long it stays. */
+  lasts?: Closure['lasts']
   /** For `works`: what people do there. */
   job?: Job
   source?: string
 }
 
 export type ObjectKind =
-  | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup'
+  | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'tower-crane' | 'light-tower' | 'pickup'
   | 'workers' | 'workers-survey' | 'workers-kneel' | 'workers-rake' | 'workers-guide' | 'workers-talk' | 'workers-walk'
-  | 'traffic-drum' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
+  | 'traffic-drum' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board' | 'generator' | 'barricade'
   | 'cracks' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'new-slab' | 'trench' | 'cable-cut'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 

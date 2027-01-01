@@ -54,15 +54,21 @@ describe('stands and aprons in the text', () => {
 describe('a closed taxiway without works', () => {
   const across = (how?: Closure['lasts']) => plan('TWY B CLSD', airport([]), how).objects.filter((o) => metres(o).north > -300)
   it('gets cones for some hours, barriers for days, and drums between them for months', () => {
-    expect([across('hours'), across('days'), across('months')].map(kinds)).toEqual([{ barrier: 1, cone: 8 }, { barrier: 6 }, { barrier: 4, 'traffic-drum': 5 }])
+    expect([across('hours'), across('days'), across('months')].map(kinds)).toEqual([{ barricade: 1, cone: 8 }, { barrier: 6 }, { barrier: 4, 'traffic-drum': 5 }])
     expect(across()).toEqual(across('days'))
     for (const how of ['hours', 'months'] as const) {
       const east = across(how).map((o) => metres(o).east)
       expect(Math.max(...east) - Math.min(...east)).toBeGreaterThanOrEqual(19)
     }
   })
+  it('gets barricades for days where it is narrow, close enough for one line of lamps', () => {
+    const wide = airport([]), narrow = { ...wide, taxiways: wide.taxiways.map((t) => ({ ...t, width: 15 })) }
+    const objects = plan('TWY B CLSD', narrow, 'days').objects.filter((o) => metres(o).north > -300), east = objects.map((o) => metres(o).east).sort((a, b) => a - b)
+    expect(kinds(objects)).toEqual({ barricade: 5 })
+    for (const [i, e] of east.slice(1).entries()) expect(e - east[i]).toBeLessThanOrEqual(4)
+  })
   it('never gets machines, people or material', () => {
-    for (const text of ['TWY B CLSD', 'TWY B CLSD DUE DISABLED ACFT', 'STAND 51 CLSD', 'RWY 09/27 CLSD DUE POTHOLE']) expect(plan(text).objects.filter((o) => !['runway-x', 'barrier', 'cone', 'traffic-drum', 'pickup'].includes(o.kind)), text).toEqual([])
+    for (const text of ['TWY B CLSD', 'TWY B CLSD DUE DISABLED ACFT', 'STAND 51 CLSD', 'RWY 09/27 CLSD DUE POTHOLE']) expect(plan(text).objects.filter((o) => !['runway-x', 'barrier', 'barricade', 'cone', 'traffic-drum', 'pickup'].includes(o.kind)), text).toEqual([])
   })
   it('knows how long it lasts from the dates and the hours', () => {
     const n = (from: string | null, to: string | null, schedule = '', text = 'TWY B CLSD') => lasts({ id: '', icao: '', from: from && Date.parse(`${from}Z`), to: to && Date.parse(`${to}Z`), schedule, text } as never)
@@ -75,7 +81,7 @@ describe('a closed taxiway without works', () => {
 describe('a closed stand', () => {
   it('has a short row where aircraft come in, clear of the taxiway', () => {
     const { objects, problems } = plan('STAND 51 CLSD')
-    expect([kinds(objects), problems]).toEqual([{ barrier: 1, cone: 4 }, []])
+    expect([kinds(objects), problems]).toEqual([{ barricade: 1, cone: 4 }, []])
     for (const o of objects) {
       expect(metres(o).north).toBeLessThan(-200 - 11.5 - 4) // A stays in use
       expect(metres(o).north).toBeGreaterThan(-260)
@@ -83,13 +89,16 @@ describe('a closed stand', () => {
       expect(Math.round(o.heading) % 360).toBe(0) // faces the taxiway
     }
   })
+  it('has barricades when it stays closed for days, and drums for months', () => {
+    expect((['days', 'months'] as const).map((how) => kinds(plan('STAND 51 CLSD', both, how).objects))).toEqual([{ barricade: 5 }, { barrier: 2, 'traffic-drum': 3 }])
+  })
   it('is found by its number when only one has it, and never by half of its name', () => {
     expect(['51', 'C53', '53', '62A', '62', '5', 'A51', '51B'].map((n) => findStand(both, n)?.name)).toEqual(['51', 'C53', 'C53', '62A', '62A', undefined, undefined, undefined])
     expect(findStand(airport([stand('A5', 0, 0), stand('B5', 100, 0)]), '5')).toBeNull()
   })
   it('may be several, and says which one the scenery lacks', () => {
     const { objects, problems } = plan('STANDS 51 TO 54 CLSD')
-    expect(kinds(objects)).toEqual({ barrier: 3, cone: 12 })
+    expect(kinds(objects)).toEqual({ barricade: 3, cone: 12 })
     expect(problems.map((p) => `${p.what} ${p.name}`)).toEqual(['no-stand 54'])
   })
 })
@@ -97,7 +106,7 @@ describe('a closed stand', () => {
 describe('a closed apron', () => {
   it('closes each stand that opens onto a taxiway in use', () => {
     const { objects, problems } = plan('PATIO FECHADO', airport(direct))
-    expect([kinds(objects), problems]).toEqual([{ barrier: 3, cone: 12 }, []])
+    expect([kinds(objects), problems]).toEqual([{ barricade: 3, cone: 12 }, []])
   })
   it('closes the mouth of the taxiway that ends in it, once', () => {
     const { objects, problems } = plan('APN CLSD', airport(inner))

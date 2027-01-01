@@ -25,10 +25,10 @@ export function Layout({ airport, objects }: { airport: Airport; objects: Planne
         </g>
       ))}
       {objects.map((o, i) => {
-        const [x, y] = at(o), arm = size * 0.013
+        const [x, y] = at(o), arm = size * 0.013, crane = o.kind === 'crane' || o.kind === 'tower-crane'
         return o.kind === 'runway-x'
           ? <path key={i} className="closed-x" d={`M${x - arm} ${y - arm}l${2 * arm} ${2 * arm}M${x + arm} ${y - arm}l${-2 * arm} ${2 * arm}`} strokeWidth={arm * 0.7} />
-          : <circle key={i} className={o.kind === 'crane' ? 'crane' : o.kind === 'barrier' || o.kind === 'traffic-drum' ? 'barrier' : 'works'} cx={x} cy={y} r={size * (o.kind === 'crane' ? 0.008 : 0.0035)} />
+          : <circle key={i} className={crane ? 'crane' : ['barrier', 'barricade', 'traffic-drum'].includes(o.kind) ? 'barrier' : 'works'} cx={x} cy={y} r={size * (crane ? 0.008 : 0.0035)} />
       })}
     </svg>
   )

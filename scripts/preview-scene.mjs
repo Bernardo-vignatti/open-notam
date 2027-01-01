@@ -54,7 +54,7 @@ const [out, place, text, lasts = 'days', eye, aim = '0,0,1', lens = '35'] = proc
 if (!text) { console.error('Usage: npm run scene -- <out.png> <stands of the airport, or -> "<notice>" [hours|days|months] [eye] [aim] [lens]'); process.exit(1) }
 // The sky and the trees are around the middle of the picture, so the runway, which is far, comes to it.
 const south = eye && Number(eye.split(',')[1]) > 500 ? 900 : 0, nearer = (spot) => { const [x, y, z] = spot.split(',').map(Number); return [x, y - south, z].join(',') }
-const plan = planNotices(airportWith(place === '-' ? [] : place.split(',')), readClosures(text).map((c) => ({ ...c, works: worksIn(text), lasts, stage: Number(STAGE) })), readSites(text))
+const plan = planNotices(airportWith(place === '-' ? [] : place.split(',')), readClosures(text).map((c) => ({ ...c, works: worksIn(text), lasts, stage: Number(STAGE) })), readSites(text).map((s) => ({ ...s, lasts })))
 for (const p of plan.problems) console.log(p.what, p.name)
 // In the pictures, a model with no turn faces south.
 const items = plan.objects.map((o) => { const { east, north } = delta(origin, o); return `${TITLES[o.kind].replace('OpenNOTAM_', '')}@${east.toFixed(2)},${(north - south).toFixed(2)},${Math.round(o.heading + 180) % 360}` })

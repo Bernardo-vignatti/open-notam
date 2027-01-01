@@ -45,10 +45,10 @@ Mais na página de **[progresso](ROADMAP.pt-BR.md)**. Para saber quando o beta s
 ## O que aparece no jogo
 
 - **Pistas e taxiways fechadas**, inteiras ou só um trecho, no horário do aviso. Uma taxiway em uso que cruza a pista fechada continua livre.
-- **Fechamentos sem obra:** cones, tambores ou barreiras em taxiways, posições e pátios fechados, conforme a duração.
+- **Fechamentos sem obra:** cones, cavaletes zebrados, barreiras ou tambores em taxiways, posições e pátios fechados, conforme a duração.
 - **Algo no caminho**, como um buraco ou uma aeronave parada: cones e a caminhonete de operações em volta.
 - **Obras:** máquinas, material e trabalhadores no piso fechado, longe do que está em uso. Seguem o que o aviso diz (recapeamento, reparo, placas de concreto, drenagem, luzes) e em que ponto das datas ele está.
-- **Guindastes** na coordenada do aviso.
+- **Guindastes** na coordenada do aviso: uma grua de torre quando ele diz isso, quando é muito alto ou quando fica por meses, e um guindaste móvel nos outros casos.
 
 Os avisos vêm do seu plano do SimBrief, só com o nome de usuário, ou de um texto colado, em português ou inglês. **Você nunca vai precisar de uma chave de API.**
 

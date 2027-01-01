@@ -1,11 +1,15 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
 import { alongRunway, delta, distance, offset } from '../geo.ts'
 import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
-import { standWork, workSite, type Size, type WorkSite } from './site.ts'
+import { aroundTower, standWork, workSite, type Size, type WorkSite } from './site.ts'
 import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, type Prop } from './works.ts'
 
 /** One barrier unit, and the room between units. Metres. */
 export const BARRIER = { length: 3, gap: 1 }
+/** The low striped barricades, close enough for their lamps to make one line. */
+const BARRICADE = { length: 2.4, gap: 0.9 }
+/** A taxiway for small aircraft. Metres. */
+const NARROW = 18
 /** From the edge of a runway to where aircraft hold. Nothing goes closer to a runway in use. */
 const HOLD = 40
 const same = (a: Point, b: Point) => distance(a, b) < 1
@@ -25,15 +29,15 @@ export const onRunway = (r: Runway, p: Point) => seenFrom(r, r.heading, p)
 
 type Lasts = NonNullable<Closure['lasts']>
 /**
- * What stands across a closed pavement, facing whoever would come in. Cones and one barrier for some hours, because
- * somebody takes them away every morning. Barriers for days. For months, drums between them: they are heavy and stay put.
- * `loose` leaves more room between them.
+ * What stands across a closed pavement, facing whoever would come in. Cones and one barricade for some hours, because
+ * somebody takes them away every morning. Barriers for days, or barricades where it is narrow: people carry them, and a
+ * propeller goes over. For months, drums between barriers: they are heavy and stay put. `loose` leaves more room between them.
  */
 function row(centre: Point, facing: number, width: number, lasts: Lasts = 'days', loose = 1): PlannedObject[] {
-  const step = loose * { hours: 2.6, days: BARRIER.length + BARRIER.gap, months: 2.5 }[lasts], a = ((facing + 90) * Math.PI) / 180
+  const unit = width <= NARROW ? BARRICADE : BARRIER, step = loose * { hours: 2.6, days: unit.length + unit.gap, months: 2.5 }[lasts], a = ((facing + 90) * Math.PI) / 180
   // An odd number has a middle, and drums at both ends.
   const count = lasts === 'days' ? Math.max(2, Math.ceil(width / step)) : Math.max(3, 2 * Math.round((width / step - 1) / 2) + 1)
-  const kind = (i: number): ObjectKind => (lasts === 'days' ? 'barrier' : lasts === 'hours' ? (i === (count - 1) / 2 ? 'barrier' : 'cone') : i % 2 ? 'barrier' : 'traffic-drum')
+  const kind = (i: number): ObjectKind => (lasts === 'days' ? (unit === BARRICADE ? 'barricade' : 'barrier') : lasts === 'hours' ? (i === (count - 1) / 2 ? 'barricade' : 'cone') : i % 2 ? 'barrier' : 'traffic-drum')
   return Array.from({ length: count }, (_, i) => {
     const side = (i - (count - 1) / 2) * step
     return { kind: kind(i), heading: facing, ...offset(centre, side * Math.sin(a), side * Math.cos(a)) }
@@ -300,7 +304,7 @@ const leadIn = (airport: Airport, s: Stand) => airport.taxiways.find((t) => t.ki
 function closeStand(airport: Airport, s: Stand, inUse: TaxiSegment[], lasts?: Lasts): PlannedObject[] | null {
   const line = leadIn(airport, s), out = line && !same(line.from, s) ? bearing(s, line.from) : (s.heading + 180) % 360, a = (out * Math.PI) / 180
   for (let far = Math.min(s.radius, line ? distance(line.from, s) : Infinity); far >= 1; far -= 1) {
-    const cones = row(offset(s, far * Math.sin(a), far * Math.cos(a)), out, Math.min(1.6 * s.radius, 14), lasts === 'months' ? 'months' : 'hours')
+    const cones = row(offset(s, far * Math.sin(a), far * Math.cos(a)), out, Math.min(1.6 * s.radius, 14), lasts ?? 'hours')
     if (cones.every((o) => inUse.every((t) => toSegment(o, t) > t.width / 2 + 5))) return cones
   }
   return null
@@ -352,6 +356,8 @@ function build(props: Prop[], centre: Point, heading: number): PlannedObject[] {
   return props.map((p) => ({ kind: p.kind, heading: (heading + p.heading + 360) % 360, ...offset(centre, p.ahead * Math.sin(a) + p.right * Math.cos(a), p.ahead * Math.cos(a) - p.right * Math.sin(a)) }))
 }
 
+/** Metres from a tower crane to the farthest thing that serves it. */
+const TOWER_ROOM = 14
 /** Beyond this, a crane has nothing to do with the airport, or its position has a typo. Metres. */
 const FAR = 15_000
 
@@ -470,7 +476,12 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     const site = s.kind === 'crane' ? null : workSite(s.job ?? 'general', 'small', null)
     const clear = airport.runways.every((r) => toRunway(s.at!, r) > HOLD) && free(s.at, site ? site.half : 6, 10)
     if (!clear) tell('in-the-way')
-    else if (site) { add(build(site.isolation, s.at, heading), s.source, 2); add(build(site.front, s.at, heading), s.source, 3) } else add([{ kind: 'crane', heading: (heading + away) % 360, lat: s.at.lat, lon: s.at.lon }], s.source)
+    else if (site) { add(build(site.isolation, s.at, heading), s.source, 2); add(build(site.front, s.at, heading), s.source, 3) } else {
+      // One that stays for months is a tower crane, unless the notice says another kind.
+      const tower = s.tower ?? s.lasts === 'months', roomy = tower && free(s.at, TOWER_ROOM, 10)
+      add([{ kind: tower ? 'tower-crane' : 'crane', heading: (heading + away) % 360, lat: s.at.lat, lon: s.at.lon }], s.source)
+      if (roomy) add(build(aroundTower, s.at, (heading + away) % 360), s.source, 5)
+    }
   }
   /** Whether all of a site, there, keeps away from what is in use and from everything placed before it, and is on the pavement. */
   const fits = (site: WorkSite, objects: PlannedObject[], at: Point, heading: number, own: TaxiSegment[], on: (p: Point) => boolean) => {

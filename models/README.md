@@ -21,7 +21,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 42 take about an hour on four cores. Run only one build at a time: two would write over each other's textures. It needs:
+`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 45 take about an hour on four cores. Run only one build at a time: two would write over each other's textures. It needs:
 
 - Python 3.11 with `pip install bpy==4.5.18`, in the `PYTHON` variable
 - [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2, with its `addons` folder in the `MSFS_EXPORTER` variable

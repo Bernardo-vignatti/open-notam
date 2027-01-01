@@ -3,7 +3,7 @@ import { delta, distance, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
 import { onRunway, planNotices } from '../src/shared/notam/plan.ts'
 import { stageAt } from '../src/shared/notam/active.ts'
-import { standWork, workSite } from '../src/shared/notam/site.ts'
+import { aroundTower, standWork, workSite } from '../src/shared/notam/site.ts'
 import { FLAT, readPositions, readSites, roomOf, worksIn, type Prop } from '../src/shared/notam/works.ts'
 import type { Airport, Closure, Job, Notam, PlannedObject, Point, Stage, TaxiSegment } from '../src/shared/types.ts'
 
@@ -159,7 +159,7 @@ describe('a work site', () => {
 describe('works on a closed stand', () => {
   const stand = (radius: number): Airport => ({ ...airport, stands: [51, 52, 53, 54].map((n) => ({ name: String(n), heading: 180, radius, ...offset(origin, -900 + 60 * (n - 50), -270) })) })
   it('stay inside it', () => {
-    const a = stand(24), { objects } = plan('STAND 52 CLSD DUE WIP', a), inside = objects.filter((o) => o.kind !== 'cone' && o.kind !== 'barrier')
+    const a = stand(24), { objects } = plan('STAND 52 CLSD DUE WIP', a), inside = objects.filter((o) => !['cone', 'barrier', 'barricade'].includes(o.kind))
     expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers-kneel', 'workers-rake', 'backhoe-loader', 'fence']))
     for (const o of inside) expect(distance(o, a.stands[1])).toBeLessThan(24)
     for (const radius of [10, 14, 24]) for (const job of ['general', 'slab'] as const) {
@@ -217,6 +217,22 @@ describe('a crane', () => {
     expect([crane(-600, 0), crane(-600, -200), crane(40_000, 0), plan('CRANE ERECTED NEAR APRON'), plan('WIP ADJ TWY A')].map((p) => [p.objects.length, p.problems.map((x) => `${x.what} ${x.name}`)])).toEqual([
       [0, ['in-the-way crane']], [0, ['in-the-way crane']], [0, ['too-far crane']], [0, ['no-place crane']], [0, ['no-place works']],
     ])
+  })
+  it('is a tower crane when the notice says so, when it is very tall, or when it stays for months', () => {
+    const at = written(offset(origin, -600, 400)), tower = (text: string) => readSites(`${text} PSN ${at}`)[0]?.tower
+    for (const text of ['TOWER CRANE ERECTED', 'GRUA INSTALADA', 'GUINDASTE DE TORRE', 'GUINDASTE TIPO GRUA', 'FIXED CRANE', 'CRANE HGT 60M AGL', 'GUINDASTE ALTURA 75M', 'CRANES 250FT AGL', 'CRANE MAX HEIGHT 200 FT']) expect(tower(text), text).toBe(true)
+    for (const text of ['MOBILE CRANE HGT 60M AGL', 'GUINDASTE MOVEL', 'GUINDASTES TELESCOPICOS ALTURA 70M', 'GRUA MOVIL']) expect(tower(text), text).toBe(false)
+    for (const text of ['CRANE', 'CRANE HGT 45M AGL', 'CRANE HGT 150FT', 'CRANE ELEV 850M', 'CRANE HGT 2600FT AMSL', 'GUINDASTE HGT 790M MSL']) expect(tower(text), text).toBeUndefined()
+    const for_ = (lasts: Closure['lasts'], text: string) => planNotices(airport, [], readSites(`${text} PSN ${at}`).map((s) => ({ ...s, lasts }))).objects.map((o) => o.kind)
+    expect([for_('months', 'CRANE')[0], for_('days', 'CRANE')[0], for_('months', 'MOBILE CRANE')[0]]).toEqual(['tower-crane', 'crane', 'crane'])
+  })
+  it('of the tower kind has a fence and what runs it around its foot, where there is room', () => {
+    const at = (east: number, north: number) => plan(`TOWER CRANE PSN ${written(offset(origin, east, north))}`).objects
+    expect(kindsOf(at(-600, 400))).toEqual(expect.arrayContaining(['tower-crane', 'fence', 'generator', 'container', 'workers-guide']))
+    expect(clashes([{ kind: 'tower-crane', ahead: 0, right: 0, heading: 0 }, ...aroundTower])).toEqual([])
+    for (const p of aroundTower) expect(Math.hypot(p.ahead, p.right)).toBeLessThan(14)
+    // Nearer the runway there is only room for the crane.
+    expect(planNotices(airport, [], [{ kind: 'crane', at: offset(origin, -700, -72), tower: true }]).objects.map((o) => o.kind)).toEqual(['tower-crane'])
   })
   it('may be several, or gone', () => {
     const at = [[-600, 400], [-500, 420]].map(([e, n]) => written(offset(origin, e, n))).join(' AND ')
