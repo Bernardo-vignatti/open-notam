@@ -1,54 +1,39 @@
-# Progresso
+<div align="center">
 
-[Read in English](ROADMAP.md) · [Voltar ao README](README.pt-BR.md)
+[README](README.pt-BR.md) · **Progresso** · [English](ROADMAP.md)
 
-> **Beta prevista para a segunda quinzena de janeiro de 2027.**
-> É uma estimativa: depende de como forem os testes dentro do simulador. Se mudar, muda aqui.
+<img src="docs/progress.pt-BR.png" width="900" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs e cenas. Em andamento: modelos. Depois: painel, testes e beta.">
 
-| Etapa | |
-|---|---|
-| Ler os NOTAMs reais | ✅ Pronto |
-| Cenas: fechamentos e obras | ✅ Pronto |
-| Modelos 3D | 🔨 Mais de 30 prontos, outros a caminho |
-| Painel na barra do jogo | ⏳ A seguir |
-| Testes no MSFS 2020 | ⏳ Janeiro de 2027 |
-| **Beta** | 📅 **Segunda quinzena de janeiro de 2027** |
-| v1.0 | Depois do beta |
+</div>
 
-## Pronto
+## ✅ O que já está pronto
 
-- Pistas, taxiways, posições e pátios fechados, no horário de cada aviso
-- Avisos em português e em inglês, colados ou do seu plano do SimBrief
-- X iluminado, barreiras, cones, tambores e cercas, conforme quanto tempo dura
-- Obras de recapeamento, reparo, drenagem e luzes, que avançam conforme as datas passam
-- Máquinas, caminhões, trabalhadores e material de obra
-- Buracos, trincas, valas e remendos no piso
+<table>
+<tr>
+<td width="50%"><img src="docs/closed.jpg" alt="Um X iluminado na cabeceira de uma pista fechada"><br><b>Pistas fechadas</b><br>O X iluminado avisa de longe.</td>
+<td width="50%"><img src="docs/scene.jpg" alt="Cones em volta de um buraco numa taxiway, com a caminhonete de operações ao lado"><br><b>Algo no caminho</b><br>Um buraco, cones em volta e a equipe do aeroporto.</td>
+</tr>
+<tr>
+<td><img src="docs/works.jpg" alt="Obra de drenagem numa taxiway fechada, com vala, tubos, escavadeira e trabalhadores"><br><b>Obras</b><br>Cada tipo tem a sua cena, e ela avança com os dias.</td>
+<td><img src="docs/resurfacing.jpg" alt="Recapeamento de uma pista, com rolo, vibroacabadora, caminhões e fresadora"><br><b>Máquinas</b><br>Mais de 30 modelos próprios, e outros a caminho.</td>
+</tr>
+</table>
 
-![Obra de drenagem numa taxiway fechada: vala aberta, tubos, escavadeira, caminhão e trabalhadores atrás das barreiras](docs/works.jpg)
+## 📦 O que vem no beta
 
-![Recapeamento de uma pista fechada: rolo, vibroacabadora abastecida por um caminhão, piso fresado e a fresadora carregando outro caminhão](docs/resurfacing.jpg)
+- **Sem instalador:** uma pasta para copiar na Community.
+- **Painel na barra do jogo:** os avisos do aeroporto e o que cada um colocou.
+- **Do seu jeito:** você escolhe o que aparece e em que quantidade.
+- **Sem chave de API:** só o seu nome de usuário do SimBrief, ou o texto do aviso.
 
-## Em andamento
+## 💡 Depois do beta
 
-- Retroescavadeira, betoneira e caminhão com guindaste
-- Grua de torre, gerador de reboque, cavalete com luz e trabalhadores em outras posições
+Mais veículos, máquinas que se movem, obras à noite e MSFS 2024.
 
-## No beta
+<div align="center">
 
-- Uma pasta para copiar na Community, sem programa para instalar
-- Painel na barra do jogo, com a lista de avisos e o que cada um colocou
-- Escolha do que aparece e em que quantidade
-- Luzes e giroflex piscando
-- Português e inglês
+**[Sugira uma ideia](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose)** · Para saber quando sair: **Watch → Custom → Releases**, no topo da página
 
-## Depois
+<sub>A data é uma previsão e depende dos testes no simulador. As imagens foram geradas no computador, fora do jogo.</sub>
 
-Ideias, não promessas. [Sugira a sua](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose).
-
-- Mais veículos: caminhão-pipa, varredora, pintura de faixas, bombeiros, rebocador, cortador de grama
-- Máquinas que se movem e obras à noite
-- MSFS 2024
-
-## Como acompanhar
-
-**Watch → Custom → Releases**, no topo do repositório, avisa quando o beta sair.
+</div>

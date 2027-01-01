@@ -1,54 +1,39 @@
-# Roadmap
+<div align="center">
 
-[Leia em português](ROADMAP.pt-BR.md) · [Back to the README](README.md)
+[README](README.md) · **Roadmap** · [Português](ROADMAP.pt-BR.md)
 
-> **Beta expected in the second half of January 2027.**
-> This is an estimate: it depends on how the tests inside the simulator go. If it changes, it changes here.
+<img src="docs/progress.png" width="900" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs and scenes. In progress: models. Then: panel, testing and beta.">
 
-| Step | |
-|---|---|
-| Reading real NOTAMs | ✅ Done |
-| Scenes: closures and works | ✅ Done |
-| 3D models | 🔨 More than 30 done, others on the way |
-| Panel in the simulator's toolbar | ⏳ Next |
-| Tests in MSFS 2020 | ⏳ January 2027 |
-| **Beta** | 📅 **Second half of January 2027** |
-| v1.0 | After the beta |
+</div>
 
-## Done
+## ✅ What is ready
 
-- Closed runways, taxiways, stands and aprons, during the hours of each notice
-- Notices in English and Portuguese, pasted or from your SimBrief plan
-- Lighted X, barriers, cones, drums and fences, depending on how long it lasts
-- Resurfacing, repairs, drainage and lighting works, which move on as the dates go by
-- Machines, lorries, workers and site material
-- Potholes, cracks, trenches and patches on the pavement
+<table>
+<tr>
+<td width="50%"><img src="docs/closed.jpg" alt="A lighted X at the threshold of a closed runway"><br><b>Closed runways</b><br>The lighted X warns you from afar.</td>
+<td width="50%"><img src="docs/scene.jpg" alt="Cones around a hole in a taxiway, with the operations car beside them"><br><b>Something in the way</b><br>A hole, cones around it and the airport's crew.</td>
+</tr>
+<tr>
+<td><img src="docs/works.jpg" alt="Drainage works on a closed taxiway, with a trench, pipes, an excavator and workers"><br><b>Works</b><br>Each kind has its own scene, and it moves on with the days.</td>
+<td><img src="docs/resurfacing.jpg" alt="Resurfacing a runway, with a roller, a paver, lorries and a milling machine"><br><b>Machines</b><br>More than 30 original models, and others on the way.</td>
+</tr>
+</table>
 
-![Drainage works on a closed taxiway: an open trench, pipes, an excavator, a lorry and workers behind barriers](docs/works.jpg)
+## 📦 What comes in the beta
 
-![Resurfacing a closed runway: a roller, the paver fed by a lorry, the milled surface, and the milling machine loading another lorry](docs/resurfacing.jpg)
+- **No installer:** one folder to copy into Community.
+- **A panel in the toolbar:** the notices of the airport, and what each one placed.
+- **Your way:** you choose what shows, and how much of it.
+- **No API key:** only your SimBrief username, or the text of the notice.
 
-## Being made
+## 💡 After the beta
 
-- Backhoe loader, concrete mixer and lorry with a crane
-- Tower crane, trailer generator, barricade with a light, and workers in other poses
+More vehicles, machines that move, works at night and MSFS 2024.
 
-## In the beta
+<div align="center">
 
-- One folder to copy into Community, with no program to install
-- A panel in the simulator's toolbar, with the list of notices and what each one placed
-- Your choice of what shows, and how much of it
-- Lights and beacons that flash
-- English and Portuguese
+**[Suggest an idea](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose)** · To know when it is out: **Watch → Custom → Releases**, at the top of the page
 
-## Later
+<sub>The date is an estimate and depends on the tests in the simulator. The pictures were rendered on a computer, outside the simulator.</sub>
 
-Ideas, not promises. [Suggest yours](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose).
-
-- More vehicles: water truck, sweeper, line-marking truck, fire engine, tow tractor, mower
-- Machines that move, and works at night
-- MSFS 2024
-
-## Follow along
-
-**Watch → Custom → Releases**, at the top of the repository, tells you when the beta is out.
+</div>

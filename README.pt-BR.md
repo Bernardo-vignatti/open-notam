@@ -36,13 +36,9 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 
 ## Progresso
 
-| | |
-|---|---|
-| Ler os NOTAMs reais | ✅ Pronto |
-| Cenas: fechamentos e obras | ✅ Pronto |
-| Modelos 3D | 🔨 Mais de 30 prontos, outros a caminho |
-| Painel na barra do jogo | ⏳ A seguir |
-| **Beta** | 📅 **Segunda quinzena de janeiro de 2027** |
+<p align="center">
+  <a href="ROADMAP.pt-BR.md"><img src="docs/progress.pt-BR.png" width="860" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs e cenas. Em andamento: modelos. Depois: painel, testes e beta."></a>
+</p>
 
 Mais na página de **[progresso](ROADMAP.pt-BR.md)**. Para saber quando o beta sair, use **Watch → Custom → Releases** no topo desta página.
 

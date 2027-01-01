@@ -36,13 +36,9 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 
 ## Progress
 
-| | |
-|---|---|
-| Reading real NOTAMs | ✅ Done |
-| Scenes: closures and works | ✅ Done |
-| 3D models | 🔨 More than 30 done, others on the way |
-| Panel in the simulator's toolbar | ⏳ Next |
-| **Beta** | 📅 **Second half of January 2027** |
+<p align="center">
+  <a href="ROADMAP.md"><img src="docs/progress.png" width="860" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs and scenes. In progress: models. Then: panel, testing and beta."></a>
+</p>
 
 More on the **[roadmap](ROADMAP.md)**. To know when the beta is out, use **Watch → Custom → Releases** at the top of this page.
 
