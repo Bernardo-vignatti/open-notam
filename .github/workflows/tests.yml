@@ -95,18 +95,23 @@ jobs:
           path: .package
           include-hidden-files: true
 
-  models:
+  # Painting them takes hours, so three machines share the work.
+  paint:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
-      # Painting them takes a while, so it starts from the last ones and makes again only what changed.
+      # It starts from the last ones and makes again only what changed.
       - uses: actions/cache@v4
         id: built
         with:
           path: .models/msfs
-          key: models-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', '!models/device.py', 'scripts/build-models.mjs', 'scripts/stamp.mjs', 'scripts/where.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
-          restore-keys: models-
+          key: models-${{ matrix.part }}-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', '!models/device.py', 'scripts/build-models.mjs', 'scripts/stamp.mjs', 'scripts/where.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
+          restore-keys: models-${{ matrix.part }}-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -118,14 +123,25 @@ jobs:
         run: |
           npm ci
           npm run tools
-          npm run models -- --changed
+          npm run models -- --changed $(ls -d models/*/model.py models/*/lod0.sculta | cut -d/ -f2 | sort -u | awk 'NR % 3 == ${{ matrix.part }}')
       # Also when one of them fails, to look at it.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: models
+          name: painted-${{ matrix.part }}
           path: .models/msfs
           if-no-files-found: ignore
+
+  models:
+    needs: paint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/upload-artifact/merge@v4
+        with:
+          name: models
+          pattern: painted-*
+          delete-merged: true
 
   # Everything together, for build.cmd to finish on a computer with the MSFS SDK.
   package:
