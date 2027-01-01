@@ -67,8 +67,22 @@ describe('a closed taxiway', () => {
   it('has barriers where something in use joins it, and none towards the stands', () => {
     const { objects } = plan('TWY B CLSD')
     expect(xs(objects)).toEqual([])
-    expect(new Set(bars(objects).map((b) => metres(b).north))).toEqual(new Set([-220])) // only at A
+    expect(new Set(bars(objects).map((b) => metres(b).north))).toEqual(new Set([-240])) // only at A, and a wing goes by
     expect(bars(objects)[0].heading).toBeCloseTo(0, 0) // faces A
+  })
+  it('is closed past the curves of a real crossing, once, and out of it', () => {
+    // A goes over B, with the four curves of a real airport, each of them a piece without a name.
+    const curve = (x: number, y: number) => taxi('', [[x, 0], [x / 4, y / 4], [0, y]])
+    const real: Airport = { ...airport, runways: [], stands: [], taxiways: [...taxi('A', [[-400, 0], [-40, 0], [0, 0], [40, 0], [400, 0]]), ...taxi('B', [[0, -300], [0, -40], [0, 0], [0, 40], [0, 300]]), ...taxi('E', [[400, 0], [400, -300]]), ...curve(40, 40), ...curve(40, -40), ...curve(-40, 40), ...curve(-40, -40)] }
+    const { objects } = planNotices(real, readClosures('TWY A CLSD BTN TWY B AND TWY E')), rows = new Set(bars(objects).map((b) => metres(b).east))
+    expect([...rows].sort((a, b) => a - b)).toEqual([48, 360].map((v) => expect.closeTo(v, -0.5)))
+    expect(bars(objects).filter((b) => metres(b).east < 100).every((b) => Math.round(b.heading) === 270)).toBe(true)
+  })
+  it('is marked in the middle when there is no room for more', () => {
+    const real: Airport = { ...airport, runways: [], stands: [], taxiways: [...taxi('A', [[0, 0], [50, 0]]), ...taxi('B', [[0, -300], [0, 0], [0, 300]]), ...taxi('E', [[50, -300], [50, 0], [50, 300]])] }
+    const { objects } = planNotices(real, readClosures('TWY A CLSD'))
+    expect(new Set(bars(objects).map((b) => Math.round(metres(b).east))).size).toBe(1)
+    expect(metres(bars(objects)[0]).east).toBeCloseTo(25, -1)
   })
   it('may be only a stretch', () => {
     const { objects } = plan('TWY A CLSD BTN TWY A1 AND TWY A2')
@@ -82,7 +96,7 @@ describe('a closed taxiway', () => {
     for (const n of near) expect(n).toBeGreaterThan(60)
   })
   it('joins its neighbours that are closed too', () => {
-    const corner = (text: string) => bars(plan(text).objects).filter((b) => distance(b, offset(origin, -1400, -200)) < 40).length
+    const corner = (text: string) => bars(plan(text).objects).filter((b) => distance(b, offset(origin, -1400, -200)) < 60).length
     expect(corner('TWY A CLSD')).toBeGreaterThan(0)
     expect(corner('TWY A AND TWY A1 CLSD')).toBe(0)
   })

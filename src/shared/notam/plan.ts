@@ -244,32 +244,60 @@ function closeTaxiway(airport: Airport, c: Closure, closedNames: Set<string>, pr
   return entrances(airport, segments, closedNames, c.lasts)
 }
 
-/** A row wherever something in use leads into these segments. */
+/** Metres from the middle of a taxiway in use to a row beside it, for a wing to pass: what the norm asks for the aircraft that fit in that width. */
+const wing = (width: number) => (width >= 22 ? 40 : width >= 15 ? 26 : 16)
+/** Longer than this, something without a name is a taxiway, and not a curve of a crossing. Metres. */
+const CURVE = 130
+
+/** A row wherever something in use leads into these segments, past the crossing and its curves. */
 function entrances(airport: Airport, segments: TaxiSegment[], closedNames: Set<string>, lasts?: Lasts, done: Node[] = []): PlannedObject[][] {
-  const rows: PlannedObject[][] = []
-  for (const n of graph(segments)) {
-    if (done.some((d) => same(d.at, n.at))) continue
-    // Barriers go where something in use joins the closed stretch. Stands do not lead anywhere.
-    const joining = airport.taxiways.filter((t) => !segments.includes(t) && t.kind !== 'parking' && !closedNames.has(t.name.toUpperCase()) && (same(t.from, n.at) || same(t.to, n.at)))
-    const runway = airport.runways.find((r) => { const p = onRunway(r, n.at); return Math.abs(p.right) <= r.width / 2 + 5 && Math.abs(p.ahead) <= r.length / 2 + 30 })
-    if (!joining.length && !runway) continue
-    const clear = runway ? runway.width / 2 + HOLD : Math.max(...joining.map((t) => t.width)) / 2 + 8
-    for (const link of n.links) {
-      // Walks into the closed stretch until it is clear of what stays open.
-      let here = n, next = link, walked = 0
-      for (;;) {
-        const length = distance(here.at, next.to.at)
-        const on = next.to.links.filter((l) => l.segment !== next.segment)
-        if (walked + length >= clear || on.length !== 1) {
-          const at = mix(here.at, next.to.at, Math.min(0.9, (clear - walked) / length))
-          rows.push(row(at, bearing(at, here.at), next.segment.width, lasts))
-          break
-        }
-        walked += length
-        here = next.to
-        next = on[0]
-      }
+  const closed = graph(segments), ours = new Set(segments), onIt = (p: Point) => closed.some((n) => same(n.at, p))
+  const near = (t: TaxiSegment) => closed.some((n) => Math.min(distance(n.at, t.from), distance(n.at, t.to)) < 400)
+  const inUse = airport.taxiways.filter((t) => !ours.has(t) && t.kind !== 'parking' && t.kind !== 'runway' && !closedNames.has(t.name.toUpperCase()) && near(t))
+  const runwayAt = (p: Point) => airport.runways.find((r) => { const { ahead, right } = onRunway(r, p); return Math.abs(right) <= r.width / 2 + 5 && Math.abs(ahead) <= r.length / 2 + 30 })
+  // The curves from what stays in use to the closed one: who takes them has to find the row too.
+  const curves = new Set<TaxiSegment>(), ends: { at: Point; from: Point }[] = [], nameless = graph(inUse.filter((t) => !t.name)), leadsOn = (p: Point) => !!runwayAt(p) || inUse.some((t) => t.name && (same(t.from, p) || same(t.to, p)))
+  for (const start of nameless) {
+    if (!onIt(start.at)) continue
+    const follow = (n: Node, walked: number, path: TaxiSegment[]): void => {
+      if (path.length && leadsOn(n.at)) { for (const t of path) curves.add(t); ends.push({ at: start.at, from: n.at }); return }
+      for (const l of n.links) { const length = walked + distance(n.at, l.to.at); if (!path.includes(l.segment) && length < CURVE) follow(l.to, length, [...path, l.segment]) }
     }
+    follow(start, 0, [])
+  }
+  const through = inUse.filter((t) => !curves.has(t))
+  /** From 0, in the way, to 1, where there is room for everybody. */
+  const room = (p: Point) => Math.min(1, ...ends.map((e) => (distance(e.at, p) + 0.5) / 9), ...through.map((t) => toSegment(p, t) / wing(t.width)), ...airport.runways.map((r) => (toRunway(p, r) + 0.5) / HOLD))
+
+  const meets = (n: Node) => !!runwayAt(n.at) || through.some((t) => same(t.from, n.at) || same(t.to, n.at))
+  /** Whether the closed one goes, that way, to the crossing that a curve comes from. */
+  const back = (here: Node, l: Node['links'][number], walked = 0): boolean => { const on = walked + distance(here.at, l.to.at); return on < CURVE && (meets(l.to) || l.to.links.some((x) => x.to !== here && back(l.to, x, on))) }
+
+  const main = closed.filter(meets), crossingOf = (p: Point) => [...main].sort((a, b) => distance(a.at, p) - distance(b.at, p))[0]
+
+  const rows: PlannedObject[][] = [], places: Point[] = []
+  // The crossings themselves first. Stands do not lead anywhere.
+  for (const n of [...main, ...closed.filter((n) => !main.includes(n) && ends.some((e) => same(e.at, n.at)))]) {
+    if (done.some((d) => same(d.at, n.at))) continue
+    // Walks into the closed stretch, every way it goes, until it is clear of what stays open. In a short one, as clear as it gets.
+    const walk = (here: Node, next: Node['links'][number], seen: Node[], best: { at: Point; room: number; facing: number; width: number } | null): void => {
+      const length = distance(here.at, next.to.at), steps = Math.max(1, Math.ceil(length / 1.5))
+      for (let i = 1; i <= steps; i++) {
+        const at = mix(here.at, next.to.at, Math.min(i / steps, 0.98)), now = room(at)
+        if (!best || now > best.room + 0.001) best = { at, room: now, facing: bearing(at, here.at), width: next.segment.width }
+        if (now >= 1) break
+      }
+      const on = next.to.links.filter((l) => l.segment !== next.segment && !seen.includes(l.to))
+      // Another crossing has its own rows. Where a curve of this one comes in, the row goes further on.
+      if (best!.room < 1 && on.length && !main.includes(next.to)) {
+        const ours = ends.some((e) => same(e.at, next.to.at) && crossingOf(e.from) === n)
+        for (const l of on) walk(next.to, l, [...seen, next.to], ours ? null : best)
+        return
+      }
+      if (best!.room < 0.45 || places.some((p) => distance(p, best!.at) < 22)) return
+      places.push(best!.at); rows.push(row(best!.at, best!.facing, best!.width, lasts))
+    }
+    for (const link of n.links) if (meets(n) || !back(n, link)) walk(n, link, [n], null)
   }
   return rows
 }
