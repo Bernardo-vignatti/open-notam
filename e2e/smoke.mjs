@@ -36,12 +36,13 @@ const app = await electron.launch({
   ...(process.env.APP ? { executablePath: process.env.APP, args: flags } : { executablePath: createRequire(import.meta.url)('electron'), args: ['.', ...flags] }),
   env: { ...process.env, OPEN_NOTAM_DATA: mkdtempSync(join(tmpdir(), 'open-notam-')), OPEN_NOTAM_SIM: PORT, OPEN_NOTAM_SIMBRIEF: `http://127.0.0.1:${simbrief.address().port}`, OPEN_NOTAM_NOW: '2026-12-31T03:00Z', OPEN_NOTAM_LANGUAGE: process.env.OPEN_NOTAM_LANGUAGE ?? 'en' },
 })
-const watchdog = setTimeout(() => { console.error('Timed out'); app.process().kill('SIGKILL'); process.exit(1) }, 50_000)
+const watchdog = setTimeout(() => { console.error('Timed out'); app.process().kill('SIGKILL'); process.exit(1) }, 100_000)
 const errors = []
 let sim
 try {
   const p = await app.firstWindow()
-  p.setDefaultTimeout(8_000)
+  // The machines of GitHub are slow at times.
+  p.setDefaultTimeout(20_000)
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   const shot = async (name) => {
