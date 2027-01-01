@@ -24,11 +24,13 @@
 </tr>
 </table>
 
-## Primeiro, as Américas
+## Pelo mundo
 
-<img src="docs/americas.pt-BR.png" width="100%" alt="Mapa das Américas, do Canadá ao Chile e à Argentina: todas estão na beta">
+<img src="docs/world.pt-BR.png" width="100%" alt="Mapa-múndi: só as Américas estão na beta. Reino Unido e Irlanda, Europa, Japão e Oceania estão em pesquisa. África, Oriente Médio e o resto da Ásia ficam para mais adiante.">
 
-As obras não são iguais em todo lugar: as máquinas, as barreiras e o jeito de montar o canteiro mudam de um país para o outro. A beta vem com o estilo das Américas. Ela funciona em aeroportos do mundo todo, e fora daqui usa esse mesmo estilo.
+**Só as Américas estarão na beta.** As outras regiões vêm depois dela, uma de cada vez.
+
+As obras não são iguais em todo lugar: as máquinas, as barreiras e o jeito de montar o canteiro mudam de um país para o outro, por isso cada região vai ter o seu próprio estilo. Até o delas ficar pronto, os aeroportos das outras regiões usam o das Américas.
 
 ## O que vem na beta
 
