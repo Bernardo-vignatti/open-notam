@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { MeshoptSimplifier } from 'meshoptimizer'
 
+await MeshoptSimplifier.ready
+
 // "LOD Limits" of MSFS: it hides a version with more vertices than this for the size it has on the screen (1 = as tall as it).
 // The documentation gives some of the numbers and a curve of y = x^1.6, and this gives all of those numbers.
 const curve = (size: number) => Math.max(0, (size - 0.01) / 0.99) ** 1.6
@@ -13,7 +15,7 @@ export const smallestSize = (vertices: number) => (vertices <= 150 ? 0 : 0.01 + 
 
 type Numbers = Uint8Array | Uint16Array | Uint32Array | Float32Array
 interface Gltf {
-  nodes: { mesh?: number }[]
+  nodes: { mesh?: number; name?: string; extensions?: object }[]
   meshes: { primitives: { material: number; indices: number; attributes: Record<string, number> }[] }[]
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }[]
   bufferViews: { byteOffset?: number; byteStride?: number }[]
@@ -22,6 +24,7 @@ interface Gltf {
   images?: { uri: string }[]
   textures?: { source: number }[]
   materials?: object[]
+  extensionsUsed?: string[]
 }
 interface Piece { node: number; material: number; indices: Uint32Array; attributes: Record<string, Numbers> }
 export interface Model { gltf: Gltf; pieces: Piece[] }
@@ -47,7 +50,7 @@ export function readModel(file: string): Model {
 }
 
 /** Only the vertices some triangle still uses. */
-function compact(piece: Piece): Piece {
+export function compact(piece: Piece): Piece {
   const [order, count] = MeshoptSimplifier.compactMesh(piece.indices), before = countOf(piece)
   const attributes = Object.fromEntries(Object.entries(piece.attributes).map(([name, values]) => {
     const width = values.length / before, out = new (values.constructor as Float32ArrayConstructor)(count * width)
@@ -62,7 +65,6 @@ function compact(piece: Piece): Piece {
  * A metre out of place counts 1, and next to that a bent normal counts a little, and a wrong spot on the picture (1 = its whole width) counts `paint`.
  */
 export async function simplify(model: Model, vertices: number, paint = 2, bent = 0.3): Promise<Model> {
-  await MeshoptSimplifier.ready
   const extras = model.pieces.map((piece) => {
     const { NORMAL, TEXCOORD_0 } = piece.attributes, extra = new Float32Array(countOf(piece) * 5)
     for (let i = 0; i < countOf(piece); i++) extra.set([...NORMAL.subarray(i * 3, i * 3 + 3), ...TEXCOORD_0.subarray(i * 2, i * 2 + 2)], i * 5)

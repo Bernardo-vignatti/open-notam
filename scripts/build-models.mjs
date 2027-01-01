@@ -7,6 +7,7 @@ import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { SIZE } from '../src/shared/notam/works.ts'
+import { lampsOf } from './lamps.ts'
 
 const { PYTHON = 'python3.11', MSFS_EXPORTER } = process.env
 if (!MSFS_EXPORTER) throw new Error('Set MSFS_EXPORTER to the addons folder of glTF-Blender-IO-MSFS')
@@ -39,6 +40,8 @@ async function build(folder) {
   await python('models/check.py', source, glbs[0])
   const size = /^# texture: (\d+)/m.exec(readFileSync(source, 'utf8'))?.[1] ?? '1024'
   const model = JSON.parse(/^MODEL (.*)$/m.exec(await python('models/bake.py', MSFS_EXPORTER, '.models/msfs', name, size, ...glbs))[1])
+  // Painted, the model is a single piece. So this is where its lights will be.
+  writeFileSync(join('.models/msfs', `OpenNOTAM_${name}_LAMPS.json`), JSON.stringify(lampsOf(glbs[0])))
   model.lods.forEach(({ lod, vertices }) => { if (vertices > LIMITS[lod]) throw new Error(`${name} LOD${lod} has ${vertices} vertices, and the limit is ${LIMITS[lod]}`) })
   // The panel keeps models apart by these sizes. Clothes never fall twice the same: people.py lets them go up to 8.5 cm from the body.
   const slack = folder.startsWith('workers') ? 0.09 : 0.03

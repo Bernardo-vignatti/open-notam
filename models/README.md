@@ -48,4 +48,18 @@ The panel keeps models apart by the sizes in `src/shared/notam/works.ts`. The bu
 
 There are several ways to take triangles out. `scripts/looks.ts` looks at each result from nine sides and keeps the one most like the original.
 
+The lights are put in at the same time. `npm run models` notes where each lamp is (`scripts/lamps.ts`), by the parts with a finish called `lamp_`, and `scripts/lights.ts` says what each one gives:
+
+| Lamp | Light |
+|---|---|
+| Beacons of vehicles, and lamps on cones, drums and fences | Amber, 60 to 75 flashes a minute. Each kind of object has its own pace, and two lamps on one take turns. |
+| Barricades and barriers | Red, flashing in the same way |
+| The X of a closed runway | 2.5 s on and 2.5 s off, all lamps at once, as the FAA asks (L-893) |
+| Arrow board | 30 flashes a minute, half of the time on |
+| Headlights, work lights, light tower | White, only at night |
+| Top of a crane | Red, only at night, without flashing |
+| Tail lamps, indicators, wands | They glow and light nothing |
+
+The simulator makes them flash by itself (`ASOBO_macro_light` in the glTF). The glass of a lamp that flashes is a piece of its own, `flash_0` or `flash_1`, which the `.xml` of the model makes glow at the same moments. To see them: `python preview.py <folder> out.png 1600 900 60 0,-17,2 0,6,2 27 night RunwayX`, where the folder has the `model` and `texture` of the packaged objects together.
+
 Everything is drawn here, with one exception: the bare body and the bones of the people come from MakeHuman, which gave them to the public domain. Faces, builds, poses, clothes and gear are set here. Never bring in models or textures taken from the simulator or from other add-ons.

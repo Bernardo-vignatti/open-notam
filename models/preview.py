@@ -1,8 +1,10 @@
 """Pictures of finished models, from the same glTF files MSFS gets.
 
-Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk> <Name[:lod][@x,y,heading]> ...
+Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk|night> <Name[:lod][@x,y,heading]> ...
 A path to a .glb in place of a name shows a model that was not painted yet.
 GROUND=file.json puts taxiways, stands and grass under them instead of the slabs (see scripts/preview-scene.mjs).
+At dusk and at night the lights of packaged objects (npm run objects) are on. With {} in the name of the picture there is one
+for each light that flashes at its own moment, in linear colours and with nothing else on, and one for all the rest: add them up to see them flash.
 EXPOSURE=1 makes it one stop brighter: with no sky in the picture, a pavement looks dark.
 """
 import faulthandler
@@ -14,7 +16,7 @@ import traceback
 
 import bpy
 import mathutils.noise
-from mathutils import Vector
+from mathutils import Quaternion, Vector
 
 faulthandler.dump_traceback_later(600, exit=True)
 sys.excepthook = lambda *e: (traceback.print_exception(*e), sys.stderr.flush(), os._exit(1))
@@ -22,6 +24,33 @@ folder, target, width, height, samples, eye, aim, lens, light, *wanted = sys.arg
 numbers = lambda s: [float(v) for v in s.split(",")]  # noqa: E731
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
+
+dark = light in ("dusk", "night")
+
+
+def lights_in(path):
+    """The lights of a file, as the simulator gets them."""
+    if not dark or path.endswith(".glb"):
+        return []
+    made = []
+    for node in json.load(open(path))["nodes"]:
+        given = node.get("extensions", {}).get("ASOBO_macro_light")
+        if not given:
+            continue
+        lamp = bpy.data.lights.new("light", "POINT" if given["cone_angle"] >= 360 else "SPOT")
+        lamp.color, lamp.energy, lamp.shadow_soft_size = given["color"], given["intensity"] * 6, 0.04
+        if lamp.type == "SPOT":
+            lamp.spot_size, lamp.spot_blend = math.radians(given["cone_angle"]), 0.6
+        o = bpy.data.objects.new("light", lamp)
+        x, y, z = node["translation"]
+        a, b, c, w = node["rotation"]
+        way = Quaternion((w, a, b, c)) @ Vector((0, 0, 1))
+        o.location, o.rotation_euler = (x, -z, y), Vector((way.x, -way.z, way.y)).to_track_quat("-Z", "Y").to_euler()
+        o["turn"] = tuple(given[k] for k in ("flash_frequency", "flash_duration", "flash_phase"))
+        scene.collection.objects.link(o)
+        made.append(o)
+    return made
+
 
 read = {}
 for item in wanted:
@@ -38,7 +67,15 @@ for item in wanted:
             twin.parent = holder
     else:
         before = set(bpy.data.objects)
-        bpy.ops.import_scene.gltf(filepath=name if name.endswith(".glb") else os.path.join(folder, f"OpenNOTAM_{name}_LOD{lod or 0}.gltf"))
+        path = name if name.endswith(".glb") else os.path.join(folder, f"OpenNOTAM_{name}_LOD{lod or 0}.gltf")
+        bpy.ops.import_scene.gltf(filepath=path)
+        lamps = lights_in(path)
+        for o in set(bpy.data.objects) - before - set(lamps):
+            if o.name.startswith("flash_"):
+                # Its glass has a paint of its own, to shine at its own moments.
+                turns = sorted({tuple(l["turn"]) for l in lamps if l["turn"][0]}, key=lambda turn: turn[2])
+                o.data.materials[0] = o.data.materials[0].copy()
+                o.data.materials[0]["turn"] = turns[int(o.name[6:].split(".")[0])]
         read[what] = [o for o in set(bpy.data.objects) - before if o.parent is None]
         for o in read[what]:
             o.parent = holder
@@ -59,7 +96,7 @@ for material in bpy.data.materials:
         tree.links.new(together.outputs[0], n.inputs["Color"])
     for n in tree.nodes:
         if n.type == "BSDF_PRINCIPLED" and n.inputs["Emission Color"].is_linked:
-            n.inputs["Emission Strength"].default_value = 1.5 if light != "dusk" else 9
+            n.inputs["Emission Strength"].default_value = {"dusk": 9, "night": 6 if "turn" in material else 4}.get(light, 1.5)
 
 # An apron of old concrete slabs, with grass and a line of trees far behind: the paint needs something to reflect.
 def surface(name, shade, rough, bump=0.004, slabs=False):
@@ -192,8 +229,8 @@ world.use_nodes = True
 tree = world.node_tree
 sky = tree.nodes.new("ShaderNodeTexSky")
 sky.sky_type = "NISHITA"
-sky.sun_elevation, sky.sun_rotation = math.radians({"day": 30, "late": 11}.get(light, -1.5)), math.radians(215)
-if light != "dusk":
+sky.sun_elevation, sky.sun_rotation = math.radians({"day": 30, "late": 11, "night": -7}.get(light, -1.5)), math.radians(215)
+if not dark:
     # Over the photographer's left shoulder.
     back = Vector(numbers(eye)) - Vector(numbers(aim))
     sky.sun_rotation = math.atan2(back.x, back.y) - math.radians(58)
@@ -220,9 +257,9 @@ tree.links.new(puffs.outputs[0], amount.inputs[0])
 mix.data_type = "RGBA"
 tree.links.new(amount.outputs[0], mix.inputs[0])
 tree.links.new(sky.outputs[0], mix.inputs[6])
-mix.inputs[7].default_value = {"day": (6.5, 6.7, 7.0, 1), "late": (3.4, 2.9, 2.6, 1)}.get(light, (0.25, 0.22, 0.26, 1))
+mix.inputs[7].default_value = {"day": (6.5, 6.7, 7.0, 1), "late": (3.4, 2.9, 2.6, 1), "night": (0.16, 0.20, 0.34, 1)}.get(light, (0.25, 0.22, 0.26, 1))
 tree.links.new(mix.outputs[2], tree.nodes["Background"].inputs[0])
-tree.nodes["Background"].inputs[1].default_value = {"day": 0.10, "late": 0.15}.get(light, 0.25)
+tree.nodes["Background"].inputs[1].default_value = {"day": 0.10, "late": 0.15, "night": 0.07}.get(light, 0.25)
 
 camera = bpy.data.objects.new("camera", bpy.data.cameras.new("camera"))
 scene.collection.objects.link(camera)
@@ -237,6 +274,21 @@ scene.view_settings.view_transform = "Khronos PBR Neutral"  # keeps the hue of b
 scene.view_settings.exposure = {"day": 0.25, "late": 0.35}.get(light, 0.4) + float(os.environ.get("EXPOSURE", 0))
 scene.render.resolution_x, scene.render.resolution_y = int(width), int(height)
 scene.render.filepath = target
-bpy.ops.render.render(write_still=True)
+if "{}" in target:
+    scene.render.image_settings.file_format, scene.render.use_persistent_data = "OPEN_EXR", True
+    lamps = [(o, o["turn"]) for o in scene.objects if "turn" in o]
+    glows = [(n.inputs["Emission Strength"], m.get("turn", (0, 0, 0)), n.inputs["Emission Strength"].default_value) for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
+    backdrop = tree.nodes["Background"].inputs[1].default_value
+    for turn in sorted({tuple(t) if t[0] else (0, 0, 0) for _, t in lamps} | {(0, 0, 0)}):
+        now = lambda t: (tuple(t) if t[0] else (0, 0, 0)) == turn  # noqa: E731, B023
+        for o, t in lamps:
+            o.hide_render = not now(t)
+        for strength, t, full in glows:
+            strength.default_value = full if now(t) else 0
+        tree.nodes["Background"].inputs[1].default_value = 0 if turn[0] else backdrop
+        scene.render.filepath = target.replace("{}", "_".join(f"{v:.4g}" for v in turn))
+        bpy.ops.render.render(write_still=True)
+else:
+    bpy.ops.render.render(write_still=True)
 sys.stdout.flush()
 os._exit(0)

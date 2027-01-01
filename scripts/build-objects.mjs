@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import sharp from 'sharp'
 import { TITLES } from '../src/shared/engine.ts'
+import { apart, glowOf, lightsOf, turnsOf, withLights } from './lights.ts'
 import { mostDraws, mostVertices, readModel, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
 import { open, save, shrink, used } from './pictures.ts'
@@ -14,7 +15,7 @@ import { open, save, shrink, used } from './pictures.ts'
 const { MODELS = '.models/msfs', PACKAGE = '.package' } = process.env
 const OBJECTS = join(PACKAGE, 'PackageSources/SimObjects/Misc'), PROJECT = join(PACKAGE, 'PackageDefinitions/open-notam.xml')
 if (!existsSync(PROJECT)) throw new Error('There is no package yet: run npm run panel before')
-const wanted = process.argv.slice(2), titles = Object.entries(TITLES).filter(([kind]) => !wanted.length || wanted.includes(kind)).map(([, title]) => title)
+const wanted = process.argv.slice(2), kinds = Object.keys(TITLES).filter((kind) => !wanted.length || wanted.includes(kind))
 const lines = (...all) => `${all.join('\r\n')}\r\n`
 
 // The simulator changes version by size on the screen, and hides one with too much detail for its size.
@@ -25,8 +26,28 @@ const usesOf = ({ materials = [], textures = [], images = [] }) => new Map(mater
 const albedoOf = ({ textures, images }, material) => images?.[textures?.[material.pbrMetallicRoughness?.baseColorTexture?.index]?.source]?.uri
 const isPlain = (uri) => uri.includes('_FAR_')
 
-async function versionsOf(title) {
-  const [whole, near, far, last] = [0, 1, 2, 3].map((lod) => readModel(join(MODELS, `${title}_LOD${lod}.gltf`))), ball = ballOf(near)
+/** The four versions as they were made, with what flashes apart. */
+async function readModels(title, lights) {
+  const shine = new Map()
+  return Promise.all([0, 1, 2, 3].map(async (lod) => {
+    const model = readModel(join(MODELS, `${title}_LOD${lod}.gltf`)), { materials = [], textures, images } = model.gltf
+    if (!turnsOf(lights).length) return model
+    const pictures = await Promise.all(materials.map((m) => {
+      const uri = m.emissiveTexture && images[textures[m.emissiveTexture.index].source].uri
+      if (uri && !shine.has(uri)) shine.set(uri, open(join(MODELS, uri)))
+      return shine.get(uri)
+    }))
+    const glows = (material, u, v) => {
+      const { data, width, channels } = pictures[material] ?? { data: [0], width: 1, channels: 1 }, at = (Math.floor((v - Math.floor(v)) * width) * width + Math.floor((u - Math.floor(u)) * width)) * channels
+      return Math.max(data[at], data[at + 1] ?? 0, data[at + 2] ?? 0) > 24
+    }
+    // The simple ones are not that exact, and have room for one piece more, so there all of it flashes together.
+    return lod < 2 ? apart(model, lights, glows, 0.015) : apart(model, lights, glows, 0.08, turnsOf(lights).slice(0, 1))
+  }))
+}
+
+async function versionsOf(title, lights) {
+  const [whole, near, far, last] = await readModels(title, lights), ball = ballOf(near)
   // Smaller pictures for everything but the two largest versions. The plain colours are tiny already.
   const small = new Map(), masks = new Map()
   for (const [uri, material] of new Map([...usesOf(whole.gltf), ...usesOf(far.gltf), ...usesOf(last.gltf)])) {
@@ -62,12 +83,13 @@ async function versionsOf(title) {
 
 const same = (from, to) => { try { linkSync(from, to) } catch { copyFileSync(from, to) } }
 
-async function build(title) {
-  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title), pictures = new Map()
+async function build(kind) {
+  const title = TITLES[kind], file = join(MODELS, `${title}_LAMPS.json`), lights = existsSync(file) ? lightsOf(kind, JSON.parse(readFileSync(file, 'utf8'))) : []
+  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights), pictures = new Map(), glow = glowOf(lights)
   rmSync(dir, { recursive: true, force: true })
   for (const part of ['model', 'texture']) mkdirSync(join(dir, part), { recursive: true })
   for (const [i, { model, paint }] of versions.entries()) {
-    const files = writeModel(model, `${title}_LOD${i}`, (uri) => {
+    const files = writeModel(withLights(model, lights), `${title}_LOD${i}`, (uri) => {
       const name = paint === 'small' && !isPlain(uri) ? uri.replace(`${title}_`, `${title}_SMALL_`) : uri
       pictures.set(name, { uri, ready: (paint === 'small' || isPlain(uri)) && small.get(uri) })
       return `../texture/${name}`
@@ -87,15 +109,15 @@ async function build(title) {
     else same(from, to)
   }))
   const h = createHash('md5').update(title).digest('hex')
-  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
+  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', ...(glow.length ? ['DistanceToNotAnimate=20000'] : []), '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
   writeFileSync(join(dir, 'model/model.cfg'), lines('[models]', `normal=${title}.xml`))
   writeFileSync(join(dir, `model/${title}.xml`), lines('<?xml version="1.0" encoding="utf-8"?>', `<ModelInfo version="1.0" guid="{${[h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-')}}">`, '\t<LODS>',
-    ...versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${title}_LOD${i}.gltf"/>`), '\t</LODS>', '</ModelInfo>'))
+    ...versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${title}_LOD${i}.gltf"/>`), '\t</LODS>', ...glow, '</ModelInfo>'))
   for (const [i, { model, size }] of versions.entries()) {
     const vertices = verticesOf(model), draws = model.pieces.length
     if (vertices > mostVertices(size) || draws > mostDraws(size)) throw new Error(`${title} LOD${i}: ${vertices} vertices in ${draws} draws are too many at ${(size * 100).toFixed(1)}% of the screen`)
   }
-  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
+  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), lights: lights.length, 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
 }
 
 // Each object in a thread of its own, as choosing its versions is a lot of work.
@@ -104,14 +126,14 @@ else parentPort.postMessage(await build(workerData))
 
 async function main() {
   rmSync(OBJECTS, { recursive: true, force: true })
-  const queue = [...titles], table = []
+  const queue = [...kinds], table = []
   await Promise.all(Array.from({ length: availableParallelism() }, async () => {
-    for (let title = queue.shift(); title; title = queue.shift()) table.push(await new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: title }).once('message', done).once('error', fail)))
+    for (let kind = queue.shift(); kind; kind = queue.shift()) table.push(await new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: kind }).once('message', done).once('error', fail)))
   }))
   console.table(table.sort((a, b) => a.name.localeCompare(b.name)))
 
   // One group for each object, as the package tool wants.
-  const groups = titles.map((title) => `		<AssetGroup Name="${title}">
+  const groups = kinds.map((kind) => TITLES[kind]).map((title) => `		<AssetGroup Name="${title}">
 			<Type>SimObject</Type>
 			<Flags>
 				<FSXCompatibility>false</FSXCompatibility>
@@ -122,5 +144,5 @@ async function main() {
 `).join('')
   const project = readFileSync(PROJECT, 'utf8').replace(/\t\t<AssetGroup Name="OpenNOTAM_[\s\S]*?<\/AssetGroup>\n/g, '')
   writeFileSync(PROJECT, project.replace('\t</AssetGroups>', () => `${groups}\t</AssetGroups>`))
-  console.log(`${titles.length} objects in the package, with ${Math.round(table.reduce((sum, t) => sum + t['MB of pictures'], 0))} MB of pictures once the package tool converts them`)
+  console.log(`${kinds.length} objects in the package, with ${Math.round(table.reduce((sum, t) => sum + t['MB of pictures'], 0))} MB of pictures once the package tool converts them`)
 }

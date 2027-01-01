@@ -32,7 +32,7 @@
 
 ## 💡 After the beta
 
-More vehicles, machines and people that move, works at night and MSFS 2024.
+More vehicles, machines and people that move, and MSFS 2024.
 
 <div align="center">
 

@@ -594,10 +594,10 @@ FINISHES = {
     "lamp_tail": dict(color=(0.58, 0.015, 0.02), rough=0.12, glow=(0.30, 0.0, 0.0)),
     "lamp_stop": dict(color=(0.80, 0.03, 0.02), rough=0.12, glow=(0.62, 0.02, 0.01)),
     "lamp_white": dict(color=(0.88, 0.88, 0.88), rough=0.12),
-    "lamp_amber": dict(color=(0.93, 0.42, 0.03), rough=0.14, glow=(0.36, 0.13, 0.0)),
+    "lamp_amber": dict(color=(0.93, 0.42, 0.03), rough=0.14, glow=(0.42, 0.27, 0.03)),
     "lamp_red": dict(color=(0.75, 0.01, 0.01), rough=0.10, glow=(0.95, 0.02, 0.01)),
-    "lamp_wand": dict(color=(0.95, 0.36, 0.03), rough=0.25, glow=(0.85, 0.26, 0.03)),
-    "lamp_beacon": dict(color=(0.95, 0.36, 0.01), rough=0.10, glow=(0.80, 0.25, 0.01)),
+    "lamp_wand": dict(color=(0.95, 0.36, 0.03), rough=0.25, glow=(0.95, 0.50, 0.06)),
+    "lamp_beacon": dict(color=(0.95, 0.36, 0.01), rough=0.10, glow=(0.98, 0.64, 0.12)),
 }
 
 

@@ -16,7 +16,7 @@ function object(title: string) {
   write(join(at, 'sim.cfg'), `[VERSION]\r\nMajor=1\r\n[fltsim.0]\r\ntitle=${title}\r\nmodel=""\r\ntexture=""\r\n[General]\r\ncategory=StaticObject\r\n`)
   write(join(at, 'model/model.cfg'), `[models]\r\nnormal=${title}.xml\r\n`)
   write(join(at, `model/${title}.xml`), `<ModelInfo version="1.0" guid="{00000000-0000-0000-0000-${Buffer.from(title).toString('hex').slice(-12)}}"><LODS><LOD minSize="0.0" ModelFile="a.gltf"/></LODS></ModelInfo>`)
-  write(join(at, 'model/a.gltf'), JSON.stringify({ buffers: [{ uri: 'a.bin', byteLength: 36 }], bufferViews: [{ byteOffset: 0, byteLength: 36 }], accessors: [{ bufferView: 0, componentType: 5126, type: 'VEC3', count: 3 }], images: [{ uri: '../texture/a.png' }] }))
+  write(join(at, 'model/a.gltf'), JSON.stringify({ scenes: [{ nodes: [0] }], nodes: [{ name: 'body', mesh: 0 }], buffers: [{ uri: 'a.bin', byteLength: 36 }], bufferViews: [{ byteOffset: 0, byteLength: 36 }], accessors: [{ bufferView: 0, componentType: 5126, type: 'VEC3', count: 3 }], images: [{ uri: '../texture/a.png' }] }))
   write(join(at, 'model/a.bin'), bin); write(join(at, 'texture/a.png'), png)
 }
 const group = (title: string) => `<AssetGroup Name="${title}"><Type>SimObject</Type><AssetDir>PackageSources\\SimObjects\\Misc\\${title}\\</AssetDir><OutputDir>SimObjects\\Misc\\${title}\\</OutputDir></AssetGroup>`
@@ -70,6 +70,17 @@ describe.skipIf(!shell)('building on the computer with the SDK', () => {
   }, 30_000)
 })
 
+/** Changes a file of an object. */
+const edit = (file: string, change: (text: string) => string) => writeFileSync(file, change(readFileSync(file, 'utf8')))
+/** A second version of the model, with a light the first one does not have, or has too. */
+function light(at: string, both: boolean, extra = {}) {
+  const bare = JSON.parse(readFileSync(join(at, 'model/a.gltf'), 'utf8')), values = { color: [1, 0, 0], intensity: 1, cone_angle: 360, has_symmetry: false, flash_frequency: 0, flash_duration: 0, flash_phase: 0, rotation_speed: 0, day_night_cycle: true, ...extra }
+  const lit = { ...bare, extensionsUsed: ['ASOBO_macro_light'], scenes: [{ nodes: [0, 1] }], nodes: [...bare.nodes, { name: 'light_0', translation: [0, 1, 0], rotation: [0, 0, 0, 1], extensions: { ASOBO_macro_light: values } }] }
+  write(join(at, 'model/b.gltf'), JSON.stringify(lit))
+  if (both) write(join(at, 'model/a.gltf'), JSON.stringify(lit))
+  edit(join(at, 'model/OpenNOTAM_A.xml'), (xml) => xml.replace('minSize="0.0" ModelFile="a.gltf"/>', 'minSize="5.0" ModelFile="a.gltf"/><LOD minSize="0.0" ModelFile="b.gltf"/>'))
+}
+
 describe('the make-believe package tool', () => {
   const run = () => execFileSync(process.execPath, [resolve('src/sim/tool.mjs'), 'open-notam.xml'], { cwd: project, encoding: 'utf8', stdio: 'pipe' })
   beforeEach(() => {
@@ -85,9 +96,15 @@ describe('the make-believe package tool', () => {
     ['a model that is not there', (at: string) => write(join(at, 'model/model.cfg'), '[models]\nnormal=b.xml\n'), 'b.xml'],
     ['a category that does not exist', (at: string) => write(join(at, 'sim.cfg'), '[fltsim.0]\ntitle=a\n[General]\ncategory=Thing\n'), 'no category Thing'],
     ['numbers that are cut short', (at: string) => write(join(at, 'model/a.bin'), 'x'), 'does not have the size'],
+    ['a light that only appears from afar', (at: string) => light(at, false), 'out of nothing'],
+    ['a light that is on for longer than it takes to flash', (at: string) => light(at, true, { flash_frequency: 60, flash_duration: 2 }), 'light_0 does not flash'],
+    ['a light without a colour', (at: string) => light(at, true, { color: undefined }), 'light_0 has no color'],
+    ['a glow for a piece that is not there', (at: string) => edit(join(at, 'model/OpenNOTAM_A.xml'), (xml) => xml.replace('</ModelInfo>', '<Behaviors><Component ID="Flash_0" Node="flash_0"></Component></Behaviors></ModelInfo>')), 'no such piece'],
   ])('refuses %s', (_, breakIt, message) => {
     expect(run()).toContain('1 objects')
     breakIt(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A'))
     expect(run).toThrow(message)
   })
+
+  it('takes the same lights in every version', () => { light(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A'), true); expect(run()).toContain('1 objects') })
 })

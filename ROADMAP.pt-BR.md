@@ -32,7 +32,7 @@
 
 ## 💡 Depois do beta
 
-Mais veículos, máquinas e pessoas que se movem, obras à noite e MSFS 2024.
+Mais veículos, máquinas e pessoas que se movem, e MSFS 2024.
 
 <div align="center">
 

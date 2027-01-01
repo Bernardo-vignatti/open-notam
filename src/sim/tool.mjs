@@ -23,6 +23,19 @@ function readCfg(file) {
   return sections
 }
 
+const LIGHT = { color: 'object', intensity: 'number', cone_angle: 'number', has_symmetry: 'boolean', flash_frequency: 'number', flash_duration: 'number', flash_phase: 'number', rotation_speed: 'number', day_night_cycle: 'boolean' }
+/** The lights of a version, as text to compare them. Each must have all that the exporter of Asobo writes. */
+function lightsIn(gltf, file) {
+  const lights = gltf.scenes[0].nodes.map((n) => gltf.nodes[n]).filter((n) => n.extensions?.ASOBO_macro_light)
+  if (lights.length && !gltf.extensionsUsed?.includes('ASOBO_macro_light')) fail(`${file} does not say that it has lights`)
+  for (const { name, translation, rotation, extensions: { ASOBO_macro_light: light } } of lights) {
+    for (const [key, type] of Object.entries(LIGHT)) if (typeof light[key] !== type) fail(`${file}: ${name} has no ${key}`)
+    if (translation?.length !== 3 || Math.abs(Math.hypot(...rotation) - 1) > 1e-3 || light.color.length !== 3 || !(light.intensity > 0) || !(light.cone_angle > 0 && light.cone_angle <= 360)) fail(`${file}: ${name} shines nowhere`)
+    if (light.flash_frequency && !(light.flash_duration > 0 && light.flash_duration < 60 / light.flash_frequency)) fail(`${file}: ${name} does not flash`)
+  }
+  return JSON.stringify(lights)
+}
+
 const titles = new Set(), guids = new Set()
 function simObject(dir, to) {
   for (const { name, ...entry } of readdirSync(dir, { withFileTypes: true }).map((e) => ({ name: e.name.toLowerCase(), folder: e.isDirectory() }))) {
@@ -42,11 +55,15 @@ function simObject(dir, to) {
     guids.add(guid)
     const lods = [...xml.matchAll(/<LOD minSize="([\d.]+)" ModelFile="([^"]+)"\/>/g)].map((m) => ({ size: Number(m[1]), file: join(models, m[2]) }))
     if (!lods.length) fail(`${main} has no LOD`)
+    let shining
     lods.forEach(({ size, file }, i) => {
       if (i && size >= lods[i - 1].size) fail(`${main}: LOD${i} is not for a smaller size than the one before`)
       const gltf = JSON.parse(readFileSync(file, 'utf8')), bin = join(dirname(file), gltf.buffers[0].uri)
       asked.add(file).add(bin)
       if (statSync(bin).size !== gltf.buffers[0].byteLength) fail(`${bin} does not have the size it should`)
+      const lights = lightsIn(gltf, file)
+      if (lights !== (shining ??= lights)) fail(`${file} does not have the same lights as the first version, and they would appear out of nothing`)
+      if (!i) for (const [, node] of xml.matchAll(/<Component ID="\w+" Node="(\w+)">/g)) if (!gltf.nodes.some((n) => n.name === node && n.mesh !== undefined)) fail(`${main} wants to change ${node}, and ${file} has no such piece`)
       for (const { bufferView, count, componentType, type } of gltf.accessors) {
         const bytes = count * { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[type] * { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[componentType], view = gltf.bufferViews[bufferView]
         if (!(bytes <= view.byteLength) || view.byteOffset + view.byteLength > gltf.buffers[0].byteLength) fail(`${file} points outside of its numbers`)

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import type { Lamp } from '../scripts/lamps.ts'
 import { mostDraws, mostVertices, readModel, simplify, smallestSize, verticesOf, writeModel, type Model } from '../scripts/lods.ts'
 import { ballOf, difference, look, weather } from '../scripts/looks.ts'
 import { fill, shrink, used } from '../scripts/pictures.ts'
@@ -141,8 +142,25 @@ describe('the package', () => {
       const glass = sharp(Buffer.from(Array.from({ length: 1024 * 1024 }, (_, i) => (i % 1024 < 512 ? [200, 100, 50, 255] : [0, 0, 0, 0])).flat()), { raw: { width: 1024, height: 1024, channels: 4 } }).png()
       await Promise.all([picture(2048).toFile(join(models, `${title}_ALBEDO.png`)), picture(4096).toFile(join(models, `${title}_COMP.png`)), glass.toFile(join(models, `${title}_GLASS_ALBEDO.png`)), picture(32).toFile(join(models, `${title}_FAR_ALBEDO.png`))])
     }
+    // The pane is the glass of a lamp that flashes, and the van has headlights as well.
+    const lamps: Lamp[] = [{ part: 'lens', finish: 'lamp_beacon', low: [0, 0, 2.99], high: [1, 1, 3.01] }, { part: 'bulbs', finish: 'lamp_head', low: [-1, 0, 2], high: [-0.9, 0.1, 2.1] }]
+    writeFileSync(join(models, 'OpenNOTAM_Van_LAMPS.json'), JSON.stringify(lamps))
+    for (const lod of [0, 1, 2, 3]) {
+      const file = join(models, `OpenNOTAM_Van_LOD${lod}.gltf`), gltf = JSON.parse(readFileSync(file, 'utf8'))
+      gltf.materials[1].emissiveTexture = { index: 0 }
+      writeFileSync(file, JSON.stringify(gltf))
+    }
     run('cone', 'van')
   }, 60_000)
+
+  it('has the lights in every version, and the glass of those that flash in a piece that glows with them', () => {
+    const dir = join(objects, 'OpenNOTAM_Van'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Van.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
+    for (const { nodes } of files) expect(nodes.filter((n: { extensions?: object }) => n.extensions && 'ASOBO_macro_light' in n.extensions).map((n: { name: string }) => n.name)).toEqual(['light_0', 'light_1'])
+    expect(files[0].scenes[0].nodes.map((n: number) => files[0].nodes[n].name ?? 'body')).toEqual(['body', 'flash_0', 'light_0', 'light_1'])
+    expect(xml).toMatch(/<Component ID="Flash_0" Node="flash_0">/)
+    expect(readFileSync(join(dir, 'sim.cfg'), 'utf8')).toMatch(/category=StaticObject\r\nDistanceToNotAnimate=20000\r\n/)
+    expect(readFileSync(join(objects, 'OpenNOTAM_Cone/model/OpenNOTAM_Cone.xml'), 'utf8')).not.toContain('Behaviors')
+  })
 
   it('has a folder for each object, with what MSFS expects and nothing else', () => {
     expect(readdirSync(objects).sort()).toEqual(['OpenNOTAM_Cone', 'OpenNOTAM_Van'])
