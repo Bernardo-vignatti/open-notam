@@ -11,15 +11,15 @@ VATS = [(-0.600, "WHITE", "paint_white"), (0.600, "YELLOW", "paint_yellow")]   #
 GUNS = 3.780                                   # the middle of the carriages
 
 if LOD:
-    far(LOOK, frame=[box(2.40, BEHIND - AHEAD, 0.10, (0, (AHEAD + BEHIND) / 2, DECK - 0.05)), box(0.55, 0.64, 0.55, (-0.95, -1.12, 0.76)), box(0.25, 0.70, 0.52, (-0.86, -0.28, 0.76)), tube([(0.55, -4.75, 0.66), (0.90, -6.75, 0.50)], 0.035, 4)])
     near = LOD == 2
-    part("vats", "metal_aluminium", [cyl(0.510, 1.36, "z", (x, -0.720, DECK + 0.72), 10 if near else 5) for x, *_ in VATS] + [cyl(0.330, 1.30, "y", (0.52 * k, 0.620, DECK + 0.50), 8) for k in SIDES if near])
-    part("house", LOOK, box(2.00, 1.10, 1.06, (0, 1.950, DECK + 0.53)), *([box(2.20, 1.66, 0.07, (0, 3.330, ROOF))] if near else [box(2.20, 1.66, 1.70, (0, 3.330, 2.15))]))
+    far(LOOK, frame=[box(2.40, BEHIND - AHEAD, 0.10, (0, (AHEAD + BEHIND) / 2, DECK - 0.05)), box(0.55, 0.64, 0.55, (-0.95, -1.12, 0.76)), box(0.25, 0.70, 0.52, (-0.86, -0.28, 0.76)), tube([(0.55, -4.75, 0.66), (0.90, -6.75, 0.50)], 0.035, 4)][:None if near else 1])
+    part("vats", "metal_aluminium", [cyl(0.510, 1.36, "z", (x, -0.720, DECK + 0.72), 10) for x, *_ in VATS] if near else [box(2.10, 0.90, 1.36, (0, -0.720, DECK + 0.70))], [cyl(0.330, 1.30, "y", (0.52 * k, 0.620, DECK + 0.50), 8) for k in SIDES if near])
+    part("house", LOOK, [box(2.00, 1.10, 1.06, (0, 1.950, DECK + 0.53)), box(2.20, 1.66, 0.07, (0, 3.330, ROOF))] if near else [prism([(AHEAD, 1.12), (AHEAD, 1.70), (2.50, ROOF), (BEHIND, ROOF), (BEHIND, 1.12)], "x", -1.10, 1.10)])
     if near:
         part("posts", "metal_black", [box(0.05, 0.05, ROOF - DECK, (1.04 * k, y, (ROOF + DECK) / 2)) for k in SIDES for y in (2.56, 4.08)] + [box(0.40, 0.90, 0.34, (1.370 * k, GUNS, 0.36)) for k in SIDES] + [box(0.46, 0.44, 0.90, (0.56 * k, 3.16, DECK + 0.55)) for k in SIDES])
         part("boards", "stripe_red_white", box(2.20, 0.012, 0.36, (0, BEHIND + 0.03, 1.50)))
         part("band", "paint_yellow", cyl(0.514, 0.34, "z", (0.600, -0.720, DECK + 0.80), 10))
-    part("beacon", "lamp_beacon", box(1.15, 0.26, 0.08, (0, 3.330, ROOF + 0.10)))
+    part("beacon", "lamp_beacon", box(1.15, 0.26, 0.08, (0, 3.330, ROOF + 0.10)) if near else prism([(3.20, ROOF + 0.04), (3.46, ROOF + 0.04), (3.33, ROOF + 0.16)], "x", -0.58, 0.58), sharp=60 if near else 180)
     save()
 
 cab(LOOK, fine=False)

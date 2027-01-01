@@ -192,7 +192,7 @@ for k in range(MOMENTS if moves.joints else 0):
         if not meant(a, b) and not any((x, what, y) in known for x, y in ((a, b), (b, a)) for what in WHATS):
             clash(put(i), put(j), f" at {now:.1f} s")
     lowest = min([lowest, *(put(i).low.z for i in np.flatnonzero(low[:, 2] < lowest - 0.01) if (i in skins or solids[i][0]) and solids[i][0] not in moves.under)])
-if lowest < min(-0.09, *(p.low.z - 0.01 for p in pieces)):
+if lowest < min([-0.09, *(p.low.z - 0.01 for p in pieces)]):
     print(f"BURIED it goes {-lowest:.2f} m into the ground")
     found["the machine", "goes into", "the ground"] = [(pieces[0], "")]
 for (a, what, b), where in found.items():
