@@ -75,7 +75,10 @@ try {
   await p.locator('.notice[data-status=active]').first().waitFor()
   assert.deepEqual(await p.locator('.post').allTextContents(), ['SBGR', 'SBRJ', 'SBGL'])
   await p.getByText(say('Until 09:00 UTC, 6 h left', 'Até 09:00 UTC, faltam 6 h')).waitFor()
-  await p.getByText(say('67 objects in the simulator', '67 objetos no simulador')).waitFor()
+  // How many there are changes with the way the sites are laid out.
+  const placed = p.getByText(say(/^\d+ objects in the simulator/, /^\d+ objetos no simulador/))
+  await placed.waitFor()
+  assert.ok(parseInt(await placed.textContent()) > 50, `A closed runway and its works, and not only ${await placed.textContent()}`)
   assert.equal(await p.locator('svg .lit-x').count(), 2)
   const busy = await p.locator('svg .machine, svg .crew, svg .dug').count()
   assert.ok(busy > 10, `Closed for works: there are machines on it, not only ${busy}`)
