@@ -9,6 +9,8 @@
 - **DECEA**: the notices in `tests/fixtures/decea-supplements.json` are official texts from the AIP supplements at https://aisweb.decea.mil.br/, in force on 31 December 2026. Contact details were left out.
 - **MakeHuman**: the base body, its shapes and its bones, which the people in the 3D models start from. CC0 1.0 (public domain). Only this data is used, and none of the program's code. https://github.com/makehumancommunity/makehuman
 
-Used to make the 3D models, and not part of the app: **Sculta** (MIT), **Blender** (GPL) and **glTF-Blender-IO-MSFS** by Asobo Studio (Apache-2.0).
+The pictures of Florianópolis (SBFL) in `docs/` were drawn from © OpenStreetMap contributors (ODbL), via Overture Maps, and contain modified Copernicus Sentinel data 2026. The relief is from Terrain Tiles. None of that data is in the add-on.
+
+Used to make the 3D models, and not part of the add-on: **Sculta** (MIT), **Blender** (GPL) and **glTF-Blender-IO-MSFS** by Asobo Studio (Apache-2.0).
 
 Microsoft Flight Simulator is a trademark of Microsoft. This project is not affiliated with Microsoft or Asobo Studio.

@@ -1,84 +1,72 @@
 <div align="center">
 
-<img src="resources/icon.png" width="88" alt="Open-NOTAM">
+<img src="docs/open-notam.webp" width="100%" alt="An empty taxiway. A notice is typed over it: TWY D BTN TWY G AND TWY H CLSD DUE WIP. The works it means appear: an excavator loads a lorry, a roller goes by and people work between cones">
 
 # Open-NOTAM
 
-**Real NOTAMs, out on the runway, in Microsoft Flight Simulator 2020.**<br>
-A closed runway is no longer just a line in the briefing. Free and open source.
+**The notice says it is closed. Now you see it.**<br>
+Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open source.
 
-[![Tests](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml/badge.svg)](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-F5B81F)](LICENSE)
-![Windows](https://img.shields.io/badge/PC-Windows%2010%2F11-24272C)
-![MSFS](https://img.shields.io/badge/sim-MSFS%202020-24272C)
-[![Beta](https://img.shields.io/badge/beta-January%202027-F5B81F)](ROADMAP.md)
+[![Beta](https://img.shields.io/badge/beta-January%202027-F5B81F?style=flat-square&labelColor=17191C)](ROADMAP.md)
+![MSFS](https://img.shields.io/badge/MSFS-2020-F5B81F?style=flat-square&labelColor=17191C)
+[![License: MIT](https://img.shields.io/badge/license-MIT-F5B81F?style=flat-square&labelColor=17191C)](LICENSE)
+[![Tests](https://img.shields.io/github/actions/workflow/status/Bernardo-vignatti/open-notam/tests.yml?branch=main&style=flat-square&label=tests&labelColor=17191C)](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml)
 
-[Leia em português](README.pt-BR.md) · **[Roadmap: follow the progress](ROADMAP.md)** · [Contribute](CONTRIBUTING.md)
-
-<p align="center">
-  <img src="docs/machines.jpg" width="860" alt="Models on an apron: pickup, van, crane, dump truck, roller, lighted X, wheel loader, excavator, light tower and people at work">
-</p>
+**[Roadmap](ROADMAP.md)** · **[Português](README.pt-BR.md)** · **[Contribute](CONTRIBUTING.md)**
 
 </div>
 
 > [!NOTE]
-> **Beta expected in the second half of January 2027.** There is nothing to download yet. It will be one folder in Community and a panel in the simulator's toolbar, with no program to run. The tests in MSFS come before it, and the pictures here were rendered on a computer.
+> **Beta expected in the second half of January 2027.** There is nothing to download yet. To know when there is: **Watch → Custom → Releases**, at the top of this page.
 
-## Why it exists
+## What you will see
 
-The briefing says 10R/28L is closed for works. In the simulator, the runway is empty and looks open. Open-NOTAM will read the real NOTAMs of the airport and put what they say in front of you: the lighted X, the barriers, the machines at work.
+<table>
+<tr>
+<td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="A lighted X in front of the threshold of a closed runway"><br><b>Closed runways</b><br>The lighted X at each end, as in real life.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A paver, tippers and a milling machine resurface a runway, behind a line of cones"><br><b>Works, at work</b><br>Machines dig, load and pave. The scene follows what the notice says.</td>
+</tr>
+<tr>
+<td valign="top"><img src="docs/see-stand.jpg" alt="A stand under repair beside the terminal: a fence, a backhoe loader, a van, a generator and workers, with an airliner at the next gate"><br><b>Closed stands and taxiways</b><br>Fences, barriers or cones, depending on how long it lasts.</td>
+<td valign="top"><img src="docs/see-night.jpg" alt="The same resurfacing at night, under light towers, with the lamps of the cones lit"><br><b>Nights too</b><br>Light towers, headlights and lamps that flash at the pace of the real ones.</td>
+</tr>
+</table>
+
+There are also cranes at the position in the notice, and cones around a hole or a broken-down aircraft. Everything comes at the hours of the notice and goes away when it is over. What is still in use stays clear.
+
+## Simple on purpose
+
+- **Nothing to install.** One folder in Community and a panel in the simulator's toolbar.
+- **No API key, ever.** It uses your SimBrief plan, with only your username, or a notice you paste, in English or Portuguese.
+- **Your way.** Turn off one notice or a whole kind, or choose fewer objects.
+
+<p align="center">
+  <img src="docs/panel.jpg" width="100%" alt="The panel in three screens: the airport map with the closed runway and the list of notices as airport signs; one notice open, with the map closer to its works; and the settings, with what to show and how much of it">
+</p>
 
 ## Inspired by NOTAMO
 
 The idea comes from **[NOTAMO](https://notamo.flyingart.dev), by Flying Art**, who showed real NOTAMs as 3D objects in the simulator before this project did. All the credit for the idea is theirs.
 
-Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independent project with a much smaller scope, free and open source, for MSFS 2020. The code, the models and the textures were made here, and the people start from a [free human body](https://github.com/makehumancommunity/makehuman) in the public domain. Nothing was taken from NOTAMO, and nobody opened its files to see how it works. If you want the full product, go to theirs.
+Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independent project with a much smaller scope, free and open source. Nothing was taken from NOTAMO, and nobody opened its files to see how it works. If you want the full product, go to theirs.
 
-## Progress
+## Good to know
 
-<p align="center">
-  <a href="ROADMAP.md"><img src="docs/progress.png" width="860" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs, scenes, models and panel. In progress: testing. Then: beta."></a>
-</p>
+<details>
+<summary><b>What it cannot do</b></summary>
+<br>
 
-More on the **[roadmap](ROADMAP.md)**. To know when the beta is out, use **Watch → Custom → Releases** at the top of this page.
+- A closed runway is closed to your eyes only. The simulator's ATC and traffic keep using it.
+- When a notice closes only a part and Open-NOTAM cannot tell which, or its hours are not clear, it says so and places nothing.
+- The simulator does not name its aprons. When an airport has more than one, a closed apron is listed, not shown.
+- Stands are matched by number, and a scenery may number them differently from the real airport.
+- MSFS 2020 on Windows only.
 
-## What it shows
+</details>
 
-- **Closed runways and taxiways**, whole or only a stretch, during the hours of the notice. A taxiway in use that crosses a closed runway stays open.
-- **Closures without works:** cones, striped barricades, barriers or drums at closed taxiways, stands and aprons, depending on how long it lasts.
-- **Something in the way**, such as a hole or a broken-down aircraft: cones and the operations car around it.
-- **Works:** machines, material and workers on the closed pavement, away from what is in use. They follow what the notice says (resurfacing, repairs, concrete slabs, drainage, lights) and how far along its dates are. No two sites are laid out alike, and nothing is parked with a ruler.
-- **Cranes** at the position in the notice: a tower crane when it says so, when it is very tall or when it stays for months, and a mobile one otherwise.
-- **A site at work:** excavators dig and load the lorry, rollers go back and forth, tippers feed the paver and the milling machine fills the next lorry. People dig, rake, measure, talk, guide with light sticks and walk from one end to the other.
-- **Lights:** the X, the beacons and the lamps on cones and barricades flash at the pace of the real ones, and headlights and light towers come on at night.
-
-The notices come from your SimBrief plan, with only your username, or from text you paste, in English or Portuguese. **You will never need an API key.**
-
-<p align="center">
-  <img src="docs/moving.gif" width="760" alt="An excavator digs the pavement of a closed taxiway and fills the lorry beside it, over and over, while a roller goes back and forth">
-</p>
-
-<p align="center">
-  <img src="docs/night.gif" width="760" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace">
-</p>
-
-<p align="center">
-  <img src="docs/scene.jpg" width="760" alt="A taxiway closed because of a hole: cones around it and the operations car beside them">
-</p>
-
-<p align="center">
-  <img src="docs/works.jpg" width="760" alt="Drainage works on a closed taxiway: an open trench, pipes, an excavator, a lorry and workers behind barriers">
-</p>
-
-## The panel
-
-It opens from the toolbar of the simulator. Each notice becomes the sign of what it closes, lit while it is active, with how long it lasts and what it placed at the airport. Opening one takes the map there. You can turn off one notice or a whole kind, or choose fewer objects.
-
-<p align="center">
-  <img src="docs/panel.jpg" width="860" alt="The panel in three screens: the airport map with the closed runway and the list of notices as airport signs; one notice open, with the map closer to its works; and the settings, with what to show and how much of it">
-</p>
-
-## How it works
+<details>
+<summary><b>How it works</b></summary>
+<br>
 
 ```
 NOTAMs ──> reader ──> planner ──> module ──> objects in MSFS
@@ -88,28 +76,24 @@ NOTAMs ──> reader ──> planner ──> module ──> objects in MSFS
 
 The reader and the planner run in the panel. The module, also inside the simulator, reads the scenery, creates the objects and removes them. The layout is the one of the scenery you have loaded, so objects follow the runways you see.
 
-## Known limitations
+The 46 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- A closed runway will be closed to your eyes only. The simulator's ATC and traffic will keep using it.
-- When a notice closes only a part and Open-NOTAM cannot tell which, or its hours are not clear, it says so and places nothing.
-- The simulator does not name its aprons. When an airport has more than one, a closed apron is listed, not shown.
-- Stands are matched by number, and a scenery may number them differently from the real airport.
-- MSFS 2020 on Windows only.
+</details>
 
-## Credits
+<details>
+<summary><b>Credits</b></summary>
+<br>
 
 - [NOTAMO](https://notamo.flyingart.dev), by Flying Art, for the idea.
-- [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0).
-- [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) for the 3D models.
 - [MakeHuman](https://github.com/makehumancommunity/makehuman) for the body the people start from (CC0, public domain).
-- [OurAirports](https://ourairports.com/data/) for the test runways (public domain), and [DECEA's AISWEB](https://aisweb.decea.mil.br/) for the notices in the tests.
+- [Sculta](https://github.com/wrong-nebula/sculta) (MIT), [Blender](https://www.blender.org) and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) (Apache-2.0) for the 3D models.
 - [B612](https://b612-font.com/) typeface, designed by Airbus for cockpit displays (OFL).
+- [node-simconnect](https://github.com/EvenAR/node-simconnect) (LGPL-3.0), [OurAirports](https://ourairports.com/data/) (public domain) and [DECEA's AISWEB](https://aisweb.decea.mil.br/) for development and tests.
+- The pictures on this page show Florianópolis (SBFL), drawn from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL), via Overture Maps. Contains modified Copernicus Sentinel data 2026. Terrain: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
 - Full list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Disclaimer
+</details>
 
-For simulation only. Never use it for real flying. Open-NOTAM is an independent project, not affiliated with or endorsed by Flying Art, Microsoft, Asobo Studio, DECEA or the FAA.
+---
 
-## License
-
-Code under [MIT](LICENSE), 3D models under [CC BY 4.0](models/LICENSE.md). © 2026 Bernardo Vignatti
+<sub>**For simulation only. Never use it for real flying.** Open-NOTAM is an independent project, not affiliated with or endorsed by Flying Art, Microsoft, Asobo Studio, DECEA or the FAA. The pictures were made on a computer, outside the simulator, and the ones of the panel use sample notices. Code under [MIT](LICENSE), 3D models under [CC BY 4.0](models/LICENSE.md). © 2026 Bernardo Vignatti</sub>
