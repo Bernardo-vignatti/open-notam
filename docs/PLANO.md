@@ -47,7 +47,7 @@ A prova no jogo precisa de um PC com o MSFS 2020 e o SDK, porque o `fspackagetoo
 
 O que a documentação do SDK diz: um módulo [usa o SimConnect por dentro](https://docs.flightsimulator.com/html/Programming_Tools/SimConnect/SimConnect_SDK.htm), [acessa sites por HTTPS](https://docs.flightsimulator.com/html/Programming_Tools/WASM/Network_API/Network_API.htm) e [troca mensagens com um painel](https://docs.flightsimulator.com/html/Programming_Tools/WASM/Communication_API/Communication_API.htm).
 
-O que ela **não** confirma: se um módulo consegue criar objetos. É o primeiro teste da fase 4, com um cone. O painel também tem pouca documentação oficial.
+O que ela **não** confirma: se um módulo consegue criar objetos. É o primeiro teste da fase 4, com um cone. Bom sinal: o site do NOTAMO diz que um módulo dentro do MSFS 2024 coloca os objetos dele. Falta provar no 2020. O painel também tem pouca documentação oficial.
 
 **Reserva, se o cone não aparecer:** o mesmo painel, com um ajudante sem janela que abre junto com o MSFS e usa a ligação que já está pronta.
 
@@ -57,33 +57,42 @@ O programa do Windows que existe hoje continua no repositório só para desenvol
 
 **Dá para fazer agora**
 
-1. Montagem do canteiro em camadas, nos tamanhos pequeno, médio e grande.
-2. Cenas de recapeamento, buraco e vala. Depois luzes e a genérica.
-3. Etapas pelas datas e trabalhadores pelo horário.
-4. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
-5. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
-6. Mais veículos e mecânicas, conforme a [lista](#mais-veículos-e-mecânicas).
+1. Aprovar as imagens do [canteiro de obra](#canteiro-de-obra): tamanhos, tipos e etapas.
+2. Modelar os [veículos novos](#mais-veículos-e-mecânicas) e pôr cada um na sua cena.
+3. Painel do jogo: identidade visual, lista de NOTAMs, tipos, densidade e a tela "Sobre", com o crédito ao NOTAMO. Testado no navegador até haver um PC com o jogo.
+4. Módulo que cria os objetos: escrever o código. Compilar pode depender do SDK do MSFS.
 
 **Depende de algo de fora**
 
-7. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
-8. SimBrief: testar com um plano real que tenha NOTAMs.
-9. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
+5. NOTAMs do mundo todo: pedir a chave única do projeto à FAA e criar a tarefa que publica os arquivos.
+6. SimBrief: testar com um plano real que tenha NOTAMs.
+7. Prova no jogo: PC com o MSFS 2020 e o SDK, para ver se o módulo cria um cone, empacotar os modelos, fazer as luzes piscarem e conferir posição, altura, rumo e memória.
 
 **Para lançar**
 
-10. Beta: pacote para a pasta Community, publicado como pré-lançamento no GitHub.
-11. v1.0: correções do beta, aviso de versão nova e página do projeto.
+8. Beta: pacote para a pasta Community, publicado como pré-lançamento no GitHub.
+9. v1.0: correções do beta, aviso de versão nova e página do projeto.
 
 ## Mais veículos e mecânicas
 
-Ainda faltam muitos. Esta lista é só um ponto de partida, **nada nela está decidido**. Não precisa estar completa para lançar o beta.
+**Aprovados, a modelar.** Máquinas comuns de obra, com desenho próprio e sem marca:
 
-| Tipo | Ideias |
+| Modelo | Onde entra |
 |---|---|
-| Veículos de obra | fresadora, vibroacabadora, caminhão-pipa, varredora, caminhão de pintura de faixas |
-| Veículos de aeroporto | carro de bombeiros, rebocador, cortador de grama |
-| Mecânicas | máquinas que se movem, obra à noite com luz própria, objetos que seguem o aeroporto onde a pessoa está, mais tipos de NOTAM |
+| Vibroacabadora | Recapeamento, onde o asfalto novo encontra o piso fresado |
+| Fresadora | Recapeamento, na ponta da faixa fresada |
+| Retroescavadeira | Vala, reparo e posição de estacionamento |
+| Betoneira | Reparo de piso de concreto |
+| Caminhão com guindaste | Tubos e barreiras de concreto |
+| Grua de torre | NOTAM de guindaste alto ou fixo |
+| Gerador de reboque | Ao lado de qualquer frente de trabalho |
+| Cavalete zebrado com luz | Mais um tipo de fila, na entrada de posições e taxiways |
+| Trabalhadores em outras posições | Ajoelhado na luz da pista, sinalizando, andando |
+
+**Ideias, nada decidido.** Não precisa estar completo para lançar o beta:
+
+- veículos: caminhão-pipa, varredora, caminhão de pintura de faixas, carro de bombeiros, rebocador, cortador de grama;
+- mecânicas: máquinas que se movem, obra à noite com luz própria, objetos que seguem o aeroporto onde a pessoa está, mais tipos de NOTAM.
 
 ## Como o app decide
 
@@ -103,7 +112,7 @@ Pedido na aprovação dos modelos. Hoje toda lâmpada só tem um brilho fixo na 
 
 ## Canteiro de obra
 
-**Aprovado, ainda não feito.** Hoje o app usa duas cenas fixas, uma para pista e outra para taxiway, com os 11 primeiros modelos. Os defeitos no piso, a van, a pá carregadeira e os itens de canteiro estão prontos, mas ainda não entram em cena nenhuma.
+**Feito, falta aprovar as imagens.**
 
 ### Como um canteiro é montado
 
@@ -111,34 +120,44 @@ De fora para dentro, como numa obra real:
 
 | Camada | O que tem | Modelos |
 |---|---|---|
-| 1. Isolamento | Fecha a área e guia quem passa perto | cone, tambor, barreira, barreira de concreto, cerca |
+| 1. Isolamento | Fecha a área e guia quem passa perto. Fica um portão aberto numa ponta | cone, tambor, barreira, barreira de concreto, cerca |
 | 2. Aviso | Diz de longe que está fechado | X iluminado, painel de seta |
-| 3. Frente de trabalho | O defeito no piso, com a máquina certa em volta | escavadeira, caminhão, rolo, pá carregadeira, trabalhadores |
-| 4. Estoque | Material perto da frente, fora do caminho das máquinas | monte de terra, monte de brita, tubos, paletes, bobina de cabo |
-| 5. Apoio | Fica na borda, do lado de fora da pista | contêiner, banheiro, torre de iluminação, van, caminhonete |
+| 3. Frente de trabalho | O defeito no piso, com a máquina certa em volta, e a torre que ilumina tudo | escavadeira, caminhão, rolo, pá carregadeira, trabalhadores |
+| 4. Estoque | Material perto da frente, fora do caminho das máquinas | monte de terra, monte de brita, tubos, paletes |
+| 5. Apoio | Fica na grama, do lado de fora da pista | contêiner, banheiro, van, caminhonete |
 
-O tamanho sai do NOTAM: **pequeno** (taxiway ou reparo pontual: camadas 1 e 3), **médio** (trecho de pista: soma 2 e 4) e **grande** (pista inteira por dias: todas).
+**A obra é uma fila ao longo do piso, em três faixas:** os caminhões esperam de um lado, as máquinas trabalham no meio, e a terra, a brita e as pessoas ficam do outro. Ela é montada com estações, uma depois da outra. Piso com menos de 21 m de largura só tem espaço para uma faixa.
+
+| Tamanho | Quando | O que tem |
+|---|---|---|
+| Pequeno | Trecho de pista ou taxiway por horas, ou sem espaço para mais | camadas 1 e 3 |
+| Médio | Trecho de pista ou taxiway por dias, ou pista inteira por horas | soma 2 e 4 |
+| Grande | Pista inteira por dias | todas, e duas frentes de trabalho |
+
+Se o tamanho certo não cabe, entra o menor. Numa **posição de estacionamento** em obra, ela fica dentro da própria posição, em até três por NOTAM.
 
 ### Cada tipo de obra com a sua cena
 
-| O NOTAM fala em | Máquinas e material | O que se vê no piso |
-|---|---|---|
-| Recapeamento, fresagem | caminhão, rolo, pá carregadeira | faixa fresada, com asfalto novo mais escuro ao lado |
-| Buraco, remendo, reparo | caminhão, rolo, trabalhadores | buraco, trincas em volta, remendo recortado |
-| Drenagem, vala, cabos | escavadeira, tubos ou bobina, monte de terra | vala com a terra ao lado |
-| Luzes, balizamento | van, bobina de cabo, trabalhadores | cortes finos e caixas abertas no piso |
-| Só "obras" | cena genérica | trincas e um remendo |
+| O NOTAM fala em | O que se vê |
+|---|---|
+| Recapeamento, fresagem | asfalto novo de um lado, piso fresado do outro, caminhão onde os dois se encontram e rolos em cima do novo |
+| Buraco, remendo, reparo do piso | buraco, trincas e remendos, com caminhão e brita |
+| Drenagem, vala, cabos | valas com a terra ao lado, tubos esperando e a escavadeira recuando |
+| Luzes, balizamento | caixas de luz abertas com o cabo exposto, uma depois da outra, van e bobina |
+| Só "obras" | escavadeira abrindo o piso trincado e rolo sobre o remendo |
 
 ### Etapas
 
 O NOTAM diz quando a obra começa e termina, então dá para saber em que ponto ela está:
 
-1. **Preparo:** isolamento, contêiner, material chegando. O piso ainda com o defeito.
-2. **Abertura:** escavadeira e caminhão, buraco ou vala aberta, monte de terra crescendo.
-3. **Reconstrução:** brita, pá carregadeira e rolo.
-4. **Acabamento:** asfalto novo, montes menores, máquinas saindo.
+| Etapa | Parte do prazo | O que muda |
+|---|---|---|
+| 1. Preparo | até 15% | material chegando, gente olhando o defeito, nada aberto |
+| 2. Abertura | até 50% | escavadeira, vala ou buraco aberto, monte de terra |
+| 3. Reconstrução | até 80% | brita, pá carregadeira e rolo; a terra já foi embora |
+| 4. Acabamento | o resto | remendos ou asfalto novo, as máquinas grandes saíram |
 
-A conta usa só as datas, então quem voa no mesmo dia vê a mesma etapa. Obra com menos de um dia fica sempre na etapa 2.
+A conta usa só os dias inteiros, então quem voa no mesmo dia vê a mesma etapa. Obra de um ou dois dias, ou sem data para acabar, fica sempre na etapa 2. A de luzes não muda.
 
 ### Defeitos no piso
 
@@ -153,6 +172,7 @@ A conta usa só as datas, então quem voa no mesmo dia vê a mesma etapa. Obra c
 | Buraco | 1,3 m, com 2,8 m de sujeira e trincas em volta | Reparo. Já aparece em lugar fechado por buraco |
 | Remendo | 2 × 3 m | Reparo pronto e obra genérica |
 | Faixa fresada | 2 × 6 m | Recapeamento. Uma emenda na outra, no comprimento e na largura |
+| Asfalto novo | 4 × 6 m | Recapeamento. Continua onde a faixa fresada acaba |
 | Vala | 0,9 × 5 m, com a terra ao lado | Drenagem e cabos |
 | Corte para cabo | 4 m, com a caixa da luz aberta | Luzes e balizamento |
 
@@ -161,13 +181,12 @@ As peças são pequenas porque numa pista inclinada uma peça grande mostraria u
 ### Regras que não mudam
 
 - Nada entra na faixa de uma pista aberta.
-- O teto de objetos vale para tudo. Se faltar espaço, saem primeiro o apoio e o estoque; o isolamento e o aviso ficam.
+- **Cruzamento em uso continua livre.** Se uma taxiway aberta atravessa a pista fechada, as barreiras ficam na pista, dos dois lados dela. Só vale quando ela tem o mesmo nome dos dois lados; com nomes diferentes, não dá para saber se é um cruzamento ou duas saídas, e cada uma é fechada.
+- O teto de objetos vale para tudo. Se faltar espaço, saem primeiro o apoio e o estoque, depois a frente de trabalho. O fechamento fica.
 
 ### Decidido
 
-- A obra muda de etapa com o tempo, pelas datas do NOTAM.
-- Cada tipo de obra tem a sua cena, começando por recapeamento, buraco e vala.
-- Fora do horário do NOTAM, os trabalhadores somem. De noite, em horário de obra, ficam, com a torre acesa.
+- Fora do horário do NOTAM, some tudo: o lugar está aberto. De noite, em horário de obra, os trabalhadores ficam, com a torre acesa.
 - Máquinas paradas na v1.0. Movimento só depois de ver os modelos no jogo.
 
 ## Fechamentos sem obra
@@ -176,7 +195,7 @@ Muitas vezes não há obra nenhuma, só uma taxiway fechada ou algo bloqueado. N
 
 | Situação | O que aparece |
 |---|---|
-| Pista fechada, inteira ou um trecho | X nas cabeceiras e barreiras nas entradas, ou barreiras no começo e no fim do trecho |
+| Pista fechada, inteira ou um trecho | X nas cabeceiras e barreiras nas entradas, ou barreiras no começo e no fim do trecho. Cruzamento em uso fica livre |
 | Taxiway fechada, inteira ou um trecho | Uma fila em cada entrada, que muda com a duração |
 | Posição de estacionamento fechada | Uma fila curta por onde o avião entraria, sem tocar na taxiway ao lado |
 | Pátio fechado | Uma fila na boca da taxiway que termina nele. Posições que abrem direto para uma taxiway em uso são fechadas uma a uma |

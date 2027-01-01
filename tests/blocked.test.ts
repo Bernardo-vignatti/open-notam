@@ -3,7 +3,7 @@ import { lasts } from '../src/shared/notam/active.ts'
 import { distance, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
 import { findStand, planNotices, touching } from '../src/shared/notam/plan.ts'
-import { hasWorks, readSites } from '../src/shared/notam/works.ts'
+import { readSites, worksIn } from '../src/shared/notam/works.ts'
 import type { Airport, Closure, PlannedObject, Stand, TaxiSegment } from '../src/shared/types.ts'
 
 const origin = { lat: -23.43, lon: -46.47 }
@@ -29,7 +29,7 @@ const airport = (stands: Stand[]): Airport => ({
 })
 const both = airport([...direct, ...inner])
 const plan = (text: string, a = both, how?: Closure['lasts']) =>
-  planNotices(a, readClosures(text).map((c) => ({ ...c, works: hasWorks(text), lasts: how, source: '0' })), readSites(text).map((s) => ({ ...s, source: '0' })))
+  planNotices(a, readClosures(text).map((c) => ({ ...c, works: worksIn(text), lasts: how, source: '0' })), readSites(text).map((s) => ({ ...s, source: '0' })))
 const metres = (o: PlannedObject) => ({ east: Math.round((o.lon - origin.lon) * (Math.PI / 180) * 6_378_137 * Math.cos((origin.lat * Math.PI) / 180)), north: Math.round((o.lat - origin.lat) * (Math.PI / 180) * 6_378_137) })
 const kinds = (o: PlannedObject[]) => Object.fromEntries([...new Set(o.map((x) => x.kind))].sort().map((k) => [k, o.filter((x) => x.kind === k).length]))
 const written = (east: number, north: number) => {

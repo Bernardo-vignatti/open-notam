@@ -1,10 +1,10 @@
 // Keeps the simulator showing what the notices say right now, for one airport at a time.
 import { EventEmitter } from 'node:events'
-import { lasts, statusAt } from '../shared/notam/active.ts'
+import { lasts, stageAt, statusAt } from '../shared/notam/active.ts'
 import { readClosures } from '../shared/notam/closures.ts'
 import { parsePasted } from '../shared/notam/parse.ts'
 import { objectKey, planNotices } from '../shared/notam/plan.ts'
-import { hasWorks, readSites } from '../shared/notam/works.ts'
+import { readSites, worksIn } from '../shared/notam/works.ts'
 import type { AppState, Notam, ObjectKind, Plan, PlannedObject } from '../shared/types.ts'
 import type { MsfsLink } from './msfs/link.ts'
 import { UnknownUser } from './simbrief.ts'
@@ -16,7 +16,7 @@ export const TITLES: Record<ObjectKind, string> = {
   van: 'OpenNOTAM_Van', 'wheel-loader': 'OpenNOTAM_WheelLoader', 'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum',
   'concrete-barrier': 'OpenNOTAM_ConcreteBarrier', pipes: 'OpenNOTAM_Pipes', pallets: 'OpenNOTAM_Pallets', container: 'OpenNOTAM_Container', 'portable-toilet': 'OpenNOTAM_PortableToilet',
   'cable-drum': 'OpenNOTAM_CableDrum', 'arrow-board': 'OpenNOTAM_ArrowBoard',
-  cracks: 'OpenNOTAM_Cracks', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',
+  cracks: 'OpenNOTAM_Cracks', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', 'fresh-asphalt': 'OpenNOTAM_FreshAsphalt', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',
 }
 
 interface Options {
@@ -131,7 +131,7 @@ export class Engine extends EventEmitter {
     const mine = [...this.pasted, ...this.planned].filter((n, i, all) => (!n.icao || n.icao === airport.icao) && all.findIndex((x) => x.id === n.id && x.text === n.text) === i)
     // Two pasted sentences may have the same made-up number, so the position tells them apart.
     const views = mine.map((notam, i) => {
-      const source = String(i), own = { source, works: hasWorks(notam.text), lasts: lasts(notam) }
+      const source = String(i), own = { source, works: worksIn(notam.text), lasts: lasts(notam), stage: stageAt(notam, now) }
       return { notam, status: statusAt(notam, now), closures: readClosures(notam.text).map((c) => ({ ...c, ...own })), sites: readSites(notam.text).map((s) => ({ ...s, source })) }
     })
     const active = views.filter((v) => v.status === 'active')

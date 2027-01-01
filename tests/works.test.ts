@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { delta, distance, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
 import { onRunway, planNotices } from '../src/shared/notam/plan.ts'
-import { hasWorks, NARROW, readPositions, readSites, SIZE, WIDE, type Prop } from '../src/shared/notam/works.ts'
-import type { Airport, PlannedObject, Point, TaxiSegment } from '../src/shared/types.ts'
+import { stageAt } from '../src/shared/notam/active.ts'
+import { standWork, workSite } from '../src/shared/notam/site.ts'
+import { FLAT, readPositions, readSites, SIZE, worksIn, type Prop } from '../src/shared/notam/works.ts'
+import type { Airport, Closure, Job, Notam, PlannedObject, Point, Stage, TaxiSegment } from '../src/shared/types.ts'
 
 const origin = { lat: -23.43, lon: -46.47 }
 const taxi = (name: string, points: [number, number][]): TaxiSegment[] => points.slice(1).map((p, i) => ({ kind: 'taxi', name, width: 23, from: offset(origin, ...points[i]), to: offset(origin, ...p) }))
@@ -17,16 +19,19 @@ const airport: Airport = {
   stands: [],
   taxiways: [...taxi('A', [[-1400, -200], [0, -200], [500, -200]]), ...taxi('A1', [[-1400, 0], [-1400, -200]]), ...taxi('A2', [[0, 0], [0, -200]])],
 }
-const plan = (text: string, a = airport) => planNotices(a, readClosures(text).map((c) => ({ ...c, works: hasWorks(text), source: '0' })), readSites(text).map((s) => ({ ...s, source: '0' })))
+const plan = (text: string, a = airport, lasts: Closure['lasts'] = 'days') => planNotices(a, readClosures(text).map((c) => ({ ...c, works: worksIn(text), lasts, source: '0' })), readSites(text).map((s) => ({ ...s, source: '0' })))
 const machines = (o: PlannedObject[]) => o.filter((x) => x.kind !== 'barrier' && x.kind !== 'runway-x')
+const kindsOf = (o: PlannedObject[]) => [...new Set(o.map((x) => x.kind))]
+const onPavement = (o: PlannedObject[]) => machines(o).filter((x) => Math.abs(onRunway(airport.runways[0], x).right) < 22.5)
 const metres = (p: Point) => { const { east, north } = delta(origin, p); return [Math.round(east), Math.round(north)] }
 const written = (p: Point) => {
   const angle = (v: number, digits: number) => { const s = Math.round(Math.abs(v) * 3600); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n, i) => String(n).padStart(i ? 2 : digits, '0')).join('') }
   return `${angle(p.lat, 2)}${p.lat < 0 ? 'S' : 'N'}${angle(p.lon, 3)}${p.lon < 0 ? 'W' : 'E'}`
 }
 
-/** Whether two models, seen from above, touch. */
+/** Whether two models, seen from above, touch. Machines may stand on what is flat. */
 function touch(a: Prop, b: Prop): boolean {
+  if (FLAT.includes(a.kind) !== FLAT.includes(b.kind)) return false
   const corners = (p: Prop) => {
     const { front, back, side } = SIZE[p.kind], h = (p.heading * Math.PI) / 180
     return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [p.ahead + f * Math.cos(h) - s * Math.sin(h), p.right + f * Math.sin(h) + s * Math.cos(h)])
@@ -35,42 +40,131 @@ function touch(a: Prop, b: Prop): boolean {
   return [a.heading, a.heading + 90, b.heading, b.heading + 90].every((h) => {
     const along = (c: number[][]) => c.map(([x, y]) => x * Math.cos((h * Math.PI) / 180) + y * Math.sin((h * Math.PI) / 180))
     const [p, q] = [along(one), along(two)]
-    return Math.max(...p) > Math.min(...q) && Math.max(...q) > Math.min(...p)
+    return Math.max(...p) > Math.min(...q) + 0.01 && Math.max(...q) > Math.min(...p) + 0.01
   })
 }
+const clashes = (props: Prop[]) => props.flatMap((a, i) => props.slice(i + 1).filter((b) => touch(a, b)).map((b) => `${a.kind} ${a.ahead.toFixed(1)} and ${b.kind} ${b.ahead.toFixed(1)}`))
+const JOBS: Job[] = ['general', 'repair', 'trench', 'lights', 'resurfacing']
 
 describe('a work site', () => {
-  it.each([['on a runway', WIDE], ['on a taxiway', NARROW]])('%s has nothing inside anything else, and fits its circle', (_, { props, radius, side }) => {
-    const hits = props.flatMap((a, i) => props.slice(i + 1).filter((b) => touch(a, b)).map((b) => `${a.kind} and ${b.kind}`))
-    expect(hits).toEqual([])
-    for (const p of props) { expect(Math.hypot(p.ahead, p.right)).toBeLessThan(radius); expect(Math.abs(p.right)).toBeLessThanOrEqual(side) }
+  it.each(JOBS)('for %s has nothing inside anything else, and stays within its size and the pavement', (job) => {
+    for (const size of ['small', 'medium', 'large'] as const) for (const width of [15, 23, 30, 45, 60, null]) for (const lasts of ['hours', 'days', 'months'] as const) for (const stage of [1, 2, 3, 4] as const) {
+      const site = workSite(job, size, width, lasts, stage), props = [...site.isolation, ...site.front, ...site.stock], name = `${size} ${width} ${lasts} ${stage}`
+      expect(clashes(props), name).toEqual([])
+      expect(clashes(site.support)).toEqual([])
+      expect(site.side, name).toBeLessThanOrEqual((width ?? 15) / 2)
+      for (const p of props) { expect(Math.abs(p.ahead), name).toBeLessThan(site.half); expect(Math.abs(p.right), name).toBeLessThanOrEqual(site.side) }
+    }
+  })
+  it('is bigger for a bigger closure, and only a large one has people living beside it', () => {
+    for (const job of JOBS) {
+      const [small, medium, large] = (['small', 'medium', 'large'] as const).map((size) => workSite(job, size, 45))
+      expect(small.half).toBeLessThan(medium.half)
+      expect(medium.half).toBeLessThan(large.half)
+      expect([small, medium, large].map((s) => s.support.length > 0)).toEqual([false, false, true])
+      expect(small.stock).toEqual([])
+    }
+  })
+  it('moves on with the dates of the notice, one day at a time', () => {
+    const at = (from: string, to: string | null, now: string) => stageAt({ from: Date.parse(from), to: to && Date.parse(to) } as Notam, Date.parse(now))
+    const days = ['01', '02', '05', '06', '10', '11', '16', '17', '20'].map((d) => at('2027-03-01T06:00Z', '2027-03-20T18:00Z', `2027-03-${d}T12:00Z`))
+    expect(days).toEqual([1, 1, 2, 2, 2, 3, 3, 4, 4])
+    expect(at('2027-03-01T06:00Z', '2027-03-20T18:00Z', '2027-03-05T00:01Z')).toBe(at('2027-03-01T06:00Z', '2027-03-20T18:00Z', '2027-03-05T23:59Z'))
+    expect([at('2027-03-01T02:00Z', '2027-03-01T09:00Z', '2027-03-01T03:00Z'), at('2027-03-01T02:00Z', null, '2027-08-01T03:00Z')]).toEqual([2, 2])
+    const kinds = (job: Job, stage: Stage) => new Set(workSite(job, 'medium', 45, 'days', stage).front.map((p) => p.kind))
+    expect([1, 2, 3, 4].map((n) => kinds('trench', n as Stage).has('trench'))).toEqual([false, true, true, false])
+    expect([1, 2, 3, 4].map((n) => workSite('resurfacing', 'medium', 45, 'days', n as Stage).front.filter((p) => p.kind === 'fresh-asphalt').length)).toEqual([0, 2, 5, 6])
+    expect([1, 2, 3, 4].map((n) => kinds('general', n as Stage).has('excavator'))).toEqual([false, true, false, false])
+  })
+  it('shows what the notice says is being done', () => {
+    const jobs: [string, Job][] = [
+      ['RWY 09/27 CLSD DUE RESURFACING', 'resurfacing'], ['PISTA 09/27 FECHADA DEVIDO RECAPEAMENTO', 'resurfacing'], ['TWY A CLSD DUE PAVEMENT REPAIR', 'repair'], ['TWY A FECHADA DEVIDO OBRAS DE TAPA-BURACO', 'repair'],
+      ['TWY A CLSD DUE WIP DRAINAGE', 'trench'], ['TWY A FECHADA DEVIDO OBRAS DE DRENAGEM', 'trench'], ['RWY 09/27 CLSD DUE RWY EDGE LGT MAINT', 'lights'], ['RWY 09/27 CLSD DUE REPLACEMENT OF THE RWY CENTRELINE LIGHTS WIP', 'lights'],
+      ['PISTA 09/27 FECHADA DEVIDO MANUTENCAO DO BALIZAMENTO', 'lights'], ['TWY A CLSD DUE WIP. AREA MARKED AND LGTD', 'general'], ['TWY A CLSD DUE WIP', 'general'],
+    ]
+    for (const [text, job] of jobs) expect(worksIn(text), text).toBe(job)
+    for (const text of ['RWY 09/27 CLSD', 'RWY 09/27 CLSD DUE POTHOLE', 'RWY 09/27 CLSD. RWY EDGE LGT U/S', 'WIP COMPLETED']) expect(worksIn(text), text).toBeNull()
   })
   it('stands on the closed runway, away from the taxiways and the other runway in use', () => {
     const { objects, problems } = plan('RWY 09/27 CLSD DUE WIP', { ...airport, runways: [airport.runways[0], { ...airport.runways[1], ...offset(origin, 700, 900) }] })
-    const site = machines(objects)
+    const site = onPavement(objects)
     expect(problems).toEqual([])
-    expect(site.map((o) => o.kind)).toEqual(expect.arrayContaining(['excavator', 'dump-truck', 'roller', 'pickup', 'light-tower', 'workers', 'fence', 'cone']))
-    for (const o of site) {
-      expect(Math.abs(onRunway(airport.runways[0], o).right)).toBeLessThan(22.5)
-      expect(Math.abs(metres(o)[0])).toBeGreaterThan(30) // A2 is in use
-      for (const other of objects.filter((x) => !site.includes(x))) expect(distance(o, other)).toBeGreaterThan(5)
+    expect(objects.map((o) => o.kind)).toEqual(expect.arrayContaining(['excavator', 'dump-truck', 'roller', 'light-tower', 'workers', 'fence', 'cone', 'cracks', 'patch', 'arrow-board', 'wheel-loader', 'soil-heap', 'container', 'van']))
+    expect(site.length).toBeGreaterThan(30)
+    for (const o of machines(objects)) {
+      expect(Math.abs(onRunway(airport.runways[0], o).right)).toBeLessThan(22.5 + 10)
+      expect(Math.abs(metres(o)[0])).toBeGreaterThan(11.5 + 12 - 1) // A2 is in use
     }
   })
   it('keeps clear of a runway that crosses and stays open', () => {
     for (const o of machines(plan('PISTA 09/27 FECHADA DEVIDO OBRAS').objects)) expect(Math.abs(onRunway(airport.runways[1], o).right)).toBeGreaterThan(22.5 + 40)
   })
-  it('fits a taxiway, and the closed part of a runway', () => {
+  it('fits a taxiway, a stretch of one, and the closed part of a runway', () => {
     const taxiway = machines(plan('TWY A CLSD DUE WIP').objects)
-    expect(taxiway.length).toBe(NARROW.props.length)
+    expect(kindsOf(taxiway)).toEqual(expect.arrayContaining(['excavator', 'roller', 'soil-heap']))
     for (const o of taxiway) expect(Math.abs(metres(o)[1] + 200)).toBeLessThan(11.5)
+    const stretch = machines(plan('TWY A CLSD BTN TWY A1 AND TWY A2 DUE WIP').objects)
+    expect(kindsOf(stretch)).toContain('excavator')
+    for (const o of stretch) { expect(Math.abs(metres(o)[1] + 200)).toBeLessThan(11.5); expect(metres(o)[0]).toBeGreaterThan(-1380); expect(metres(o)[0]).toBeLessThan(-20) }
     const part = machines(plan('RWY 27 FST 400M CLSD DUE MAINT').objects)
-    expect(part.length).toBe(WIDE.props.length)
+    expect(kindsOf(part)).toContain('excavator')
     for (const o of part) expect(metres(o)[0]).toBeGreaterThan(1100)
   })
-  it('is only there when people work on closed pavement', () => {
-    for (const text of ['RWY 09/27 CLSD', 'PISTA 09/27 FECHADA DEVIDO INSPECAO', 'RWY 09/27 CLSD FOR LDG AND TKOF DUE WIP', 'RWY 09 FST 60M CLSD DUE WIP']) expect(machines(plan(text).objects), text).toEqual([])
+  it('is smaller when it goes away the same day, or where there is no room for more', () => {
+    const has = (lasts: 'hours' | 'days') => kindsOf(plan('TWY A CLSD DUE WIP', airport, lasts).objects).includes('gravel-heap')
+    expect([has('hours'), has('days')]).toEqual([false, true])
+    expect(kindsOf(plan('RWY 27 FST 60M CLSD DUE WIP').objects)).not.toContain('gravel-heap')
   })
-  it('comes once for each notice', () => expect(machines(plan('AD CLSD DUE WIP').objects).filter((o) => o.kind === 'excavator')).toHaveLength(1))
+  it('is only there when people work on closed pavement', () => {
+    for (const text of ['RWY 09/27 CLSD', 'PISTA 09/27 FECHADA DEVIDO INSPECAO', 'RWY 09/27 CLSD FOR LDG AND TKOF DUE WIP', 'RWY 09 FST 25M CLSD DUE WIP']) expect(kindsOf(plan(text).objects).filter((k) => !['runway-x', 'barrier'].includes(k)), text).toEqual([])
+  })
+  it('comes once for each notice', () => expect(machines(plan('AD CLSD DUE WIP', airport, 'hours').objects).filter((o) => o.kind === 'excavator')).toHaveLength(1))
+  it('loses what serves it first when there are too many objects, and never the closure', () => {
+    const all = (limit: number) => planNotices(airport, readClosures('RWY 09/27 CLSD DUE WIP').map((c) => ({ ...c, works: 'general' as const, source: '0' })), [], limit)
+    const whole = all(500).objects, short = all(whole.length - 1)
+    expect(kindsOf(whole)).toContain('container')
+    expect(kindsOf(short.objects)).not.toContain('container')
+    expect(kindsOf(short.objects)).toContain('wheel-loader')
+    expect(short.problems.map((p) => p.what)).toEqual(['too-many'])
+    expect(kindsOf(all(20).objects).filter((k) => k !== 'runway-x' && k !== 'barrier')).toEqual([])
+  })
+})
+
+describe('works on a closed stand', () => {
+  const stand = (radius: number): Airport => ({ ...airport, stands: [51, 52, 53, 54].map((n) => ({ name: String(n), heading: 180, radius, ...offset(origin, -900 + 60 * (n - 50), -270) })) })
+  it('stay inside it', () => {
+    const a = stand(24), { objects } = plan('STAND 52 CLSD DUE WIP', a), inside = objects.filter((o) => o.kind !== 'cone' && o.kind !== 'barrier')
+    expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers', 'wheel-loader', 'fence']))
+    for (const o of inside) expect(distance(o, a.stands[1])).toBeLessThan(24)
+    expect(clashes([...standWork(24)])).toEqual([])
+  })
+  it('need room, and are on three of them at most', () => {
+    expect(standWork(8)).toEqual([])
+    expect(plan('STANDS 51 TO 54 CLSD DUE WIP', stand(24)).objects.filter((o) => o.kind === 'wheel-loader')).toHaveLength(3)
+    expect(plan('STAND 52 CLSD', stand(24)).objects.some((o) => o.kind === 'workers')).toBe(false)
+  })
+})
+
+describe('a taxiway in use across a closed runway', () => {
+  // C goes from one side to the other, 600 m west of the middle.
+  const across: Airport = { ...airport, runways: [airport.runways[0]], taxiways: [...airport.taxiways, ...taxi('C', [[-600, -200], [-600, 0], [-600, 200]])] }
+  const near = (o: PlannedObject[]) => o.filter((x) => Math.abs(metres(x)[0] + 600) < 60)
+  it('stays open, with barriers on the runway on both sides of it', () => {
+    const o = near(plan('RWY 09/27 CLSD', across).objects)
+    expect(new Set(o.map((x) => metres(x)[0]))).toEqual(new Set([-627, -574]))
+    for (const x of o) expect(Math.abs(metres(x)[1])).toBeLessThan(22.5)
+    expect(o.filter((x) => metres(x)[0] < -600).every((x) => Math.round(x.heading) === 90)).toBe(true)
+  })
+  it('is blocked when it is closed too', () => {
+    const o = near(plan('RWY 09/27 CLSD. TWY C CLSD', across).objects)
+    for (const x of o) expect(Math.abs(metres(x)[1])).toBeGreaterThan(40)
+  })
+  it('sends the X behind the barriers when it crosses at the threshold', () => {
+    const end: Airport = { ...across, taxiways: [...airport.taxiways, ...taxi('C', [[-1440, -200], [-1440, 0], [-1440, 200]])] }
+    const x = plan('RWY 09/27 CLSD', end).objects.filter((o) => o.kind === 'runway-x').map((o) => metres(o)[0]).sort((a, b) => a - b)
+    expect(x[0]).toBeGreaterThan(-1440 + 26)
+    expect(x[1]).toBe(1440)
+  })
 })
 
 describe('positions', () => {
@@ -104,6 +198,8 @@ describe('a crane', () => {
 })
 
 it('works with a position and nothing closed get a site beside the pavement', () => {
-  expect(plan(`OBRAS PSN ${written(offset(origin, -600, 400))}`).objects).toHaveLength(NARROW.props.length)
+  const kinds = kindsOf(plan(`OBRAS PSN ${written(offset(origin, -600, 400))}`).objects)
+  expect(kinds).toEqual(expect.arrayContaining(['excavator', 'dump-truck', 'workers', 'cone']))
+  expect(kinds.filter((k) => FLAT.includes(k))).toEqual([]) // there is no pavement to break
   expect(readSites('ILS RWY 09 U/S DUE MAINT')).toEqual([])
 })

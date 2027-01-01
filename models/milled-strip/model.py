@@ -33,7 +33,7 @@ sheet(g)
 
 
 def edges():
-    return random.choice(SIDES) * (W / 2 + random.gauss(0.05, 0.09)), random.uniform(-2.95, 2.95)
+    return random.choice(SIDES) * (W / 2 + 0.02 - abs(random.gauss(0, 0.08))), random.uniform(-2.95, 2.95)
 
 
 if LOD < 2:

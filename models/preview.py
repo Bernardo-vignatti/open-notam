@@ -162,6 +162,9 @@ if ground:
         flat_shape(points, -0.004 + n * 0.0004, asphalt)
     for *ends, thick in ground.get("lines", []):
         strip(*ends, thick, 0.006, yellow)
+    white = surface("white", [(6, (0.50, 0.50, 0.48), (0.68, 0.68, 0.66)), (90, (0.62, 0.62, 0.62), (1, 1, 1))], 0.8)
+    for *ends, thick in ground.get("white", []):
+        strip(*ends, thick, 0.007, white)
 else:
     slabs(-47.6, -47.6, 16, 16)
 

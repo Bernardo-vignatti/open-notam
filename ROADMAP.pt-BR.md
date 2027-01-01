@@ -10,10 +10,10 @@ Onde o Open-NOTAM está e o que vem a seguir. Esta página muda junto com o cód
 |---|---|---|
 | 0 | [Base](#0-base-) | ✅ Pronta |
 | 1 | [NOTAM real](#1-notam-real-) | ✅ Pronta |
-| 2 | [Primeiros modelos 3D](#2-primeiros-modelos-3d-) | ✅ Pronta, 29 modelos |
-| 2b | [Cenas](#2b-cenas-) | 🔨 Em andamento, 2 de 5 |
-| 2c | [Mais veículos e mecânicas](#2c-mais-veículos-e-mecânicas-) | ⏳ Ainda faltam muitos |
-| 3 | [Painel no jogo](#3-painel-no-jogo-) | ⏳ Próxima |
+| 2 | [Primeiros modelos 3D](#2-primeiros-modelos-3d-) | ✅ Pronta, 30 modelos |
+| 2b | [Cenas](#2b-cenas-) | 🔨 As cinco feitas, três em avaliação |
+| 2c | [Mais veículos e mecânicas](#2c-mais-veículos-e-mecânicas-) | ⏳ A seguir: nove modelos novos |
+| 3 | [Painel no jogo](#3-painel-no-jogo-) | ⏳ |
 | 4 | [Prova no jogo](#4-prova-no-jogo-) | ⏳ Precisa de um PC com o simulador |
 | 5 | [Beta](#5-beta-) | ⏳ Primeira versão para baixar |
 | 6 | [v1.0](#6-v10-) | ⏳ |
@@ -38,7 +38,7 @@ Não há datas. É um projeto de tempo livre, e cada fase termina quando fica bo
 - [x] X iluminado, barreiras, cone, tambor, cerca, torre de iluminação e painel de seta
 - [x] Escavadeira, pá carregadeira, rolo, caminhão, guindaste, van e caminhonete de operações
 - [x] Trabalhadores e itens de canteiro: contêiner, banheiro, tubos, paletes, bobina de cabo, terra e brita
-- [x] Defeitos no piso: trincas, buraco, remendo, faixa fresada, vala e corte para cabo
+- [x] Defeitos no piso: trincas, buraco, remendo, faixa fresada, asfalto novo, vala e corte para cabo
 
 ![Seis defeitos no piso: trincas, buraco, remendo, faixas fresadas, vala e corte para cabo](docs/pavement.jpg)
 
@@ -46,17 +46,29 @@ Não há datas. É um projeto de tempo livre, e cada fase termina quando fica bo
 
 - [x] Fechamentos sem obra: taxiways, posições, pátios e algo no caminho
 - [x] Modelos dos defeitos no piso
-- [ ] **Canteiro de obra em camadas, em três tamanhos** (agora)
-- [ ] Uma cena para cada tipo de obra: primeiro recapeamento, buraco e vala, depois luzes e uma genérica
-- [ ] Etapas: o canteiro muda conforme as datas do aviso passam, e os trabalhadores seguem o horário dele
+Feitas, em avaliação:
+
+- [ ] Canteiro de obra em três tamanhos, ao longo do piso: caminhões de um lado, máquinas no meio, terra e brita do outro
+- [ ] Uma cena para cada tipo de obra: recapeamento, reparo, vala, luzes e uma genérica
+- [ ] Etapas: o canteiro muda conforme as datas do aviso passam
+
+![Obra de drenagem numa taxiway fechada: vala aberta, tubos, escavadeira, caminhão e trabalhadores atrás das barreiras](docs/works.jpg)
 
 ![Uma taxiway fechada por causa de um buraco: cones em volta e a caminhonete de operações ao lado](docs/scene.jpg)
 
 ## 2c. Mais veículos e mecânicas ⏳
 
-Ainda falta muita coisa, e isso continua durante o beta. A lista está aberta: são ideias, não promessas. [Sugira uma](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose).
+Ainda falta muita coisa, e isso continua durante o beta. Os próximos:
 
-- **Veículos:** fresadora, vibroacabadora, caminhão-pipa, varredora, caminhão de pintura de faixas, carro de bombeiros, rebocador, cortador de grama
+- [ ] Vibroacabadora e fresadora
+- [ ] Retroescavadeira, betoneira e caminhão com guindaste
+- [ ] Grua de torre
+- [ ] Gerador de reboque e cavalete zebrado com luz
+- [ ] Trabalhadores em outras posições
+
+Depois deles a lista está aberta: são ideias, não promessas. [Sugira uma](https://github.com/Bernardo-vignatti/open-notam/issues/new/choose).
+
+- **Veículos:** caminhão-pipa, varredora, caminhão de pintura de faixas, carro de bombeiros, rebocador, cortador de grama
 - **Mecânicas:** máquinas que se movem, obra à noite com luz própria, objetos que seguem o aeroporto onde você está, mais tipos de aviso
 
 ## 3. Painel no jogo ⏳

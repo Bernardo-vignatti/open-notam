@@ -27,6 +27,7 @@ As notas são de quem fez os modelos, com base em fotos geradas no computador. *
 | Monte de terra, monte de brita | 8 | Novos. As bordas são recortadas no chão, sem terra espalhada em volta. Aprovados |
 | Tambor, barreira de concreto, tubos, paletes, contêiner, banheiro químico, bobina de cabo, painel de seta | 9 | Novos. Aprovados |
 | Trincas, buraco, remendo, faixa fresada, corte para cabo | 9 | Novos. Aprovados |
+| Asfalto novo | 9 | Novo. **Falta aprovar** |
 | Vala | 8 | Nova. De perto e bem de lado, nota-se que o fundo é plano. Aprovada |
 
 **Peso:** cada veículo usa cerca de 66 MB da memória de vídeo com a textura no máximo. O próprio MSFS reduz isso conforme a opção de texturas da pessoa. O número certo só sai na fase 4.
@@ -175,6 +176,7 @@ Todos têm uma folha rente ao chão (`sheet`), que mostra o estrago, e pedaços 
 | Buraco | duas camadas de asfalto quebradas em degrau, base de terra e brita úmida no meio, trincas em volta, pó espalhado pelas rodas | pedaços grandes da borda (`chunks`), pedras da base (`stones`) |
 | Remendo | corte de serra que passa um pouco do canto, asfalto novo mais escuro, junta selada com betume | só os pedaços soltos |
 | Faixa fresada | um sulco a cada 15 mm, deixado pelos dentes da máquina, e o degrau dos dois lados | só os pedaços soltos |
+| Asfalto novo | duas passadas lado a lado, ainda pretas, com a emenda no meio e as marcas do rolo | só os pedaços soltos |
 | Vala | camadas de asfalto, brita e terra, cada vez mais escuras para baixo | terra amontoada de um lado e uma beirada do outro (`soil`), pedras (`stones`), tábuas para atravessar (`plank`) |
 | Corte para cabo | canaleta serrada, furo em volta da caixa, lama seca da serra | aro da caixa da luz (`ring`), tampa e parafusos ao lado (`cover`, `bolts`), dois cabos que saem dela e esperam enrolados (`cable`) |
 

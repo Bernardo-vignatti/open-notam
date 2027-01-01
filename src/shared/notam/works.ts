@@ -1,15 +1,28 @@
 // Works, cranes and things in the way: what a notice says about them, and what stands there.
-import type { ObjectKind, Point, Reference, Site } from '../types.ts'
+import type { Job, ObjectKind, Point, Reference, Site } from '../types.ts'
 import { normalize, readClosures } from './closures.ts'
 
 const WORKS = /\b(?:WIP|WORKS? IN PROGRESS|OBRAS?|CONSTRUCTION|CONSTRUCAO)\b/
 /** Reasons that bring machines to a closed pavement. A hole or an inspection does not. */
-const REPAIRS = /\b(?:MAINT|MNT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|RESURFACING|REPAVING|REHABILITATION|RECAPEAMENTO|PAVIMENTACAO|REFORMA|WORKS)\b/
+const REPAIRS = /\b(?:MAINT|MNT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|RESURFACING|REPAVING|PAVING|OVERLAY|MILLING|PATCHING|REHABILITATION|DRAINAGE|TRENCHING|EXCAVATIONS?|RECAPEAMENTO|FRESAGEM|DRENAGEM|ESCAVACAO|TAPA[- ]BURACOS?|PAVIMENTACAO|REFORMA|WORKS)\b/
 const CRANE = /\b(?:CRANES?|GUINDASTES?|GRUAS?)\b/
 const GONE = /\b(?:REMOVED|WITHDRAWN|DISMANTLED|COMPLETED|CONCLUID[AO]S?|RETIRAD[AO]S?|REMOVID[AO]S?|DESMONTAD[AO]S?)\b/
 const plain = (text: string) => text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
+const has = (...words: string[]) => new RegExp(`\\b(?:${words.join('|')})\\b`)
+const LAMPS = '(?:LGTS?|LIGHTS?|LIGHTING|AGL|BALIZAMENTO|LUZES|LUMINARIAS)', DOING = '(?:WORKS?|WIP|MAINT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|REPLACEMENT|INSTALLATION|INSTALACAO|UPGRADE|SUBSTITUICAO|TROCA|OBRAS?)'
+const JOBS: [Job, RegExp][] = [
+  ['resurfacing', has('RESURFACING', 'REPAVING', 'PAVING', 'OVERLAY', 'MILLING', 'ASPHALT(?:ING)?', 'RECAPEAMENTO', 'FRESAGEM', 'PAVIMENTACAO', 'REPAVIMENTACAO', 'ASFALT\\w+')],
+  ['trench', has('DRAINAGE', 'TRENCH(?:ES|ING)?', 'EXCAVATIONS?', 'PIPES?', 'PIPELINE', 'DUCTS?', 'CABLE (?:LAYING|WORKS?|INSTALLATION)', 'DRENAGEM', 'VALAS?', 'ESCAVACAO', 'ESCAVACOES', 'TUBULACAO', '(?:LANCAMENTO|PASSAGEM) DE CABOS?')],
+  // Not "marked and lighted": the lamps have to be what people work on.
+  ['lights', new RegExp(`\\b(?:${LAMPS} (?:SYSTEM )?${DOING}|${DOING}(?: (?:OF|ON|TO|DE|DO|DA|DAS|DOS|NO|NAS|THE|RWY|TWY|EDGE|CENTRE ?LINE|CENTERLINE|CL|TDZ|APCH|SISTEMA))* ${LAMPS})\\b`)],
+  ['repair', has('POT ?HOLES?', 'HOLES?', 'PATCHING', 'CRACKS?', '(?:PAVEMENT|SURFACE|CONCRETE|SLAB) REPAIRS?', 'BURACOS?', 'TAPA[- ]BURACOS?', 'REMENDOS?', 'TRINCAS?', 'REPAROS? (?:NO|DO|DE) (?:PAVIMENTO|PISO)')],
+]
+/** What people are doing there. */
+const jobIn = (text: string): Job => JOBS.find(([, words]) => words.test(text))?.[0] ?? 'general'
+
 export const hasWorks = (text: string) => { const t = plain(text); return (WORKS.test(t) || REPAIRS.test(t)) && !GONE.test(t) }
+export const worksIn = (text: string): Job | null => (hasWorks(text) ? jobIn(plain(text)) : null)
 
 /** Positions to the second: 232614S0462830W, 23 26 14.5S 046 28 30W, S232614 W0462830. To the minute is a kilometre off, and is left out. */
 export function readPositions(text: string): Point[] {
@@ -72,9 +85,10 @@ export function readSites(text: string): Site[] {
   if (!kind) return readBlocked(text)
   if (GONE.test(t)) return []
   const places = readPositions(t)
-  if (!places.length) return [{ kind, at: null }]
+  const job = kind === 'works' && { job: jobIn(t) }
+  if (!places.length) return [{ kind, at: null, ...job }]
   // The corners of an area are not one crane each.
-  if (/\b(?:AREA|BOUNDED|POLYGON|POLIGONO|DELIMITAD[AO]|LIMITAD[AO])\b/.test(t) || kind === 'works') return [{ kind, at: middleOf(places) }]
+  if (/\b(?:AREA|BOUNDED|POLYGON|POLIGONO|DELIMITAD[AO]|LIMITAD[AO])\b/.test(t) || kind === 'works') return [{ kind, at: middleOf(places), ...job }]
   return places.map((at) => ({ kind, at }))
 }
 
@@ -86,22 +100,21 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 },
-  cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.4 },
+  cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 },
   trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
 }
 
+/** Pictures on the ground: a machine may stand on them. */
+export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut']
+
 /** Something in a work site: metres ahead of its centre, metres to the right, and where it points. */
 export interface Prop { kind: ObjectKind; ahead: number; right: number; heading: number }
-export interface Scene { radius: number; side: number; props: Prop[] }
+export interface Scene { props: Prop[] }
 
-const prop = (kind: ObjectKind, ahead: number, right: number, heading = 0): Prop => ({ kind, ahead, right, heading })
-const cones = (ends: number[], across: number[], sides: number, along: number[]) => [
-  ...ends.flatMap((a) => across.map((r) => prop('cone', a, r))), ...along.flatMap((a) => [prop('cone', a, -sides), prop('cone', a, sides)]),
-]
+export const prop = (kind: ObjectKind, ahead: number, right: number, heading = 0): Prop => ({ kind, ahead, right, heading })
 
 /** Cones around a point, wider ahead than across, and the operations car next to them, its beacons on. */
 const around = (long: number, wide: number, count: number, car: number): Scene => ({
-  radius: car + 3, side: wide,
   props: [
     ...Array.from({ length: count }, (_, i) => { const a = ((i + 0.5) / count) * 2 * Math.PI; return prop('cone', long * Math.cos(a), wide * Math.sin(a)) }),
     prop('pickup', -car, 0, 12),
@@ -110,25 +123,6 @@ const around = (long: number, wide: number, count: number, car: number): Scene =
 /** Water, something that fell. */
 export const AROUND_SPOT = around(3.2, 3.2, 8, 8)
 /** A hole has its own model inside the cones. */
-export const AROUND_HOLE: Scene = { ...AROUND_SPOT, props: [prop('pothole', 0, 0), ...AROUND_SPOT.props] }
+export const AROUND_HOLE: Scene = { props: [prop('pothole', 0, 0), ...AROUND_SPOT.props] }
 /** An aircraft that cannot leave by itself. */
 export const AROUND_AIRCRAFT = around(13, 8, 14, 18)
-
-/** On a runway: the excavator loads the lorry from the side. */
-export const WIDE: Scene = {
-  radius: 28, side: 15,
-  props: [
-    prop('excavator', 0, -6, 90), prop('dump-truck', -0.8, 4.5), prop('workers', 7, 0, 180), prop('roller', 14, -6), prop('pickup', 14, 7, 180), prop('light-tower', -10, 10.5, 270),
-    ...[-7.4, -3.7, 0, 3.7, 7.4].map((a) => prop('fence', a, -11.5, 270)),
-    ...cones([-22, 22], [-12, -7.2, -2.4, 2.4, 7.2, 12], 14, [-16, -8, 0, 8, 16]),
-  ],
-}
-
-/** On a taxiway or beside the pavement: everything in a line. */
-export const NARROW: Scene = {
-  radius: 21, side: 5.5,
-  props: [
-    prop('excavator', 0, 0), prop('dump-truck', 11, 0), prop('workers', 1, 3.4, 270), prop('light-tower', -7, -2.6), prop('pickup', -8, 2.4, 180),
-    ...cones([-15, 19.5], [-3.6, 0, 3.6], 5, [-10, -3.5, 3.5, 10, 16]),
-  ],
-}

@@ -40,10 +40,10 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 |---|---|
 | 0. Foundation | ✅ Done |
 | 1. Real NOTAMs | ✅ Done |
-| 2. First 3D models | ✅ Done, 29 models |
-| 2b. Scenes | 🔨 In progress, 2 of 5 |
-| 2c. More vehicles and mechanics | ⏳ Many still to come |
-| 3. Panel in the simulator | ⏳ Next |
+| 2. First 3D models | ✅ Done, 30 models |
+| 2b. Scenes | 🔨 All five made, three being reviewed |
+| 2c. More vehicles and mechanics | ⏳ Next: nine new models |
+| 3. Panel in the simulator | ⏳ |
 | 4. Proof in MSFS | ⏳ Needs a PC with the simulator |
 | 5. Beta | ⏳ First public download |
 | 6. v1.0 | ⏳ |
@@ -54,16 +54,19 @@ What each one has, and what is missing: **[ROADMAP.md](ROADMAP.md)**. To know wh
 
 In the development app, with a fake simulator:
 
-- **Closed runways and taxiways**, whole or only a stretch, during the hours of the notice. In English and Portuguese.
+- **Closed runways and taxiways**, whole or only a stretch, during the hours of the notice. In English and Portuguese. A taxiway in use that crosses a closed runway stays open.
 - **Closures without works:** cones, drums or barriers at closed taxiways, stands and aprons, depending on how long it lasts. Cones and the operations car around something in the way, such as a hole or a broken-down aircraft, when the notice says where.
-- **Works and cranes:** machines, cones and workers on the closed stretch, away from what is in use. A crane stands at the position in the notice.
+- **Works:** a site with machines, material and workers on the closed runway, taxiway or stand, away from what is in use. It follows what the notice says (resurfacing, repairs, drainage, lights), how long it lasts, and how far along its dates are.
+- **Cranes** at the position in the notice.
 - **Where the notices come from:** pasted text from any country, in the ICAO format, or your latest SimBrief plan with only your username. The plan has not been tried with a real one yet.
 
 <p align="center">
   <img src="docs/scene.jpg" width="760" alt="A taxiway closed because of a hole: cones around it and the operations car beside them">
 </p>
 
-Not all models are in a scene yet. The van, the wheel loader, the site items and most of the pavement damage are waiting for the work sites, the current step.
+<p align="center">
+  <img src="docs/works.jpg" width="760" alt="Drainage works on a closed taxiway: an open trench, pipes, an excavator, a lorry and workers behind barriers">
+</p>
 
 ## How it works
 

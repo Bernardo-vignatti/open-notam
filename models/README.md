@@ -20,7 +20,7 @@ Pieces that are meant to go into each other, like a bolt into a plate, are liste
 
 What each part is for, and the score of each model: [docs/MODELOS.md](../docs/MODELOS.md) (in Portuguese). A model needs an 8 to be accepted.
 
-`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 29 take about 30 minutes on four cores. It needs:
+`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 30 take about 30 minutes on four cores. It needs:
 
 - Python 3.11 with `pip install bpy==4.5.18`, in the `PYTHON` variable
 - [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2, with its `addons` folder in the `MSFS_EXPORTER` variable
@@ -31,7 +31,7 @@ To see what the app places for a notice, with the finished models on a small mad
 npm run scene -- out.png 51,52,53 "STAND 52 CLSD" hours 151,-24,3.2 161,-41,0.5
 ```
 
-The second argument is which stands the airport has (51 to 53 along a taxiway, 60 to 62 in an apron of their own, or `-` for none). Then come the notice, how long it lasts (`hours`, `days` or `months`), and where the camera is and looks at. Without a camera it only prints the objects.
+The second argument is which stands the airport has (51 to 53 along a taxiway, 60 to 62 in an apron of their own, or `-` for none). Then come the notice, how long it lasts (`hours`, `days` or `months`), and where the camera is and looks at. Runway 09/27 is 900 m to the north, and taxiway E crosses it at x = 0. `STAGE=1` to `4` shows how far the works are. Without a camera it only prints the objects.
 
 The app keeps models apart by the sizes in `src/shared/notam/works.ts`. The build fails when a model is larger than that.
 

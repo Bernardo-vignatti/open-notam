@@ -40,10 +40,10 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 |---|---|
 | 0. Base | ✅ Pronta |
 | 1. NOTAM real | ✅ Pronta |
-| 2. Primeiros modelos 3D | ✅ Pronta, 29 modelos |
-| 2b. Cenas | 🔨 Em andamento, 2 de 5 |
-| 2c. Mais veículos e mecânicas | ⏳ Ainda faltam muitos |
-| 3. Painel no jogo | ⏳ Próxima |
+| 2. Primeiros modelos 3D | ✅ Pronta, 30 modelos |
+| 2b. Cenas | 🔨 As cinco feitas, três em avaliação |
+| 2c. Mais veículos e mecânicas | ⏳ A seguir: nove modelos novos |
+| 3. Painel no jogo | ⏳ |
 | 4. Prova no jogo | ⏳ Precisa de um PC com o simulador |
 | 5. Beta | ⏳ Primeira versão para baixar |
 | 6. v1.0 | ⏳ |
@@ -54,16 +54,19 @@ O que cada uma tem e o que falta: **[ROADMAP.pt-BR.md](ROADMAP.pt-BR.md)**. Para
 
 No app de desenvolvimento, com um simulador falso:
 
-- **Pistas e taxiways fechadas**, inteiras ou só um trecho, no horário do aviso. Em português e inglês.
+- **Pistas e taxiways fechadas**, inteiras ou só um trecho, no horário do aviso. Em português e inglês. Uma taxiway em uso que cruza a pista fechada continua livre.
 - **Fechamentos sem obra:** cones, tambores ou barreiras em taxiways, posições e pátios fechados, conforme a duração. Cones e a caminhonete de operações em volta de algo no caminho, como um buraco ou uma aeronave parada, quando o aviso diz onde.
-- **Obras e guindastes:** máquinas, cones e trabalhadores no trecho fechado, longe do que está em uso. O guindaste fica na coordenada do aviso.
+- **Obras:** um canteiro com máquinas, material e trabalhadores na pista, taxiway ou posição fechada, longe do que está em uso. Ele segue o que o aviso diz (recapeamento, reparo, drenagem, luzes), quanto tempo dura e em que ponto das datas está.
+- **Guindastes** na coordenada do aviso.
 - **De onde vêm os avisos:** texto colado de qualquer país, no formato da OACI, ou o seu último plano do SimBrief, só com o nome de usuário. Ainda não testado com um plano real.
 
 <p align="center">
   <img src="docs/scene.jpg" width="760" alt="Uma taxiway fechada por causa de um buraco: cones em volta e a caminhonete de operações ao lado">
 </p>
 
-Nem todo modelo já está numa cena. A van, a pá carregadeira, os itens de canteiro e a maior parte dos defeitos no piso esperam os canteiros de obra, o passo atual.
+<p align="center">
+  <img src="docs/works.jpg" width="760" alt="Obra de drenagem numa taxiway fechada: vala aberta, tubos, escavadeira, caminhão e trabalhadores atrás das barreiras">
+</p>
 
 ## Como funciona
 

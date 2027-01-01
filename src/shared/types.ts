@@ -70,13 +70,20 @@ export interface Closure {
   taxiable?: boolean
   /** Closed only for some: a type of aircraft, IFR, landing only... Nothing is placed for these. */
   limited?: boolean
-  /** There are people and machines working on it. */
-  works?: boolean
+  /** What people and machines are doing on it, if they are. */
+  works?: Job | null
+  /** How far those works are. */
+  stage?: Stage
   /** How long it stays closed at a time. */
   lasts?: 'hours' | 'days' | 'months'
   /** The notice it came from. */
   source?: string
 }
+
+/** `general` is when the notice only says there are works. */
+export type Job = 'resurfacing' | 'repair' | 'trench' | 'lights' | 'general'
+/** 1: getting ready. 2: opening the pavement. 3: building it again. 4: finishing. */
+export type Stage = 1 | 2 | 3 | 4
 
 /** Something a notice puts at the airport. `at` is null when it does not give coordinates. */
 export interface Site {
@@ -92,15 +99,15 @@ export interface Site {
   shut?: boolean
   /** It is a hole in the pavement. */
   hole?: boolean
+  /** For `works`: what people do there. */
+  job?: Job
   source?: string
 }
 
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
-  | 'traffic-drum' | 'pothole'
-  // Modelled, and not placed by any scene yet: they are for the work sites in docs/PLANO.md.
-  | 'van' | 'wheel-loader' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
-  | 'cracks' | 'patch' | 'milled-strip' | 'trench' | 'cable-cut'
+  | 'traffic-drum' | 'van' | 'wheel-loader' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
+  | 'cracks' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'trench' | 'cable-cut'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 
 /** Why something in a notice is not in the simulator, or not all of it. */
