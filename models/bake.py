@@ -25,6 +25,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import device  # noqa: E402
 from moves import BONES, GROUND, follow, followed  # noqa: E402
 from pieces import drop_hidden, shells  # noqa: E402
 
@@ -767,7 +768,7 @@ for o in clear:
     o.hide_render = True  # it does not darken what is behind it
 scene = context.scene
 scene.render.engine = "CYCLES"
-scene.cycles.device = "CPU"
+device.choose(scene)
 scene.cycles.use_denoising = False
 scene.render.bake.margin = max(4, size // 256)
 scene.render.bake.use_clear = True

@@ -29,7 +29,7 @@ Needs Node.js 22.12 or newer. You do not need the simulator.
 
 ```powershell
 npm install
-npm run module     # the module that runs inside MSFS, in .module\; needs clang, see below
+npm run module     # the module that runs inside MSFS, in .module\; needs a compiler, see below
 npm run panel      # the panel, in .package\; .package\demo.html opens in any browser, with a make-believe simulator
 npm test           # notices, hours, placement, panel, SimConnect protocol and translations
 npm run test:module # builds the module and runs it next to a make-believe MSFS
@@ -54,16 +54,27 @@ The module is in `src/module/`, in C++. It reads the airport from the scenery, c
 sudo apt install clang lld wasi-libc libc++-dev-wasm32 libclang-rt-dev-wasm32
 ```
 
-On Windows, take `module` from the files of the latest [test run](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml) and put it in `.module\`. Without it the panel still builds, with a stand-in for the module.
+On Windows, `npm run tools -- module` gets a compiler. Or take `module` from the files of the latest [test run](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml) and put it in `.module\`. Without it the panel still builds, with a stand-in for the module.
 
 ### Building the add-on for the simulator
 
 This part needs Windows, MSFS 2020 and its SDK. To get the SDK, turn on Developer Mode in the options of the simulator, and in the menu that appears choose Help, SDK Installer. Visual Studio is not needed.
 
-1. Take `package` from the files of the latest [test run](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml) and unzip it. It has the panel, the module and all the models. Or make it: `npm run module`, `npm run models`, `npm run panel` and `npm run objects`, which leave it in `.package\`.
-2. Close the simulator and double-click `build.cmd`. It runs the package tool of the SDK, checks that nothing is missing and puts `open-notam` in your Community folder.
+**To try it as it is:** take `package` from the files of the latest [test run](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml) and unzip it. It has the panel, the module and all the models. Close the simulator and double-click `build.cmd`. It runs the package tool of the SDK, checks that nothing is missing and puts `open-notam` in your Community folder.
 
-If it does not find something, tell it where that is: `build.cmd -Sdk "D:\MSFS SDK" -Community "D:\Packages\Community"`.
+**To change it:** close the simulator and double-click `play.cmd`, or run `npm run play`. It makes again only what changed since the last time, runs the tests, and then does the same as `build.cmd`. Once, before the first time:
+
+```powershell
+winget install OpenJS.NodeJS.LTS Git.Git GitHub.cli Python.Python.3.11
+gh auth login      # so that it takes the finished models and the module from GitHub, instead of making all of them
+npm install
+npm run tools      # Python with Blender inside, in .tools\. Only for changing models
+npm run tools -- module   # also the compiler of the module. Only for changing its C++, as it is a large download
+```
+
+The models are painted on the graphics card when Blender can use it (NVIDIA, AMD or Intel), and on the processor when it cannot. `$env:GPU=0` always uses the processor, and `$env:JOBS=3` makes three models at once.
+
+If it does not find something, tell it where that is: `build.cmd -Sdk "D:\MSFS SDK" -Community "D:\Packages\Community"`. `play.cmd` takes the same.
 
 `scripts/build-objects.mjs` gives each object its folder. MSFS hides a model with too many vertices for its size on the screen, so each one gets up to seven versions, and the script keeps the ones that look most like the original. It also puts in the lights, makes them flash, and has the machines move ([how](models/README.md)). `src/sim/tool.mjs` is a make-believe package tool, which is strict about what the documentation says. The tests use it, as the real one needs the simulator.
 

@@ -25,6 +25,8 @@
     "icons": "node scripts/build-icons.mjs",
     "models": "node --experimental-strip-types --no-warnings scripts/build-models.mjs",
     "objects": "node --experimental-strip-types --no-warnings scripts/build-objects.mjs",
+    "tools": "node scripts/tools.mjs",
+    "play": "node scripts/play.mjs",
     "scene": "node --experimental-strip-types --no-warnings scripts/preview-scene.mjs",
     "dist": "npm run build && electron-builder --win --publish never"
   },

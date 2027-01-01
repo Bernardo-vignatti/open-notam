@@ -4,7 +4,8 @@ dist/
 screens/
 .models/
 .package/
-.module/
+.module*/
+.tools/
 *.log
 .env
 __pycache__/

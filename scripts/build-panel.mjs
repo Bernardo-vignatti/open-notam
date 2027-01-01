@@ -1,6 +1,6 @@
-// Puts the panel together in .package/, as a project for the package tool of the MSFS SDK. Usage: npm run panel
+// Puts the panel together in .package/, as a project for the package tool of the MSFS SDK. Usage: npm run panel [-- --changed]
 // Also writes .package/demo.html: the panel with a make-believe simulator, in a single file that opens in any browser.
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parse } from 'acorn'
 import { build } from 'vite'
@@ -9,7 +9,9 @@ const OUT = '.package', PAGES = join(OUT, 'PackageSources/html_ui/InGamePanels/O
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const MODULE = '.module/OpenNOTAM.wasm', compiled = existsSync(MODULE)
 
-rmSync(OUT, { recursive: true, force: true })
+/** With --changed the objects stay, as they take longer to put in, and so does what the package tool keeps for itself between two runs. */
+const clear = (folder, stay) => readdirSync(folder).filter((name) => !stay.includes(name)).forEach((name) => rmSync(join(folder, name), { recursive: true, force: true }))
+if (process.argv.includes('--changed') && existsSync(join(OUT, 'PackageSources'))) { clear(OUT, ['PackageSources', '_PackageInt']); clear(join(OUT, 'PackageSources'), ['SimObjects']) } else rmSync(OUT, { recursive: true, force: true })
 cpSync('package', OUT, { recursive: true })
 if (compiled) cpSync(MODULE, join(OUT, 'PackageSources/modules/OpenNOTAM.wasm'))
 

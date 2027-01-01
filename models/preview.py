@@ -22,6 +22,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
+import device  # noqa: E402
 from moves import Moves, followed, skinned  # noqa: E402
 
 faulthandler.dump_traceback_later(600, exit=True)
@@ -334,7 +335,7 @@ camera.location, camera.data.lens, camera.data.clip_end = numbers(eye), float(le
 camera.rotation_euler = (Vector(numbers(aim)) - camera.location).to_track_quat("-Z", "Y").to_euler()
 scene.camera = camera
 scene.render.engine = "CYCLES"
-scene.cycles.device = "CPU"
+device.choose(scene)
 scene.cycles.samples, scene.cycles.use_denoising = int(samples), True
 scene.cycles.max_bounces = 5
 scene.view_settings.view_transform = "Khronos PBR Neutral"  # keeps the hue of bright paint

@@ -23,10 +23,9 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, and `npm run models -- cone fence` only those. All 46 take about an hour on four cores. Run only one build at a time: two would write over each other's textures. It needs:
+`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 46 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
 
-- Python 3.11 with `pip install bpy==4.5.18`, in the `PYTHON` variable
-- [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2, with its `addons` folder in the `MSFS_EXPORTER` variable
+`npm run tools` installs what it needs in `.tools/`, as long as there is a Python 3.11: [Blender as a library](https://pypi.org/project/bpy/) 4.5.18 and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2. To use your own, set `PYTHON` and `MSFS_EXPORTER`, which is its `addons` folder. They are painted on the graphics card when Blender can use it. `GPU=0` keeps them on the processor.
 
 To see what the app places for a notice, with the finished models on a small made-up airport:
 

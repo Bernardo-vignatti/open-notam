@@ -100,18 +100,13 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      # Painting them takes a while, so only when they change.
+      # Painting them takes a while, so it starts from the last ones and makes again only what changed.
       - uses: actions/cache@v4
         id: built
         with:
           path: .models/msfs
-          key: models-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', 'scripts/build-models.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
-      - uses: actions/checkout@v4
-        if: steps.built.outputs.cache-hit != 'true'
-        with:
-          repository: AsoboStudio/glTF-Blender-IO-MSFS
-          ref: b3c2f174776ad9119999ce5b73106333a24bfeee # v3.3.2
-          path: .models/exporter
+          key: models-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', '!models/device.py', 'scripts/build-models.mjs', 'scripts/stamp.mjs', 'scripts/where.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
+          restore-keys: models-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -122,11 +117,8 @@ jobs:
       - if: steps.built.outputs.cache-hit != 'true'
         run: |
           npm ci
-          pip install bpy==4.5.18
-          npm run models
-        env:
-          PYTHON: python
-          MSFS_EXPORTER: .models/exporter/addons
+          npm run tools
+          npm run models -- --changed
       # Also when one of them fails, to look at it.
       - uses: actions/upload-artifact@v4
         if: always()
@@ -165,6 +157,41 @@ jobs:
           include-hidden-files: true
           compression-level: 1
           retention-days: 30
+
+  # What a person with Windows does to change a model and see it in the simulator, but with a make-believe package tool.
+  play:
+    needs: [module, models]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/download-artifact@v4
+        with:
+          name: module
+          path: .module
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: .models/msfs
+      - run: npm ci
+      - run: npm run tools
+      - name: Change a model and play
+        shell: pwsh
+        run: |
+          Add-Content models/cone/lod0.sculta "`n# changed"
+          Set-Content tool.cmd "@node `"$PWD\src\sim\tool.mjs`" %*"
+          New-Item -ItemType Directory Community | Out-Null
+          npm run play -- -Tool "$PWD\tool.cmd" -Community "$PWD\Community" | Tee-Object said.txt
+          if ($LASTEXITCODE) { exit 1 }
+          if (!(Select-String -Quiet '^1 of \d+ models to make: cone' said.txt)) { throw 'It should make only the cone again' }
+          if (!(Test-Path Community/open-notam/manifest.json)) { throw 'The add-on is not in the Community folder' }
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
