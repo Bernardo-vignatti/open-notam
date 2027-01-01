@@ -8,5 +8,5 @@ def _band(z0,z1) = revolve([(_r(z0)-0.006,z0),(_r(z0)+0.0035,z0),(_r(z1)+0.0035,
 sleeves = reflect([_band(0.32,0.47), _band(0.58,0.68)])
 lips = [torus(_r(z)+0.001,0.004,segs=40) | move(0,0,z) for z in [0.30,0.49,0.56,0.70]] | mat("plastic_orange", color=(0.90,0.20,0.015), roughness=0.5)
 lamp_foot = plastic([cyl(0.036,0.05,segs=20,at=(0,0,0.915)), box(0.12,0.05,0.085,at=(0,0,0.975)) | bevel(all,0.008,segs=2)])
-lens = [cyl(0.068,0.022,segs=32,axis=y,at=(0,-0.026*k,1.075)) for k in [-1,1]] | mat("lamp_beacon", color=(1,0.42,0.02), emissive=(1,0.42,0.02), roughness=0.12)
+lens = [cyl(0.068,0.022,segs=32,axis=y,at=(0,-0.026*k,1.075)) for k in [-1,1]] | mat("lamp_beacon", color=(0.96,0.56,0.04), emissive=(0.98,0.64,0.12), roughness=0.12)
 ring = plastic([pipe(0.078,0.066,0.062) | rot(90,0,0) | move(0,0,1.075), box(0.03,0.04,0.03,at=(0,0,1.158))])

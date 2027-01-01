@@ -12,7 +12,7 @@ const TOGETHER = 0.25 // lamps closer than this, in metres, make a single light
 /** What each lamp gives. Those that are not here (tail lamps, indicators, a screen) only glow. */
 function kindOf(object: string, { part, finish }: Lamp): Kind | undefined {
   // Warning lamps flash from 60 to 75 times a minute, each kind of object at its own pace. ICAO asks 60 to 90 of vehicles, and roads 55 to 75.
-  const pace: [number, number] = [60 + 3 * ([...object].reduce((sum, c) => sum + c.charCodeAt(0), 0) % 6), 0.3]
+  const pace: [number, number] = [60 + 3 * ([...object].reduce((sum, c) => (sum * 13 + c.charCodeAt(0)) % 1009, 0) % 6), 0.3]
   // The closed-runway X of the FAA (L-893): 2.5 s on and 2.5 s off, all of its lamps at once. They look at who is coming down to land.
   if (finish === 'lamp_warm') return { colour: WARM, power: 250, cone: 70, down: -3, pace: [12, 2.5] }
   if (object === 'arrow-board' && finish === 'lamp_beacon') return { colour: AMBER, power: 40, cone: 120, pace: [30, 1] }
@@ -96,7 +96,8 @@ export function glowOf(lights: Light[]): string[] {
   const turns = turnsOf(lights)
   return turns.length ? ['\t<Behaviors>', ...turns.flatMap((wait, i) => {
     const [times, on] = lights.find((l) => l.pace && l.wait === wait)!.pace!, every = 60 / times, now = '(E:SIMULATION TIME, second)'
-    const code = `(O:Since) 0 == if{ ${now} (>O:Since) } ${now} (O:Since) - ${Number((every - wait).toFixed(4))} + ${Number(every.toFixed(4))} % ${on} <`
+    // Many digits, or glass and light would drift apart within an hour.
+    const code = `(O:Since) 0 == if{ ${now} (>O:Since) } ${now} (O:Since) - ${Number((every - wait).toFixed(4))} + ${Number(every.toFixed(8))} % ${on} <`
     return [`\t\t<Component ID="Flash_${i}" Node="flash_${i}">`, '\t\t\t<EmissiveFactor>', '\t\t\t\t<Parameter>', `\t\t\t\t\t<Code>${code.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</Code>`, '\t\t\t\t</Parameter>', '\t\t\t</EmissiveFactor>', '\t\t</Component>']
   }), '\t</Behaviors>'] : []
 }

@@ -144,19 +144,20 @@ function run(code: string, now: number, kept: Record<string, number>) {
 }
 
 describe('the glow of the glass', () => {
-  it.each([['a van', lights], ['the X', lightsOf('runway-x', CROSS)], ['an arrow board', lightsOf('arrow-board', [lamp('beacon', 'lamp_beacon', 0, 2, 0)])]])('is on when the light of %s is on, from the moment it appears', (_, all) => {
+  it.each([['a van', lights], ['the X', lightsOf('runway-x', CROSS)], ['an arrow board', lightsOf('arrow-board', [lamp('beacon', 'lamp_beacon', 0, 2, 0)])]])('is on when the light of %s is on, from the moment it appears and two hours later', (_, all) => {
     const xml = glowOf(all).join('\n'), codes = [...xml.matchAll(/<Component ID="Flash_(\d)" Node="flash_\1">\s*<EmissiveFactor>\s*<Parameter>\s*<Code>(.*?)<\/Code>/g)].map((m) => m[2].replaceAll('&lt;', '<').replaceAll('&gt;', '>'))
     expect(codes).toHaveLength(turnsOf(all).length)
     turnsOf(all).forEach((wait, i) => {
       const [times, on] = all.find((l) => l.pace && l.wait === wait)!.pace!, every = 60 / times, kept = {}
       let wrong = 0, lit = 0
       for (let frame = 0; frame < 1000; frame++) {
-        const t = frame / 50, want = ((t - wait) % every + every) % every < on
+        const t = frame / 50 + 0.003 + (frame < 500 ? 0 : 7200), want = ((t - wait) % every + every) % every < on
+        if (!frame) run(codes[i], 1234.5, kept)
         if (!!run(codes[i], 1234.5 + t, kept) !== want) wrong++
         if (want) lit++
       }
       expect(lit).toBeGreaterThan(200)
-      expect(wrong).toBeLessThan(5) // the edges, as the numbers are rounded
+      expect(wrong).toBe(0)
     })
   })
 })

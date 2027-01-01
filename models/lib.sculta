@@ -34,7 +34,7 @@ def reflect(m) = m | mat("reflect_white", color=(0.92,0.92,0.90), roughness=0.3)
 def pane(m) = m | mat("glass_clear", color=(0.10,0.13,0.13,0.38), alpha=0.38, roughness=0.05)
 def headlamp(m) = m | mat("lamp_head", color=(0.95,0.95,0.92), emissive=(0.95,0.93,0.85), roughness=0.1)
 def taillamp(m) = m | mat("lamp_tail", color=(0.65,0.02,0.02), emissive=(0.30,0.0,0.0), roughness=0.15)
-def beacon_glass(m) = m | mat("lamp_beacon", color=(0.95,0.27,0.005), emissive=(1,0.42,0.02), roughness=0.12)
+def beacon_glass(m) = m | mat("lamp_beacon", color=(0.96,0.56,0.04), emissive=(0.98,0.64,0.12), roughness=0.12)
 def redlamp(m) = m | mat("lamp_red", color=(1,0.06,0.04), emissive=(1,0.05,0.03), roughness=0.15)
 # Beacon on a roof: base and lens.
 def beacon_base(px, py, pz) = cyl(0.075,0.045,segs=24,at=(px,py,pz+0.022))

@@ -96,7 +96,7 @@ for material in bpy.data.materials:
         tree.links.new(together.outputs[0], n.inputs["Color"])
     for n in tree.nodes:
         if n.type == "BSDF_PRINCIPLED" and n.inputs["Emission Color"].is_linked:
-            n.inputs["Emission Strength"].default_value = {"dusk": 9, "night": 6 if "turn" in material else 4}.get(light, 1.5)
+            n.inputs["Emission Strength"].default_value = {"dusk": 9, "night": 3 if "turn" in material else 4}.get(light, 1.5)
 
 # An apron of old concrete slabs, with grass and a line of trees far behind: the paint needs something to reflect.
 def surface(name, shade, rough, bump=0.004, slabs=False):

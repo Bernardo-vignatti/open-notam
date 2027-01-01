@@ -597,7 +597,7 @@ FINISHES = {
     "lamp_amber": dict(color=(0.93, 0.42, 0.03), rough=0.14, glow=(0.42, 0.27, 0.03)),
     "lamp_red": dict(color=(0.75, 0.01, 0.01), rough=0.10, glow=(0.95, 0.02, 0.01)),
     "lamp_wand": dict(color=(0.95, 0.36, 0.03), rough=0.25, glow=(0.95, 0.50, 0.06)),
-    "lamp_beacon": dict(color=(0.95, 0.36, 0.01), rough=0.10, glow=(0.98, 0.64, 0.12)),
+    "lamp_beacon": dict(color=(0.96, 0.56, 0.04), rough=0.10, glow=(0.98, 0.64, 0.12)),
 }
 
 
