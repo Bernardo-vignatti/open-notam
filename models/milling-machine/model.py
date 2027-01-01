@@ -1,7 +1,9 @@
 # texture: 4096
 # Cold milling machine of the 2 m class: four crawler tracks on lifting columns, the drum in its housing between them, platform under a roof, engine behind, and the long conveyor that loads a lorry ahead. Metres, Z up, the conveyor leads to -Y.
-# joined: yoke_pins beam, yoke_pins yokes, yokes yokes, chassis tanks, chassis hood, chassis columns, chassis chassis, chassis housing, cleaner hood, columns tanks, legs tanks, legs columns, grip desks, ends ends, feed_ends feed_ends, ends frame, feed_ends feed_frame, lugs frame, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, rolls beam, lamp_boxes tanks, mast_arms lugs, mast_arms rams, rails platform, posts roof, rams skids, stop_knobs stop_plates, drive ends, slew chassis, slew slew, feed_frame housing, feed_belt housing, feed_load housing, feed_ends housing
+# in the air: lumps, drop*
+# joined: lumps *, drop* *, hoist_gland_* *, hoist_pins lugs, hoist_pins hoist_*, mast_arms hoist_*, lugs hoist_rod_*, yoke_pins beam, yoke_pins yokes, yokes yokes, chassis tanks, chassis hood, chassis columns, chassis chassis, chassis housing, cleaner hood, columns tanks, legs tanks, legs columns, grip desks, ends ends, feed_ends feed_ends, ends frame, feed_ends feed_frame, lugs frame, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, rolls beam, lamp_boxes tanks, mast_arms lugs, mast_arms rams, rails platform, posts roof, rams skids, stop_knobs stop_plates, drive ends, slew chassis, slew slew, feed_frame housing, feed_belt housing, feed_load housing, feed_ends housing
 from kit import *
+from moves import grown, moving, slid
 
 AXLES, TX = (-2.25, 2.60), 0.98                 # the tracks
 C0, C1 = Vector((0, -3.55, 1.22)), Vector((0, -9.70, 4.25))  # the discharge conveyor: its foot and its head
@@ -39,6 +41,41 @@ def loop(v0, v1, w, r, segs=10):
     return [(v0 + r * sin(t), w + r * cos(t)) for t in np.linspace(0, 180, segs)] + [(v1 - r * sin(t), w - r * cos(t)) for t in np.linspace(0, 180, segs)]
 
 
+# --- In 20 seconds the long conveyor swings a little to both sides, to fill the lorry evenly. What is on it goes up all the time, and falls from its head
+EVERY, SWING, TURNS_AT = 20, 2.6, Vector((0, -3.43, 0))
+BEAT, STEP, DROPS = 0.8, 0.9, 5                 # seconds for each lump to take the place of the next, metres between them, and how many are in the air or on their way
+MOUTH, HEAD_AT = Vector((0.62, -3.40, 3.08)), TILTED @ Vector((0, -2.50, 0.20))
+OUT = TILTED @ Vector((0, -LONG - 0.06, 0.10))  # where it leaves the belt
+
+
+def aimed(p, q, q_):
+    """What turns the line from p to q towards q_, and how much longer that is."""
+    return Matrix.Translation(p) @ (q - p).rotation_difference(q_ - p).to_matrix().to_4x4() @ Matrix.Translation(-p), (q_ - p).length - (q - p).length
+
+
+def drop(t, k):
+    """A lump leaves the belt with the speed of that, and is in the lorry a moment later."""
+    s = (t / BEAT + k / DROPS) % 1 * BEAT
+    along = TILTED.to_3x3() @ Vector((0, -1, 0)) * (STEP / BEAT)
+    if s > 0.78:
+        return grown(OUT, 0.02) @ slid(z=-0.4)
+    return Matrix.Translation(along * s + Vector((0, 0, -4.9 * s * s))) @ grown(OUT, min(1, 0.5 + 2.5 * s))
+
+
+def pose(t):
+    turned_ = Matrix.Translation(TURNS_AT) @ Matrix.Rotation(rad(SWING * math.sin(2 * math.pi * t / EVERY)), 4, "Z") @ Matrix.Translation(-TURNS_AT)
+    here = dict(conveyor=turned_, lumps=turned_ @ Matrix.Translation(TILTED.to_3x3() @ Vector((0, -STEP * ((t / BEAT) % 1), 0))))
+    for name, k in (("l", 1), ("r", -1)):
+        p, q = Vector((MOUTH.x * k, *MOUTH.yz)), Vector((MOUTH.x * k, *HEAD_AT.yz))
+        here[f"hoist_{name}"], more = aimed(p, q, turned_ @ q)
+        here[f"hoist_rod_{name}"] = here[f"hoist_{name}"] @ Matrix.Translation((q - p).normalized() * more)
+    return here | {f"drop{k}": turned_ @ drop(t, k) for k in range(DROPS)}
+
+
+joints = dict(conveyor=(None, tuple(TURNS_AT)), lumps=("conveyor", tuple(C0))) | {f"hoist_{n}": (None, (MOUTH.x * k, *MOUTH.yz)) for n, k in (("l", 1), ("r", -1))} | {f"hoist_rod_{n}": (f"hoist_{n}", (MOUTH.x * k, *HEAD_AT.yz)) for n, k in (("l", 1), ("r", -1))} | {f"drop{k}": ("conveyor", tuple(OUT)) for k in range(DROPS)}
+if not LOD:
+    moving(EVERY, joints, pose)
+
 if LOD:
     near = LOD == 2
     if near:
@@ -49,14 +86,15 @@ if LOD:
         belt = [(-0.55 - 0.305 * sin(t), 0.305 - 0.305 * cos(t)) for t in np.linspace(0, 180, 6)] + [(0.55 + 0.305 * sin(t), 0.305 + 0.305 * cos(t)) for t in np.linspace(0, 180, 6)]
         part("tracks", "rubber_tyre", [move(prism(belt, "x", TX * k - 0.15, TX * k + 0.15), 0, y, 0) for k in SIDES for y in AXLES])
         part("legs", "chrome_rod", [cyl(0.125, 0.30, "z", (TX * k, y, 0.74), 8) for k in SIDES for y in AXLES], [tube([(0.24 * k, -3.40, 3.06), spot(0.24 * k, -2.5, 0.25)], 0.05, 6) for k in SIDES])
-        part("conveyor", "paint_grey", up_there([prism([(-0.54, -0.20), (0.54, -0.20), (0.54, 0.17), (0.38, 0.38), (0, 0.46), (-0.38, 0.38), (-0.54, 0.17)], "y", -LONG, -1.2), box(1.08, 1.45, 0.60, (0, -0.52, 0.10))]), up_there([box(0.96, FEED, 0.34, (0, -FEED / 2, 0))], FEEDING))
+        part("conveyor", "paint_grey", up_there([prism([(-0.54, -0.20), (0.54, -0.20), (0.54, 0.17), (0.38, 0.38), (0, 0.46), (-0.38, 0.38), (-0.54, 0.17)], "y", -LONG, -1.2), box(1.08, 1.45, 0.60, (0, -0.52, 0.10))]), moves="conveyor")
+        part("feed", "paint_grey", up_there([box(0.96, FEED, 0.34, (0, -FEED / 2, 0))], FEEDING))
         part("seats", "fabric_seat", [box(0.48, 0.50, 0.80, (0.66 * k, 0.72, 2.24)) for k in SIDES])
         part("stack", "metal_rusty", cyl(0.06, 0.60, "z", (0.44, 1.62, 2.60), 7))
         part("beacon", "lamp_beacon", cyl(0.06, 0.16, "z", (0, 0.70, 3.83), 8))
         part("tails", "lamp_tail", [box(0.14, 0.04, 0.10, (0.60 * k, 3.60, 1.05)) for k in SIDES])
     else:
         part("body", "paint_yellow", prism([(-3.2, 0.5), (-3.2, 1.8), (-0.9, 2.4), (2.8, 2.35), (3.6, 1.8), (3.6, 0.5)], "x", -1.1, 1.1), box(2.26, 2.26, 0.12, (0, 0.10, 3.69)))
-        part("conveyor", "paint_grey", up_there(box(1.06, LONG, 0.60, (0, -LONG / 2, 0.10))))
+        part("conveyor", "paint_grey", up_there(box(1.06, LONG, 0.60, (0, -LONG / 2, 0.10))), moves="conveyor")
         part("tracks", "rubber_tyre", [box(2.26, 1.7, 0.61, (0, y, 0.305)) for y in AXLES])
     save()
 
@@ -121,7 +159,8 @@ part("feed_ends", "metal_track", up_there([cyl(0.092, 0.90, "x", (0, v, -0.04), 
 part("feed_load", "earth_asphalt", up_there(lane_of(FEED, 0.34, 3), FEEDING), sharp=70)
 
 # --- The long conveyor: slewing seat, frame, belt, covers, head
-part("slew", "metal_black", cyl(0.065, 0.46, "z", (0, -3.43, 0.90), 24, 0.01), bevel(prism([(-3.43, 0.79), (-3.43, 0.90), spot(0, 0.02, -0.207)[1:], spot(0, -0.66, -0.207)[1:], spot(0, -0.66, -0.27)[1:], (-3.72, 0.79)], "x", -0.34, 0.34), (lambda *_: True, 0.008), segs=1))
+part("slew", "metal_black", cyl(0.065, 0.46, "z", (0, -3.43, 0.90), 24, 0.01), bevel(prism([(-3.43, 0.79), (-3.43, 0.90), spot(0, 0.02, -0.207)[1:], spot(0, -0.66, -0.207)[1:], spot(0, -0.66, -0.27)[1:], (-3.72, 0.79)], "x", -0.34, 0.34), (lambda *_: True, 0.008), segs=1), moves="conveyor")
+carried_by("conveyor")
 holes = [box(0.2, 0.26, 0.13, (0.52, -1.55 - 0.42 * i, -0.02), 0.05, 2) for i in range(12)]
 plate_ = cut(side(0.17, -LONG + 0.02, 0.520, 0.016), *holes)
 part("frame", "paint_dark", up_there(both(plate_) + [box(0.05, LONG - 0.1, 0.014, (0.545 * k, -LONG / 2, w)) for k in SIDES for w in (-0.205, 0.145)] + [box(1.05, 0.05, 0.035, (0, v, -0.192)) for v in (-0.30, -1.35, -2.50, -3.60, -4.70, -5.80)]), detail=1.1)
@@ -130,6 +169,12 @@ part("cleats", "rubber_seal", up_there([move(rot(box(0.40, 0.022, 0.016), z=28 *
 part("ends", "metal_track", up_there([cyl(0.092, 0.94, "x", (0, v, -0.04), 22) for v in (0, -LONG)] + [cyl(0.032, 1.09, "x", (0, v, -0.04), 12) for v in (0, -LONG)]), detail=0.6)
 part("drive", "paint_dark", up_there([cyl(0.10, 0.20, "x", (0.63, -LONG, -0.04), 22, 0.02), box(0.03, 0.26, 0.24, (0.545, -LONG + 0.02, -0.04), 0.008)]))
 part("load", "earth_asphalt", up_there(lane_of(LONG, 0.36, 7, high=0.17)), sharp=70)
+random.seed(31)
+spots_ = [(random.uniform(-0.26, 0.26), random.uniform(0, STEP), random.uniform(0.016, 0.042)) for _ in range(9)]
+part("lumps", "earth_asphalt", up_there([move(ball(r, segs=7), x, -v - STEP * i, 0.215 - 0.5 * abs(x) ** 1.6 - r * 0.2) for x, v, r in spots_ for i in range(int((LONG - 0.35) / STEP))]), sharp=20, moves="lumps", detail=0.6)
+for k in range(DROPS):
+    bunch = [move(ball(0.018 + 0.055 * random.random() ** 2, segs=7), random.uniform(-0.26, 0.26), random.uniform(-0.13, 0.13), random.uniform(-0.30, 0.22)) for _ in range(30)]
+    part(f"drop{k}", "earth_asphalt", [move(m, *OUT) for m in bunch], sharp=20, moves=f"drop{k}", detail=0.5)
 arch = [(0.55 * cos(a), 0.155 + 0.33 * sin(a)) for a in np.linspace(0, 180, 15)]
 inside = [(0.535 * cos(a), 0.155 + 0.315 * sin(a)) for a in np.linspace(180, 0, 15)]
 bits = np.linspace(-1.42, -LONG + 0.345, 6)
@@ -142,22 +187,26 @@ part("mouth_rubber", "rubber_seal", up_there(box(1.064, 0.012, 0.20, (0, -1.3625
 part("hood_end", "paint_dark", up_there([bevel(prism([(-LONG + 0.30, 0.13), (-LONG + 0.30, 0.44), (-LONG - 0.12, 0.40), (-LONG - 0.24, 0.20), (-LONG - 0.24, -0.16), (-LONG - 0.14, -0.16), (-LONG - 0.12, 0.13)], "x", *sorted((0.550 * k, 0.566 * k))), (lambda *_: True, 0.004), segs=1) for k in SIDES] + [prism([(-LONG + 0.30, 0.44), (-LONG + 0.30, 0.455), (-LONG - 0.13, 0.415), (-LONG - 0.255, 0.205), (-LONG - 0.255, -0.02), (-LONG - 0.24, -0.02), (-LONG - 0.24, 0.20), (-LONG - 0.12, 0.40)], "x", -0.566, 0.566)]), detail=1.1)
 head = Vector(spot(0, -LONG - 0.246, -0.02))
 part("flap", "rubber_seal", [box(0.20, 0.012, 0.42, (-0.44 + 0.22 * i, head.y + 0.002, head.z - 0.19)) for i in range(5)])
-part("words", "paint_decal", [move(rot(letters("FR-01", 0.17), z=90 * k), 1.2215 * k, -1.42, 1.34) for k in SIDES])
+part("words", "paint_decal", moves="", *[[move(rot(letters("FR-01", 0.17), z=90 * k), 1.2215 * k, -1.42, 1.34) for k in SIDES]])
 part("lorry_tape", "stripe_red_white", up_there([box(0.004, 0.60, 0.08, (0.5295 * k, -LONG + 0.72, -0.03)) for k in SIDES]))
-# The mast that carries it, and the rams that raise it.
+# The mast that carries it stands on the tanks, and the rams that raise it turn with it.
+carried_by(None)
 part("mast", "paint_yellow", [tube([(0.64 * k, -2.60, 1.94), (0.26 * k, -3.40, 3.08)], 0.050, 14) for k in SIDES], [tube([(0.64 * k, -1.55, 1.94), (0.26 * k, -3.34, 3.04)], 0.036, 12) for k in SIDES], tube([(-0.36, -3.40, 3.08), (0.36, -3.40, 3.08)], 0.055, 16), [bevel(box(0.20, 0.24, 0.022, (0.64 * k, y, 1.955)), (lambda *_: True, 0.005), segs=1) for k in SIDES for y in (-2.60, -1.55)], detail=1.1)
 top = Vector(spot(0, -2.50, 0.20))
-painted2, bright2, dark2 = [], [], []
-for k in SIDES:
+for n, k in (("l", 1), ("r", -1)):
     a, b, c, _ = ram((-3.40, 3.08), (top.y, top.z), 0.62 * k, 0.058, 0.032, 0.95)
-    painted2, bright2, dark2 = painted2 + a, bright2 + b, dark2 + c
-part("mast_arms", "metal_worn", [cyl(0.040, 0.44, "x", (0.52 * k, -3.40, 3.08), 16) for k in SIDES], [cyl(0.030, 0.136, "x", (0.634 * k, top.y, top.z), 14) for k in SIDES])
-part("lugs", "metal_black", up_there([bevel(prism(hull((-2.50, 0.20), (-2.50, 0.08), 0.07, 0.10), "x", *sorted((0.530 * k, 0.556 * k))), (lambda *_: True, 0.004), segs=1) for k in SIDES]))
-part("rams", "paint_dark", painted, painted2)
-part("rods", "chrome_rod", bright, bright2)
-part("glands", "metal_black", dark, dark2)
-part("hoses", "rubber_seal", [hose((k * (x + 0.02), -3.19, 1.32), (k * x, -3.36, 1.25), (k * x, -3.70, 1.34), spot(k * (x - 0.01), -0.80, 0.10), n=6, r=0.015) for k in SIDES for x in (0.600, 0.640)], up_there([box(0.10, 0.10, 0.09, (0.593 * k, -0.84, 0.10), 0.01) for k in SIDES]), up_there([tube([(-0.575, -0.9, 0.10), (-0.575, -LONG + 0.25, 0.10)], 0.014, 7), tube([(0.575, -0.9, 0.10), (0.575, -LONG + 0.18, 0.10)], 0.018, 7)]), detail=0.5)
-part("clips", "metal_zinc", up_there([box(0.030, 0.03, 0.05, (0.562 * k, -1.1 - 0.9 * i, 0.10), 0.004) for k in SIDES for i in range(7)]), detail=0.5)
+    part(f"hoist_{n}", "paint_dark", a, moves=f"hoist_{n}")
+    part(f"hoist_gland_{n}", "metal_black", c, moves=f"hoist_{n}")
+    part(f"hoist_rod_{n}", "chrome_rod", b, moves=f"hoist_rod_{n}")
+part("mast_arms", "metal_worn", [cyl(0.040, 0.44, "x", (0.52 * k, -3.40, 3.08), 16) for k in SIDES])
+part("hoist_pins", "metal_worn", [cyl(0.030, 0.136, "x", (0.634 * k, top.y, top.z), 14) for k in SIDES], moves="conveyor")
+part("lugs", "metal_black", up_there([bevel(prism(hull((-2.50, 0.20), (-2.50, 0.08), 0.07, 0.10), "x", *sorted((0.530 * k, 0.556 * k))), (lambda *_: True, 0.004), segs=1) for k in SIDES]), moves="conveyor")
+part("rams", "paint_dark", painted)
+part("rods", "chrome_rod", bright)
+part("glands", "metal_black", dark)
+part("hoses", "rubber_seal", [hose((k * (x + 0.02), -3.19, 1.32), (k * x, -3.36, 1.25), (k * x, -3.70, 1.34), spot(k * (x - 0.01), -0.80, 0.10), n=6, r=0.015) for k in SIDES for x in (0.600, 0.640)], detail=0.5)
+part("long_hoses", "rubber_seal", up_there([box(0.10, 0.10, 0.09, (0.593 * k, -0.84, 0.10), 0.01) for k in SIDES]), up_there([tube([(-0.575, -0.9, 0.10), (-0.575, -LONG + 0.25, 0.10)], 0.014, 7), tube([(0.575, -0.9, 0.10), (0.575, -LONG + 0.18, 0.10)], 0.018, 7)]), detail=0.5, moves="conveyor")
+part("clips", "metal_zinc", up_there([box(0.030, 0.03, 0.05, (0.562 * k, -1.1 - 0.9 * i, 0.10), 0.004) for k in SIDES for i in range(7)]), detail=0.5, moves="conveyor")
 
 # --- Engine hood behind
 bend = Bend(hood_how, x=(-0.7, -0.5, -0.25, 0, 0.25, 0.5, 0.7), y=(2.0, 2.5, 2.9, 3.15, 3.35, 3.5), z=(1.2, 1.45, 1.7, 1.9, 2.05, 2.18, 2.28))

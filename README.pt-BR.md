@@ -49,7 +49,7 @@ Mais na página de **[progresso](ROADMAP.pt-BR.md)**. Para saber quando o beta s
 - **Algo no caminho**, como um buraco ou uma aeronave parada: cones e a caminhonete de operações em volta.
 - **Obras:** máquinas, material e trabalhadores no piso fechado, longe do que está em uso. Seguem o que o aviso diz (recapeamento, reparo, placas de concreto, drenagem, luzes) e em que ponto das datas ele está. Cada canteiro é arrumado de um jeito, e nada fica estacionado com régua.
 - **Guindastes** na coordenada do aviso: uma grua de torre quando ele diz isso, quando é muito alto ou quando fica por meses, e um guindaste móvel nos outros casos.
-- **Máquinas trabalhando:** escavadeiras cavam e enchem o caminhão, rolos vão e voltam, e o tambor da betoneira gira.
+- **Canteiro trabalhando:** escavadeiras cavam e enchem o caminhão, rolos vão e voltam, o basculante alimenta a vibroacabadora e a fresadora enche o próximo caminhão. As pessoas cavam, rastelam, medem, conversam, sinalizam com bastões de luz e andam de um lado para o outro.
 - **Luzes:** o X, os giroflex e as lâmpadas dos cones e cavaletes piscam no ritmo dos de verdade, e os faróis e as torres de luz acendem à noite.
 
 Os avisos vêm do seu plano do SimBrief, só com o nome de usuário, ou de um texto colado, em português ou inglês. **Você nunca vai precisar de uma chave de API.**

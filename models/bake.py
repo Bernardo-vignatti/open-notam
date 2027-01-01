@@ -25,6 +25,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from moves import BONES, GROUND, follow, followed  # noqa: E402
 from pieces import drop_hidden, shells  # noqa: E402
 
 faulthandler.dump_traceback_later(900, exit=True)
@@ -646,6 +647,48 @@ for o in [o for group in (parts, *far) for o in group]:
         raise RuntimeError(f"{o.name} moves with {o['moves']}, which is no joint of this model")
     if JOINTS[1:]:
         o.data.attributes.new("joint", "INT", "FACE").data.foreach_set("value", [JOINTS.index(o.get("moves"))] * len(o.data.polygons))
+
+
+def hold(o, bone):
+    """All of it goes with one bone."""
+    o.vertex_groups.clear()
+    o.vertex_groups.new(name=bone).add(range(len(o.data.vertices)), 1.0, "REPLACE")
+
+
+def held(o):
+    """What each point follows, as groups with the names of the bones: those stay right when Blender takes triangles out."""
+    given = followed(o.data)
+    if not given:
+        return hold(o, o.get("moves") or GROUND)
+    for which, share in zip(given[0].T, given[1].T):
+        for bone in np.unique(which[share > 0]):
+            group = o.vertex_groups.get(JOINTS[bone + 1]) or o.vertex_groups.new(name=JOINTS[bone + 1])
+            for i in np.flatnonzero((which == bone) & (share > 0)):
+                group.add([int(i)], float(share[i]), "ADD")
+    for name_ in BONES:
+        o.data.attributes.remove(o.data.attributes[name_])
+
+
+def as_bones(o):
+    """The groups back into numbers, in what is exported: four for each point."""
+    less = o.evaluated_get(context.evaluated_depsgraph_get())
+    names, mesh = [JOINTS.index(g.name) - 1 for g in o.vertex_groups], bpy.data.meshes.new_from_object(less, preserve_all_data_layers=True, depsgraph=context.evaluated_depsgraph_get())
+    which, share = np.zeros((len(mesh.vertices), 4), int), np.zeros((len(mesh.vertices), 4))
+    for i, v in enumerate(mesh.vertices):
+        for k, g in enumerate(sorted(v.groups, key=lambda g: -g.weight)[:4]):
+            which[i, k], share[i, k] = names[g.group], g.weight
+    if (share.sum(1) < 1e-3).any():
+        raise RuntimeError(f"{o.name} has points that follow no bone")
+    follow(mesh, which, share / share.sum(1, keepdims=True))
+    o.modifiers.clear()
+    o.vertex_groups.clear()
+    o.data = mesh
+
+
+BENDS = plan.get("bends", False)
+if BENDS:
+    for o in [o for group in (parts, *far) for o in group]:
+        held(o)
 AWAY = 60.0  # metres between the machine and what turns round, while they are painted
 
 
@@ -815,6 +858,8 @@ def with_twins(o):
             for matrix, joint in others if (marks == i + 1).any() else []:
                 copies.append(only(o, "twin", marks == i + 1))
                 copies[-1].data.transform(matrix)
+                if BENDS:
+                    hold(copies[-1], JOINTS[joint])
                 if "joint" in copies[-1].data.attributes:
                     copies[-1].data.attributes["joint"].data.foreach_set("value", [joint] * len(copies[-1].data.polygons))
     return join([o, *copies])
@@ -953,7 +998,10 @@ def by_joint(o):
 # --- Out, with Asobo's exporter
 report = []
 for lod, objects in enumerate(lods):
-    if JOINTS[1:]:
+    if BENDS:
+        for o in objects:
+            as_bones(o)
+    elif JOINTS[1:]:
         lods[lod] = objects = [piece for o in objects for piece in by_joint(o)]
     bpy.ops.object.select_all(action="DESELECT")
     for o in objects:
@@ -963,7 +1011,7 @@ for lod, objects in enumerate(lods):
             if extra in o.data.attributes:
                 o.data.attributes.remove(o.data.attributes[extra])
     target = os.path.join(out, f"OpenNOTAM_{name}_LOD{lod}.gltf")
-    bpy.ops.export_scene.gltf(filepath=target, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True, export_tangents=lod < 2 or bool(sheets[0]))
+    bpy.ops.export_scene.gltf(filepath=target, export_format="GLTF_SEPARATE", use_selection=True, export_apply=True, export_yup=True, export_tangents=lod < 2 or bool(sheets[0]), export_attributes=BENDS)
     with open(target) as f:
         text = f.read()
     # Blender adds .001 to a name used in another LOD. The files are independent, so take it back.

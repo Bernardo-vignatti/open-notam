@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { delta, distance, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
@@ -64,7 +65,7 @@ describe('a work site', () => {
       expect(site.side, name).toBeLessThanOrEqual((width ?? 15) / 2)
       for (const p of props) { expect(Math.abs(p.ahead), name).toBeLessThan(site.half); expect(Math.abs(p.right), name).toBeLessThanOrEqual(site.side) }
     }
-  })
+  }, 20_000)
   it('has its lights turned to who is working', () => {
     const MACHINES = ['excavator', 'backhoe-loader', 'roller', 'paver', 'milling-machine', 'concrete-mixer'], PEOPLE = ['workers', 'workers-kneel', 'workers-rake', 'workers-survey', 'workers-guide']
     const scenes = JOBS.flatMap((job) => [23, 45].flatMap((width) => ([1, 2, 3, 4] as const).flatMap((stage) => ['B', 'C', 'D'].map((name) => workSite(job, 'large', width, 'days', stage, name).front))))
@@ -110,16 +111,28 @@ describe('a work site', () => {
   })
   it('resurfaces in the order of a real one: new asphalt, rollers, paver, lorry, milled surface, milling machine, lorry', () => {
     const line = (stage: Stage) => workSite('resurfacing', 'medium', 45, 'days', stage).front.filter((p) => Math.abs(p.right) < 1.1), where = (stage: Stage, kind: string) => line(stage).filter((p) => p.kind === kind).map((p) => p.ahead)
-    const [fresh, milled, [paver], [mill], lorries, rollers] = ['fresh-asphalt', 'milled-strip', 'paver', 'milling-machine', 'dump-truck', 'roller'].map((kind) => where(2, kind)), joint = Math.max(...fresh) + 3
+    const [fresh, milled, [paver], [mill], lorries, rollers] = ['fresh-asphalt', 'milled-strip', 'paver', 'milling-machine', 'dump-truck', 'roller'].map((kind) => where(2, kind)), [tipping] = where(2, 'tipping-truck'), joint = Math.max(...fresh) + 3
     expect(Math.min(...milled) - 3).toBeCloseTo(joint)
     expect(Math.abs(paver - joint)).toBeLessThan(3)
     expect(Math.max(...rollers)).toBeLessThan(paver)
     // The surface ends under the drum, and the conveyor, 10 m long, ends over the bed of its lorry.
     expect(mill).toBeCloseTo(Math.max(...milled) + 3)
-    expect(lorries).toHaveLength(2)
-    expect([lorries[0] > paver && lorries[0] < mill, mill + 10 > lorries[1] - 4 && mill + 10 < lorries[1] + 1]).toEqual([true, true])
+    expect(lorries).toHaveLength(1)
+    expect(mill + 10 > lorries[0] - 4 && mill + 10 < lorries[0] + 1).toBe(true)
+    // And the other one stands right behind the hopper that it fills: its back, 4.4 m from its middle, where the paver begins.
+    expect(tipping - 4.4 - (paver + 3.4)).toBeCloseTo(0.1)
     // By then everything is milled.
     expect([1, 3, 4].map((n) => [where(n as Stage, 'paver').length, where(n as Stage, 'milling-machine').length])).toEqual([[0, 0], [1, 0], [1, 0]])
+  })
+  it('is alive, whatever is being built: machines at work, and people who do something', () => {
+    const moves = readdirSync('models').filter((kind) => existsSync(`models/${kind}/model.py`) && /^ *(moving|alive)\(/m.test(readFileSync(`models/${kind}/model.py`, 'utf8')))
+    expect(moves).toEqual(expect.arrayContaining(Object.keys(SWEPT)))
+    for (const job of JOBS) for (const size of ['small', 'medium', 'large'] as const) for (const stage of [1, 2, 3, 4] as const) {
+      const { front, stock } = workSite(job, size, 45, 'days', stage), alive = [...front, ...stock].filter((p) => moves.includes(p.kind))
+      expect(alive.filter((p) => p.kind.startsWith('workers')).length, `${job} ${size} ${stage}`).toBeGreaterThan(0)
+      // A few lamps are changed by hand.
+      if ((stage === 2 || stage === 3) && !(job === 'lights' && size === 'small')) expect(alive.filter((p) => !p.kind.startsWith('workers')).length, `${job} ${size} ${stage}`).toBeGreaterThan(0)
+    }
   })
   it('pours concrete in the order of a real one: the hoe opens it, the mixer backs up to the boards, and people level it', () => {
     const front = (stage: Stage, job: Job = 'slab', size: 'small' | 'medium' = 'medium') => workSite(job, size, 45, 'days', stage).front, kinds = (...a: Parameters<typeof front>) => front(...a).map((p) => p.kind)

@@ -2,7 +2,10 @@
 gear are made here: cloth is cut round the body and then falls into place, so that it folds where the body bends."""
 from pathlib import Path
 
-from figure import *
+from figure import *  # bpy comes in here, and mathutils with it
+from mathutils.kdtree import KDTree
+
+import moves
 
 DATA = {k: v for k, v in np.load(Path(__file__).parent / "human/base.npz").items()}
 BONES, NAMES = [str(b) for b in DATA["bones"]], [str(n) for n in DATA["names"]]
@@ -90,6 +93,9 @@ def joint_between(what, a, c, first, second, hint):
     try:
         return np.array(reach(a, c, first, second, hint))
     except ValueError:
+        if os.environ.get("REACH"):  # to draft a movement: as near as it gets
+            print(f"REACH {what}: {np.linalg.norm(np.subtract(c, a)) - first - second:.3f} m too far")
+            return np.array(a) + unit(np.subtract(c, a)) * first + np.array(hint) * 0.02
         raise ValueError(f"{what}: {np.linalg.norm(np.subtract(c, a)):.3f} m away, and the bones make {first + second:.3f} m. Nearest: {np.round(np.add(a, unit(np.subtract(c, a)) * (first + second) * 0.97), 3)}")
 
 
@@ -107,7 +113,14 @@ class Hand:
         self.palm = unit(self.palm - self.fingers * np.dot(self.palm, self.fingers))
         self.at, self.along, self.off, self.axis, self.free, self.slant = np.array(at, float), along, off, axis, free, slant
         self.curl, self.thumb, self.spread, self.aside, self.hangs, self.either = curl, thumb, spread, aside, hangs, either
-        self.wrist = self.at - self.fingers * along - self.palm * off
+        self.wrist, self.elbow = self.at - self.fingers * along - self.palm * off, None
+
+    @classmethod
+    def there(cls, wrist, fingers, palm, elbow, like):
+        """Exactly there, with nothing to choose. elbow: where it points, next to the chest. like: the hand it gets its fingers from."""
+        hand = cls(wrist, fingers, palm, curl=like.curl, thumb=like.thumb, spread=like.spread)
+        hand.elbow = np.array(elbow, float)
+        return hand
 
     def ways(self, k):
         if self.either:  # the same bar, with the thumb to the other end
@@ -185,6 +198,7 @@ class Stance:
                  elbows=((-0.45, 0.45, -1), (0.45, 0.45, -1)), knees=((-0.12, -1, 0), (0.12, -1, 0)), shrug=(0, 0)):
         spin = lambda x, y, z: np.array(Matrix.Rotation(rad(z), 3, "Z") @ Matrix.Rotation(rad(x), 3, "X") @ Matrix.Rotation(rad(y), 3, "Y"))  # noqa: E731
         t, b = {}, body
+        self.hands, self.numbers = hands, [lean, roll, turn, bend, nod, face, tilt, *(v for foot in feet for v in foot), *(v for knee in knees for v in knee), *shrug]
         pelvis = spin(lean * (1 - bend), roll * 0.35, turn * 0.35)
         t["root"] = pelvis
         middle = (b.joint("upperleg01.L") + b.joint("upperleg01.R")) / 2
@@ -196,6 +210,7 @@ class Stance:
                 flat, long = math.hypot(hips[0] + off[0] - x, hips[1] + off[1] - y), 0.994 * (np.linalg.norm(leg[1] - leg[0]) + np.linalg.norm(leg[2] - leg[1]))
                 high.append(leg[2][2] + up + math.sqrt(max(0.01, long ** 2 - flat ** 2)) - off[2])
             hips = (hips[0], hips[1], min(high))
+        self.hips = hips
         root = np.array(hips, float) + pelvis @ (b.joint("root") - middle)
         for i, name in enumerate(SPINE):
             k = (i + 1) / len(SPINE)
@@ -221,7 +236,9 @@ class Stance:
             first, second = np.linalg.norm(rest[1] - rest[0]), np.linalg.norm(rest[2] - rest[1])
             if hand.hangs is not None:
                 hand.at = shoulder + unit(hand.hangs) * (first + second) * 0.965 + hand.fingers * hand.along + hand.palm * hand.off
-            best = comfortable(k, hand, shoulder, first, second, chest, chest @ np.array(hint, float), (p.joint("spine01") + p.joint("spine03")) / 2)
+            best = None if hand.elbow is not None else comfortable(k, hand, shoulder, first, second, chest, chest @ np.array(hint, float), (p.joint("spine01") + p.joint("spine03")) / 2)
+            if hand.elbow is not None:
+                hint = hand.elbow
             if best:
                 _, hand.wrist, hand.fingers, hand.palm, hint, angles = best
                 hint = chest.T @ hint
@@ -230,6 +247,7 @@ class Stance:
                     raise ValueError(f"arm {side}: nobody holds a hand like that: {', '.join(strained)}. ARMS=1 shows the angles")
                 if os.environ.get("ARMS"):
                     print(f"ARM {side}: wrist bent {angles[0]:.0f} (easy {EASY[0]}), to the side {angles[1]:.0f} {EASY[1]}, forearm turned {angles[2]:.0f} {EASY[2]}, arm {np.linalg.norm(hand.wrist - shoulder) / (first + second):.2f} of its length" + (f"  STRAINED: {', '.join(strained)}" if strained else ""))
+            hand.elbow = unit(hint)
             elbow = joint_between(f"arm {side}", shoulder, hand.wrist, first, second, chest @ np.array(hint, float))
             upper, lower = elbow - shoulder, hand.wrist - elbow
             inner = lower - unit(upper) * np.dot(lower, unit(upper))  # the side the arm closes to
@@ -600,6 +618,11 @@ class Cloth:
         m["bent"] = 1
         return m
 
+    @property
+    def skin(self):
+        """Its points as it hangs, and how each follows the bones."""
+        return self.hung, self.weight
+
     def seen(self, value):
         """A copy without what never shows."""
         faces, where = self.ring(value)
@@ -726,7 +749,12 @@ class Worker:
     """body: what Body() takes. stance: a function of the body that gives the Stance. wear: the colours and the gear:
     legs, shirt, vest (or None), gloves (or None), hat, glass (or None), hair, skin, beard, muffs, sleeves ("long" or "short"), bun."""
 
+    everybody = []
+
     def __init__(self, name, place_, body, stance, **wear):
+        from acts import CARRIER
+        self.first = len(CARRIER) * len(Worker.everybody)  # the number of the first of their bones
+        Worker.everybody.append(self)
         self.name, self.at, self.b = name, [place_], Body(**body)
         self.wear = dict(legs="fabric_navy", shirt="fabric_grey", vest="fabric_orange", gloves="fabric_glove", hat="shell_white", glass="glass_lens", hair="fabric_hair", skin="skin_tan",
                          boots="rubber_boot", beard=False, muffs=False, sleeves="long", bun=False, pads=False, shave=0.5 if body.get("man", 1) else 0) | wear
@@ -745,8 +773,28 @@ class Worker:
         i = BONES.index("head")
         self.on_head = Matrix.Translation(self.pose.places[i]) @ Matrix(self.pose.turns[i].tolist()).to_4x4() @ Matrix.Translation(-Vector(b.heads[i]))
 
-    def part(self, name, look, *many, **rest):
-        part(f"{self.name}_{name}", look, *many, at=self.at, **rest)
+    def joint(self, bone):
+        """The name of one of the bones that move: see acts.py."""
+        return f"{self.name}_{bone}"
+
+    def part(self, name, look, *many, follow="head", **rest):
+        """follow: the bone it goes with, or how each point of it goes with them: as (the points of a cloth or of the skin, and the weights of each)."""
+        if isinstance(follow, str):
+            return part(f"{self.name}_{name}", look, *many, at=self.at, moves=self.joint(follow), **rest)
+        from acts import four
+        one = merged(many) if len(many) > 1 or isinstance(many[0], (list, tuple)) else many[0]
+        points, weight = follow
+        near = KDTree(len(points))
+        for i, p in enumerate(points):
+            near.insert(Vector(p), i)
+        near.balance()
+        weights = np.zeros((len(one.vertices), weight.shape[1]))
+        for row, v in zip(weights, one.vertices):
+            for _, i, far in near.find_n(v.co, 3):
+                row += weight[i] / (far + 1e-4) ** 2
+        which, share_ = four(weights / weights.sum(1, keepdims=True))
+        moves.follow(one, which + self.first, share_)
+        part(f"{self.name}_{name}", look, one, at=self.at, moves="", **rest)
 
     def sleeve(self, v):
         """How far before the wrist, along the forearm."""
@@ -844,7 +892,7 @@ class Worker:
         m.normals_split_custom_set_from_vertices(whole.tolist())
         if look.startswith("skin"):
             m.attributes.new("_TINT", "FLOAT_VECTOR", "POINT").data.foreach_set("vector", self.blush(v[used]).astype(np.float32).ravel())
-        self.part(name, look, m, **rest)
+        self.part(name, look, m, follow=(p, w), **rest)
 
     def laid(self, m):
         m.transform(self.on_head)
@@ -855,31 +903,31 @@ class Worker:
         pieces = self.cloth()
         hang(self.stance, *pieces)
         legs, shirt, vest = self.legs, self.shirt, self.vest
-        self.part("legs", wear["legs"], legs.mesh(hem=0.02, keep=0.72))
+        self.part("legs", wear["legs"], legs.mesh(hem=0.02, keep=0.72), follow=legs.skin)
         hip, knee = J("upperleg01.L"), J("lowerleg01.L")
         line = lambda z: np.interp(z, [J("foot.L")[2], knee[2], hip[2]], [J("foot.L")[0], knee[0], hip[0]])  # noqa: E731
         centre = lambda z: np.interp(z, [J("foot.L")[2], knee[2], hip[2]], [J("foot.L")[1], knee[1], hip[1]])  # noqa: E731
         outer = lambda p: np.abs(p[:, 0]) - line(p[:, 2]) - 0.030  # noqa: E731
         band = lambda p, z0, z1: np.minimum(p[:, 2] - z0, z1 - p[:, 2])  # noqa: E731
         shin = knee[2] * 0.62
-        self.part("shin", "reflect_white", legs.patch(lambda p: band(p, shin, shin + 0.048)))
+        self.part("shin", "reflect_white", legs.patch(lambda p: band(p, shin, shin + 0.048)), follow=legs.skin)
         pocket = hip[2] * 0.70
         wide = lambda p, w: w - np.abs(p[:, 1] - centre(p[:, 2]) - 0.010)  # noqa: E731
-        self.part("cargo", wear["legs"], legs.patch(lambda p: np.minimum.reduce([band(p, pocket, pocket + 0.165), outer(p), wide(p, 0.068)]), lift=0.009), legs.patch(lambda p: np.minimum.reduce([band(p, pocket + 0.118, pocket + 0.172), outer(p), wide(p, 0.072)]), lift=0.013, edge=-0.006))
+        self.part("cargo", wear["legs"], legs.patch(lambda p: np.minimum.reduce([band(p, pocket, pocket + 0.165), outer(p), wide(p, 0.068)]), lift=0.009), legs.patch(lambda p: np.minimum.reduce([band(p, pocket + 0.118, pocket + 0.172), outer(p), wide(p, 0.072)]), lift=0.013, edge=-0.006), follow=legs.skin)
         if wear["pads"]:
-            self.part("pads", "plastic_black", legs.patch(lambda p: np.minimum.reduce([band(p, knee[2] - 0.095, knee[2] + 0.095), 0.066 - np.abs(np.abs(p[:, 0]) - line(p[:, 2])), centre(p[:, 2]) - 0.01 - p[:, 1]]), lift=0.018))
+            self.part("pads", "plastic_black", legs.patch(lambda p: np.minimum.reduce([band(p, knee[2] - 0.095, knee[2] + 0.095), 0.066 - np.abs(np.abs(p[:, 0]) - line(p[:, 2])), centre(p[:, 2]) - 0.01 - p[:, 1]]), lift=0.018), follow=legs.skin)
         covered = lambda p: self.covered(p) if vest else np.ones(len(p))  # noqa: E731
-        self.part("shirt", wear["shirt"], shirt.seen(covered).mesh(keep=0.58))
-        self.part("neckband", wear["shirt"], shirt.patch(lambda p: 0.020 - self.collar(p), lift=0.0025))
+        self.part("shirt", wear["shirt"], shirt.seen(covered).mesh(keep=0.58), follow=shirt.skin)
+        self.part("neckband", wear["shirt"], shirt.patch(lambda p: 0.020 - self.collar(p), lift=0.0025), follow=shirt.skin)
         if vest:
             high, hem = self.chest[2], self.hem
-            self.part("vest", wear["vest"], vest.mesh(hem=0.014, thick=0.003, keep=0.72))
+            self.part("vest", wear["vest"], vest.mesh(hem=0.014, thick=0.003, keep=0.72), follow=vest.skin)
             over = 0.119 * self.scale
             brace = lambda p: np.minimum(0.0245 - np.abs(np.abs(p[:, 0]) - over), p[:, 2] - hem - 0.232)  # noqa: E731
-            self.part("tape", "reflect_white", *(vest.patch(lambda p, z=z: band(p, hem + z, hem + z + 0.05)) for z in (0.055, 0.182)), vest.patch(brace), detail=1.2)
+            self.part("tape", "reflect_white", *(vest.patch(lambda p, z=z: band(p, hem + z, hem + z + 0.05)) for z in (0.055, 0.182)), vest.patch(brace), detail=1.2, follow=vest.skin)
             front = lambda p: self.neck[1] - 0.03 - p[:, 1]  # noqa: E731
-            self.part("zip", "plastic_black", vest.patch(lambda p: np.minimum(0.0055 - np.abs(p[:, 0]), front(p)), lift=0.0035))
-            self.part("pockets", wear["vest"], vest.patch(lambda p: np.minimum.reduce([0.034 - np.abs(np.abs(p[:, 0]) - 0.055), band(p, hem + 0.250, hem + 0.345), front(p)]), lift=0.0045))
+            self.part("zip", "plastic_black", vest.patch(lambda p: np.minimum(0.0055 - np.abs(p[:, 0]), front(p)), lift=0.0035), follow=vest.skin)
+            self.part("pockets", wear["vest"], vest.patch(lambda p: np.minimum.reduce([0.034 - np.abs(np.abs(p[:, 0]) - 0.055), band(p, hem + 0.250, hem + 0.345), front(p)]), lift=0.0045), follow=vest.skin)
         # Hands and what is bare of the arms
         bare = lambda v, w: (share(w, "hand") > 0.45) | ((share(w, "arm") > 0.5) & (self.sleeve(v) < (np.linalg.norm(J("wrist.L") - J("lowerarm01.L")) + 0.11 if wear["sleeves"] == "short" else 0.035)))  # noqa: E731
         if wear["gloves"]:
@@ -896,15 +944,16 @@ class Worker:
         for s in "RL":
             i = BONES.index(f"foot.{s}")
             stand.append(self.at[0] @ Matrix.Translation(self.pose.places[i]) @ Matrix(self.pose.turns[i].tolist()).to_4x4() @ Matrix.Rotation(rad((-1 if s == "R" else 1) * self.toes()), 4, "Z") @ Matrix.Translation((0, 0.006, -self.b.joint("foot.L")[2] - SOLE)) @ Matrix.Diagonal((1.06 * k, 1.09 * k, 1, 1)))
+        feet = [self.joint("foot_r"), self.joint("foot_l")]
         outline = [(-0.026, 0.066), (-0.040, 0.045), (-0.037, -0.015), (-0.048, -0.085), (-0.049, -0.135), (-0.040, -0.180), (-0.018, -0.205), (0.018, -0.205), (0.040, -0.180), (0.049, -0.135), (0.048, -0.085), (0.037, -0.015), (0.040, 0.045), (0.026, 0.066)]
         foot = melt(0.030, egg((0, -0.140, 0.048), (0.046, 0.062, 0.044)), egg((0, -0.070, 0.062), (0.041, 0.082, 0.054)), egg((0, 0.018, 0.055), (0.0385, 0.046, 0.056)), limb((0, 0.004, 0.070), (0, 0.000, 0.106), 0.047, 0.0465))
         foot = within(creased(foot, ((0, -0.090, 0.095), (0, 1, 0.2), 0.045, 0.006, 0.024), seed=3), slab((0, 0, -1), -0.020))
         boot = wrap(foot, (-0.06, -0.21, 0.0), (0.06, 0.08, 0.23), 0.0085, 0.42)
         sole = bevel(prism(fillet([(x, y, 0.012) for x, y in outline], segs=2), "z", 0.0, 0.027), (lambda p, d: p.z > 0.02 and abs(d.z) < 0.2, 0.004), segs=1)
         lace = [tube([(-0.020, -0.052 - 0.019 * i, 0.1185 - 0.0060 * i), (0, -0.054 - 0.019 * i, 0.1240 - 0.0060 * i), (0.020, -0.052 - 0.019 * i, 0.1185 - 0.0060 * i)], 0.0028, 5) for i in range(3)]
-        part(f"{self.name}_boots", self.wear["boots"], boot, at=stand)
-        part(f"{self.name}_soles", "rubber_seal", sole, [box(0.064, 0.055, 0.006, (0, 0.030, 0.003))], at=stand, detail=0.6)
-        part(f"{self.name}_laces", "fabric_glove", lace, at=stand, detail=0.6)
+        part(f"{self.name}_boots", self.wear["boots"], boot, at=stand, moves=feet)
+        part(f"{self.name}_soles", "rubber_seal", sole, [box(0.064, 0.055, 0.006, (0, 0.030, 0.003))], at=stand, moves=feet, detail=0.6)
+        part(f"{self.name}_laces", "fabric_glove", lace, at=stand, moves=feet, detail=0.6)
 
     def toes(self):
         """How far the left foot looks out as it stands."""
@@ -1016,23 +1065,23 @@ class Worker:
         wear, b = self.wear, self.b
         hang(self.stance, *self.cloth())
         few = lambda m, n: fewer(m, n)  # noqa: E731
-        self.part("legs", wear["legs"], few(self.legs.mesh(hem=0), 210))
+        self.part("legs", wear["legs"], few(self.legs.mesh(hem=0), 210), follow=self.legs.skin)
         vest = self.vest
-        self.part("shirt", wear["shirt"], few(self.shirt.seen(self.covered).mesh(hem=0) if vest else self.shirt.mesh(hem=0), 190))
+        self.part("shirt", wear["shirt"], few(self.shirt.seen(self.covered).mesh(hem=0) if vest else self.shirt.mesh(hem=0), 190), follow=self.shirt.skin)
         band = lambda p, z0, z1: np.minimum(p[:, 2] - z0, z1 - p[:, 2])  # noqa: E731
         knee = b.joint("lowerleg01.L")[2] * 0.62
         bands = [self.legs.patch(lambda p: band(p, knee, knee + 0.048), lift=0.009)]
         if vest:
-            self.part("vest", wear["vest"], few(vest.mesh(hem=0), 200))
+            self.part("vest", wear["vest"], few(vest.mesh(hem=0), 200), follow=vest.skin)
             bands += [vest.patch(lambda p, z=z: band(p, self.hem + z, self.hem + z + 0.05), lift=0.011) for z in (0.055, 0.182)]
-        self.part("tape", "reflect_white", [few(m, 64) for m in bands])
+        self.part("tape", "reflect_white", [few(m, 64) for m in bands], follow=(np.concatenate([c.hung for c in (self.legs, vest) if c]), np.concatenate([c.weight for c in (self.legs, vest) if c])))
         v, w = b.v[:N_BODY], b.weight[:N_BODY]
         p, f = self.pose.skin(v, w), DATA["body"].astype(int)
         some = lambda keep, n: few(quads(p, f[keep[f].all(1)]), n)  # noqa: E731
-        self.part("head", wear["skin"], some((share(w, "head", "neck") > 0.02) & (v[:, 2] > self.neck[2] - 0.03) & (np.abs(v[:, 0]) < 0.10), 130))
+        self.part("head", wear["skin"], some((share(w, "head", "neck") > 0.02) & (v[:, 2] > self.neck[2] - 0.03) & (np.abs(v[:, 0]) < 0.10), 130), follow=(p, w))
         arm = np.linalg.norm(b.joint("wrist.L") - b.joint("lowerarm01.L"))
         bare = (share(w, "hand") > 0.45) | ((share(w, "arm") > 0.5) & (self.sleeve(v) < (arm + 0.11 if wear["sleeves"] == "short" else 0.035)))
-        self.part("hands", wear["gloves"] or wear["skin"], some(bare, 150))
+        self.part("hands", wear["gloves"] or wear["skin"], some(bare, 150), follow=(p, w))
         fit = self.on_head @ Matrix.Translation((0, self.mid, self.top - 0.118)) @ Matrix.Diagonal((0.93, 0.95, 0.93, 1))
         hat = outwards(loft([[(0.117 * a * s, -0.02 * (z < 0.06) + 0.145 * c * s, z) for a, c in circle(1, (0, 0), 10)] for s, z in ((1, 0.040), (0.93, 0.085), (0.62, 0.155), (0.15, 0.178))]))
         hat.transform(fit)
@@ -1041,16 +1090,16 @@ class Worker:
             i = BONES.index(f"foot.{s}")
             m = box(0.10, 0.285, 0.10, (0, -0.075, 0.05))
             m.transform(Matrix.Translation(self.pose.places[i]) @ Matrix(self.pose.turns[i].tolist()).to_4x4() @ Matrix.Rotation(rad((-1 if s == "R" else 1) * self.toes()), 4, "Z") @ Matrix.Translation((0, 0.006, -b.joint("foot.L")[2] - SOLE)))
-            self.part(f"boot{s}", wear["boots"], m)
+            self.part(f"boot{s}", wear["boots"], m, follow=f"foot_{s.lower()}")
 
     def farthest(self):
         """From very far: three boxes that stand the same way."""
         J, wear = (lambda n: Vector(self.pose.joint(n))), self.wear
         bar = lambda a, b, wide, deep, n=4: beam_of(a, b, wide, deep)  # noqa: E731
         low = lambda s: J(f"foot.{s}") + Vector((0, -0.04, -0.07))  # noqa: E731
-        self.part("legs", wear["legs"], bar((J("upperleg01.R") + J("upperleg01.L")) / 2, (low("R") + low("L")) / 2, 0.16, 0.10))
-        self.part("trunk", wear["vest"] or wear["shirt"], bar((J("upperleg01.L") + J("upperleg01.R")) / 2, (J("upperarm01.L") + J("upperarm01.R")) / 2 + Vector((0, 0, 0.05)), 0.20, 0.13))
-        self.part("head", wear["hat"] or wear["skin"], bar(J("neck02"), J("head") + (J("head") - J("neck02")) * 1.9, 0.10, 0.12))
+        self.part("legs", wear["legs"], bar((J("upperleg01.R") + J("upperleg01.L")) / 2, (low("R") + low("L")) / 2, 0.16, 0.10), follow="hips")
+        self.part("trunk", wear["vest"] or wear["shirt"], bar((J("upperleg01.L") + J("upperleg01.R")) / 2, (J("upperarm01.L") + J("upperarm01.R")) / 2 + Vector((0, 0, 0.05)), 0.20, 0.13), follow="back")
+        self.part("head", wear["hat"] or wear["skin"], bar(J("neck02"), J("head") + (J("head") - J("neck02")) * 1.9, 0.10, 0.12), follow="head")
 
 
 def fewer(m, n):

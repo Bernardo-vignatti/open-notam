@@ -5,7 +5,8 @@ import type { Gltf, Model, Numbers, Piece } from './lods.ts'
 export interface Track { times: number[]; values: number[] }
 /** `at` is the point it turns about, in the model at rest. What it does not have, it does not do. */
 export interface Joint { name: string; parent: string | null; at: number[]; turn?: Track; slide?: Track; size?: Track }
-export interface Moves { seconds: number; joints: Joint[] }
+/** `bends`: the joints are bones, and each point of what is drawn follows up to four of them. */
+export interface Moves { seconds: number; joints: Joint[]; bends?: boolean }
 
 /** The name of the animation, the same in every version: one that lacks it could stop it in the others. */
 export const WORK = 'work'
@@ -77,13 +78,31 @@ export function fewer(model: Model, moves: Moves, most: number): Model {
     }
     if (groups.size < pieces.length) { pieces = [...groups.values()].map((g) => (g.length > 1 ? fuse(g) : g[0])); continue }
     const ends = [...left].filter((j) => ![...left].some((o) => o.parent === j.name)).map((joint) => ({ joint, ...measure(moves, joint, ofJoint(joint)) }))
-    if (!ends.length) break
+    // Of a skin nothing stays behind: there is no more to gain.
+    if (!ends.length || moves.bends) break
     const { joint, far, area } = ends.reduce((a, b) => (b.far * b.size < a.far * a.size ? b : a))
     left.delete(joint)
     if (joint.size || (far > BEHIND && area < SMALL * whole)) { const gone = ofJoint(joint); pieces = pieces.filter((p) => !gone.includes(p)) }
     for (const n of nodes) if (n.joint === joint.name) n.joint = joint.parent ?? undefined
   }
   return { gltf: { ...model.gltf, nodes }, pieces }
+}
+
+/** What models/moves.py wrote for each point, in the nine numbers of three attributes: four bones, and how much it follows each. */
+const BONES = ['_BONE_A', '_BONE_B', '_BONE_C']
+
+/** The same as glTF has it. The shares of a point add up to 1. */
+export function onBones(piece: Piece): Piece {
+  const [a, b, c] = BONES.map((name) => piece.attributes[name]), rest = Object.fromEntries(Object.entries(piece.attributes).filter(([name]) => !BONES.includes(name)))
+  if (!a || !b || !c) throw new Error('A part of somebody follows no bone')
+  const count = a.length / 3, joints = new Uint8Array(count * 4), shares = new Float32Array(count * 4)
+  for (let i = 0; i < count; i++) {
+    const nine = [a, b, c].flatMap((v) => [...v.subarray(i * 3, i * 3 + 3)]), share = nine.slice(4, 8), sum = share.reduce((x, y) => x + y, 0)
+    // A bone it does not follow is number 0, as glTF asks.
+    joints.set(nine.slice(0, 4).map((n, k) => (share[k] > 0 ? Math.round(n) : 0)), i * 4)
+    shares.set(share.map((v) => v / sum), i * 4)
+  }
+  return { ...piece, attributes: { ...rest, JOINTS_0: joints, WEIGHTS_0: shares } }
 }
 
 /** The nodes of the joints, one inside the other, with what each one carries, and the animation that moves them. */
@@ -107,5 +126,15 @@ export function rig(nodes: Gltf['nodes'], roots: number[], moves: Moves, add: (v
     channels.push({ sampler: samplers.length, target: { node: number(joint.name), path } })
     samplers.push({ input: seen.get(times), output: add(Float32Array.from(track.values), path === 'rotation' ? 4 : 3), interpolation: 'LINEAR' })
   }
-  return { nodes: [...kept, ...made], roots: [...roots.filter((n) => !nodes[n].joint), ...moves.joints.flatMap((j, i) => (j.parent ? [] : [first + i]))], animations: [{ name: WORK, channels, samplers }] }
+  const animations = [{ name: WORK, channels, samplers }]
+  if (moves.bends) {
+    // At rest every bone is where its node is, with no turn, and the simulator takes that for the way the skin was made. It wants all of a skin under one node.
+    const turned = moves.joints.flatMap(({ at: [x, y, z] }) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1]), people = first + made.length
+    const children = [...roots, ...moves.joints.flatMap((j, i) => (j.parent ? [] : [first + i]))]
+    return {
+      nodes: [...kept.map((n) => (n.mesh === undefined ? n : { ...n, skin: 0 })), ...made, { name: 'people', children, extensions: { ASOBO_unique_id: { id: 'people' } } }], roots: [people], animations,
+      skins: [{ name: 'people', skeleton: people, joints: moves.joints.map((_, i) => first + i), inverseBindMatrices: add(Float32Array.from(turned), 16) }],
+    }
+  }
+  return { nodes: [...kept, ...made], roots: [...roots.filter((n) => !nodes[n].joint), ...moves.joints.flatMap((j, i) => (j.parent ? [] : [first + i]))], animations }
 }

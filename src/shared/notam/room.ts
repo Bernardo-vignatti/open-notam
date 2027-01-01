@@ -43,9 +43,9 @@ export const together = (ahead: number, right: number, turn: number, props: Prop
 /** How far each thing may be from where the plan has it, in metres, and how much it may turn, in degrees. Nobody parks with a ruler. */
 const LOOSE: Partial<Record<ObjectKind, [number, number]>> = {
   cone: [0.3, 180], 'traffic-drum': [0.25, 180], barrier: [0.15, 5], 'concrete-barrier': [0.06, 1.5], fence: [0.08, 2], barricade: [0.12, 6],
-  pickup: [0.6, 14], van: [0.5, 10], 'dump-truck': [0.4, 7], 'crane-lorry': [0.3, 5], generator: [0.4, 14], 'light-tower': [0.4, 9], container: [0.2, 4], 'arrow-board': [0.3, 7],
+  pickup: [0.6, 14], van: [0.5, 10], 'dump-truck': [0.4, 7], 'tipping-truck': [0.2, 3], 'crane-lorry': [0.3, 5], generator: [0.4, 14], 'light-tower': [0.4, 9], container: [0.2, 4], 'arrow-board': [0.3, 7],
   'soil-heap': [0.4, 40], 'gravel-heap': [0.3, 40], pipes: [0.3, 12], pallets: [0.4, 25], 'cable-drum': [0.5, 60], 'portable-toilet': [0.2, 8], roller: [0.2, 2.5],
-  workers: [0.35, 18], 'workers-survey': [0.3, 15], 'workers-kneel': [0.25, 15], 'workers-rake': [0.3, 12], 'workers-guide': [0.4, 15], 'workers-talk': [0.5, 40], 'workers-walk': [0.5, 20], cracks: [0.4, 180], patch: [0.15, 4],
+  workers: [0.35, 18], 'workers-survey': [0.3, 15], 'workers-kneel': [0.25, 15], 'workers-rake': [0.3, 12], 'workers-guide': [0.4, 15], 'workers-talk': [0.5, 40], 'workers-walk': [0.3, 5], cracks: [0.4, 180], patch: [0.15, 4],
 }
 const TOGETHER: [number, number] = [0.35, 5]
 /** These follow the pavement itself. */

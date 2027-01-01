@@ -189,12 +189,13 @@ def measured(seconds, joints, pose):
     return made
 
 
-def moving(seconds, joints, pose, spins=(), under=()):
+def moving(seconds, joints, pose, spins=(), under=(), bends=False):
     """joints: name -> (the joint that carries it, or None, and the point it turns about). pose(second) -> where each one has taken its parts,
     as a matrix for the whole model, or nothing for one that just goes along. spins: those that turn all the way round, whose paint must
-    not keep the shadow of what is next to them now. under: those that go into the ground, and are not seen there."""
+    not keep the shadow of what is next to them now. under: those that go into the ground, and are not seen there.
+    bends: the joints are bones, and what is drawn is one skin over all of them: each point follows up to four (see people.py)."""
     with open(os.path.splitext(sys.argv[1])[0] + ".moves.json", "w") as f:
-        json.dump(dict(seconds=seconds, spins=list(spins), under=list(under), joints=measured(seconds, joints, pose)), f)
+        json.dump(dict(seconds=seconds, spins=list(spins), under=list(under), bends=bends, joints=measured(seconds, joints, pose)), f)
 
 
 class Moves:
@@ -202,7 +203,7 @@ class Moves:
 
     def __init__(self, path):
         given = json.load(open(path)) if os.path.exists(path) else dict(seconds=0, joints=[], under=[])
-        self.seconds, self.joints, self.under = given["seconds"], given["joints"], given["under"]
+        self.seconds, self.joints, self.under, self.bends = given["seconds"], given["joints"], given["under"], given.get("bends", False)
 
     def __call__(self, now):
         """Joint -> the matrix that takes its parts from where they are in the model to where they are at that second."""
@@ -223,3 +224,36 @@ class Moves:
             slide, turn, size = value("slide", Vector(joint["at"]) - parent), value("turn", Quaternion()), value("size", Vector((1, 1, 1)))
             here[joint["name"]] = here[joint["parent"]] @ Matrix.LocRotScale(slide, turn, size)
         return {name: WAY.inverted() @ m @ Matrix.Translation(-next((Vector(j["at"]) for j in self.joints if j["name"] == name), Vector())) @ WAY for name, m in here.items()}
+
+
+# --- Skins
+
+
+GROUND = "ground"  # the bone of what lies there next to somebody: all of a skin follows one, and this one stays
+BONES = ("_BONE_A", "_BONE_B", "_BONE_C")  # which four bones a point follows, by number, and how much each: eight numbers, in the nine of three attributes
+
+
+def followed(mesh):
+    """For each point of a mesh, the numbers of its bones and how much it follows each. None if it is not a skin."""
+    if BONES[0] not in mesh.attributes:
+        return None
+    nine = np.empty((3, len(mesh.vertices) * 3), np.float32)
+    for row, name in zip(nine, BONES):
+        mesh.attributes[name].data.foreach_get("vector", row)
+    nine = np.concatenate([row.reshape(-1, 3) for row in nine], 1)
+    return np.rint(nine[:, :4]).astype(int), nine[:, 4:8] / np.maximum(nine[:, 4:8].sum(1, keepdims=True), 1e-9)
+
+
+def follow(mesh, which, share):
+    """Writes that in a mesh."""
+    nine = np.concatenate([which, share, np.zeros((len(which), 1))], 1).astype(np.float32)
+    for i, name in enumerate(BONES):
+        kept = mesh.attributes.get(name) or mesh.attributes.new(name, "FLOAT_VECTOR", "POINT")
+        kept.data.foreach_set("vector", nine[:, i * 3:i * 3 + 3].ravel())
+
+
+def skinned(points, which, share, names, here):
+    """Where the points of a skin are. names: of the bones, in their order. here: what Moves gives for that second."""
+    matrices = np.array([here[n] for n in names])
+    spots = np.concatenate([points, np.ones((len(points), 1))], 1)
+    return np.einsum("pb,pbij,pj->pi", share, matrices[which], spots)[:, :3]

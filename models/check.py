@@ -6,6 +6,7 @@ that enters another on one side and leaves on the other, one that ends deep insi
 plate), the .sculta file says so in a comment:   # joined: pin plate, axle rim
 Of a machine that moves, the parts that come near one another are looked at again all along its movement.
 Every piece must also touch another, and that one another, down to the ground. All in one, unless the source says how many there are, or any for a heap with loose stones:   # standing apart: 2
+What falls touches nothing:   # in the air: drops*
 Somebody's clothes hang on a body that is only drawn where it shows, so they count as touching one another:   # one body: a_, b_
 """
 import os
@@ -20,7 +21,7 @@ import numpy as np
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from moves import Moves  # noqa: E402
+from moves import Moves, skinned  # noqa: E402
 from pieces import pieces_of, shells  # noqa: E402
 
 sys.excepthook = lambda *e: (traceback.print_exception(*e), sys.stderr.flush(), os._exit(1))
@@ -127,6 +128,8 @@ adrift = {}
 for i, p in enumerate(pieces):
     if root(i) not in standing:
         adrift.setdefault(root(i), []).append(p)
+flying = re.search(r"^# in the air: (.+)", open(source).read(), re.M)  # what falls, or jumps about on a belt
+adrift = {k: some for k, some in adrift.items() if not flying or not all(any(fnmatchcase(p.name, one) for one in flying[1].split(", ")) for p in some)}
 for some in adrift.values():
     c = (some[0].low + some[0].high) / 2
     hint = min(((*g, p.name, q.name) for p in some for q in pieces if q not in some for g in [all(p.low[k] <= q.high[k] + 0.12 and q.low[k] <= p.high[k] + 0.12 for k in range(3)) and gap(p, q, 0.12)] if g), key=lambda g: g[0], default=None)
@@ -161,23 +164,33 @@ for i, a in enumerate(pieces):
     for b in pieces[i + 1:]:
         clash(a, b)
 # The same pairs while the machine moves, when one of them moves and the other does not go with it.
-moves, MOMENTS = Moves(os.path.splitext(path)[0] + ".moves.json"), 24
+moves = Moves(os.path.splitext(path)[0] + ".moves.json")
+MOMENTS = max(24, round(3 * moves.seconds)) if moves.bends else 24  # people are quick
 known, lowest = set(found), 0.0
 WHATS = ("is hidden inside", "goes through", "sinks into")
 boxes = np.array([[[(p.low, p.high)[c >> k & 1][k] for k in range(3)] + [1] for c in range(8)] for p in pieces])
+bones, skins = [j["name"] for j in moves.joints], {}
+for i, p in enumerate(pieces):
+    if p.nine:
+        nine = np.array(p.nine)
+        skins[i] = np.array(p.points), np.rint(nine[:, :4]).astype(int), nine[:, 4:8] / nine[:, 4:8].sum(1, keepdims=True)
 for k in range(MOMENTS if moves.joints else 0):
     now = moves.seconds * k / MOMENTS
     here = moves(now)
     # Most are far from one another: first the boxes around them, and only the pieces of those that touch are moved.
     there = np.array([boxes[i] @ np.array(here[joint]).T for i, (joint, _) in enumerate(solids)])[..., :3]
-    low, high, joint_of, moved = there.min(1), there.max(1), np.array([list(here).index(joint) for joint, _ in solids]), {}
-    put = lambda i: moved.setdefault(i, None) or moved.update({i: pieces[i].moved(here[solids[i][0]])}) or moved[i]  # noqa: B023, E731
+    bent = {i: skinned(*skin, bones, here) for i, skin in skins.items()}
+    low, high, moved = there.min(1), there.max(1), {}
+    for i, points in bent.items():
+        low[i], high[i] = points.min(0), points.max(0)
+    joint_of = np.array([len(here) + i if i in skins else list(here).index(joint) for i, (joint, _) in enumerate(solids)])
+    put = lambda i: moved.setdefault(i, None) or moved.update({i: pieces[i].moved(here[solids[i][0]], bent.get(i))}) or moved[i]  # noqa: B023, E731
     near = (low[:, None] <= high[None]).all(2) & (low[None] <= high[:, None]).all(2) & (joint_of[:, None] < joint_of[None])
     for i, j in np.argwhere(near):
         a, b = pieces[i].name, pieces[j].name
         if not meant(a, b) and not any((x, what, y) in known for x, y in ((a, b), (b, a)) for what in WHATS):
             clash(put(i), put(j), f" at {now:.1f} s")
-    lowest = min([lowest, *(put(i).low.z for i in np.flatnonzero(low[:, 2] < lowest - 0.01) if solids[i][0] and solids[i][0] not in moves.under)])
+    lowest = min([lowest, *(put(i).low.z for i in np.flatnonzero(low[:, 2] < lowest - 0.01) if (i in skins or solids[i][0]) and solids[i][0] not in moves.under)])
 if lowest < min(-0.09, *(p.low.z - 0.01 for p in pieces)):
     print(f"BURIED it goes {-lowest:.2f} m into the ground")
     found["the machine", "goes into", "the ground"] = [(pieces[0], "")]

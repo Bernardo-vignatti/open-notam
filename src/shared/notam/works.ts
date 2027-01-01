@@ -108,7 +108,7 @@ export function readSites(text: string): Site[] {
 /** Metres each model takes ahead of its origin, behind it, and to each side. Measured on the models. */
 export const SIZE: Record<ObjectKind, { front: number; back: number; side: number }> = {
   'runway-x': { front: 1.25, back: 3.2, side: 2.6 }, barrier: { front: 0.45, back: 0.45, side: 1.55 }, cone: { front: 0.25, back: 0.25, side: 0.25 }, fence: { front: 0.4, back: 0.4, side: 1.8 },
-  excavator: { front: 5.9, back: 2.85, side: 1.7 }, roller: { front: 2.55, back: 2.85, side: 1.25 }, 'dump-truck': { front: 3.9, back: 4.4, side: 1.6 }, crane: { front: 12.4, back: 5.7, side: 3.6 },
+  excavator: { front: 5.9, back: 2.85, side: 1.7 }, roller: { front: 2.55, back: 2.85, side: 1.25 }, 'dump-truck': { front: 3.9, back: 4.4, side: 1.6 }, 'tipping-truck': { front: 3.9, back: 4.4, side: 1.6 }, crane: { front: 12.4, back: 5.7, side: 3.6 },
   // On the ground. Its jib goes over everything.
   'tower-crane': { front: 2.8, back: 2.8, side: 2.8 },
   'light-tower': { front: 1.25, back: 2.75, side: 1.6 }, pickup: { front: 2.85, back: 2.85, side: 1.15 }, workers: { front: 0.75, back: 0.5, side: 1.1 },
@@ -129,7 +129,7 @@ const OVER: Partial<Record<ObjectKind, { other: ObjectKind; room: { front?: numb
 /** The room an object takes beside another. */
 export const roomOf = (kind: ObjectKind, other: ObjectKind) => (OVER[kind]?.other === other ? { ...SIZE[kind], ...OVER[kind].room } : SIZE[kind])
 
-/** What a machine goes over as it works: from `from` to `to` metres of the point it turns about, which is `about` metres ahead of its
+/** What a machine, or what somebody holds, goes over as it works: from `from` to `to` metres of the point it turns about, which is `about` metres ahead of its
  * origin, looking `turn` degrees to its right, and `side` metres to both sides of that line. Measured on the models. */
 export interface Swept { turn: number; from: number; to: number; side: number; about?: number }
 export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
@@ -138,9 +138,14 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
   // It digs behind, and opens the bucket on its right.
   'backhoe-loader': [180, 167, 154, 141, 128].map((turn) => ({ turn, from: 1, to: 4.8, side: 0.5, about: -1.8 })),
   'wheel-loader': [{ turn: 0, from: 3, to: 8.4, side: 1.4 }], roller: [{ turn: 0, from: 2, to: 5.6, side: 1.25 }],
+  // Its gate swings out behind, over what it fills.
+  'tipping-truck': [{ turn: 180, from: 4, to: 5.8, side: 1.3 }],
+  // A shovel, a rake, the light sticks and a hand that points. The last one goes up and down, and round at both ends.
+  workers: [{ turn: 0, from: 0, to: 1.05, side: 1.15 }], 'workers-rake': [{ turn: 0, from: 0, to: 1.55, side: 1.2 }], 'workers-guide': [{ turn: 0, from: 0, to: 0.8, side: 1.05 }], 'workers-talk': [{ turn: 0, from: 0, to: 0.75, side: 1 }],
+  'workers-walk': [{ turn: 0, from: -3.8, to: 3.8, side: 0.7 }],
 }
-/** What may be under a bucket: what it digs, where it opens, and the heap it takes from. */
-export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'trench'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench'], 'wheel-loader': ['gravel-heap'] }
+/** What may be under that: what a bucket digs, where it opens, the heap it takes from, and what somebody stands beside. */
+export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'trench'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench'], 'wheel-loader': ['gravel-heap'], 'tipping-truck': ['paver'], workers: ['trench'], 'workers-guide': ['new-slab', 'trench'] }
 
 /** Pictures on the ground: a machine may stand on them. */
 export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut']

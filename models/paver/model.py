@@ -1,7 +1,8 @@
 # texture: 4096
 # Asphalt paver of the 20 t class, laying a strip 4.2 m wide: crawler tracks, open hopper full of mix, push rollers, hood, open platform with two seats under a roof, auger, screed with its extensions out. Metres, Z up, the hopper leads to -Y.
-# joined: pins arms, pins rams, pins ram_ears, auger heap, heap_lumps auger, heap_lumps auger_shaft, auger_drive auger_drive, auger_shaft auger_drive, auger_shaft heap, rolls beam, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, chassis beam, grip desk, grip seat_base, slats mix, floor mix, slats slats, bottle bottle_top, posts roof, push_pins push, push_pins bumper, stack stack, lumps lumps, heap_lumps heap_lumps
+# joined: lumps floor, lumps chassis, mix chassis, wings mix, heap_lumps auger_drive, pins arms, pins rams, pins ram_ears, auger heap, heap_lumps auger, heap_lumps auger_shaft, auger_drive auger_drive, auger_shaft auger_drive, auger_shaft heap, rolls beam, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, chassis beam, grip desk, grip seat_base, slats mix, floor mix, slats slats, bottle bottle_top, posts roof, push_pins push, push_pins bumper, stack stack, lumps lumps, heap_lumps heap_lumps
 from kit import *
+from moves import about, moving, slid, smoothly
 
 WIDE = 2.075        # half of what it lays
 AX, AZ = 1.95, 0.42  # the auger
@@ -32,6 +33,19 @@ def spread(x, y):
     wall = 2.27 if abs(x) < 1.28 else 2.655
     return 0.335 * smooth(np.float64(y), 1.66, 2.02) * (1 - 0.35 * smooth(np.float64(y), wall - 0.35, wall)) * (1 - 0.22 * (abs(x) / WIDE) ** 3) + 0.45 * rough(x, y, 9) - 0.02
 
+
+# --- In 24 seconds: the auger turns and stops as it fills up, and the mix in the hopper goes down as the conveyor takes it, until there is more
+EVERY = 24
+low = smoothly(EVERY, (0, 0), (10, -0.075), (14, -0.085), (20, 0))
+stirred = smoothly(EVERY, (0, 0), (5, 0.012), (9, -0.004), (15, 0.014), (20, 0.002))
+
+
+def pose(t):
+    return dict(auger=about((0, AX, AZ), "X", -float(np.interp(t, (0, 9, 11.5, 24), (0, 1260, 1260, 2880)))), mix=slid(z=low(t)[0]), heap=slid(z=stirred(t)[0]))
+
+
+if not LOD:
+    moving(EVERY, dict(auger=(None, (0, AX, AZ)), mix=(None, (0, -1.95, 0.69)), heap=(None, (0, 2, 0))), pose, spins=["auger"])
 
 if LOD:
     near = LOD == 2
@@ -78,9 +92,10 @@ part("liner", "metal_bucket", both(cut(outwards(prism([tuple(Vector(p) + Vector(
 part("back_wall", "paint_dark", bevel(prism(fillet([(-0.78, 0.66), (0.78, 0.66), (1.18, 0.76, 0.2), (1.46, 0.92, 0.12), (1.64, 1.46, 0.03), (1.05, 1.66, 0.06), (-1.05, 1.66, 0.06), (-1.64, 1.46, 0.03), (-1.46, 0.92, 0.12), (-1.18, 0.76, 0.2)]), "y", -1.045, -0.998), (lambda p, d: True, 0.006), segs=1))
 part("apron", "rubber_seal", box(1.44, 0.016, 0.22, (0, -2.965, 0.735), 0.005), both(prism([(0.80, 0.715), (1.17, 0.795), (1.43, 0.93), (1.475, 1.06), (1.20, 0.97), (0.80, 0.86)], "y", -2.936, -2.920)))
 inside = [(-1.588, 1.95), (-1.588, 1.43)] + [(-x + 0.014, z + 0.012) for x, z in inner[::-1][1:-1]] + [(-0.73, 0.694), (0.73, 0.694)] + [(x - 0.014, z + 0.012) for x, z in inner[1:-1]] + [(1.588, 1.43), (1.588, 1.95)]
+# Its lowest part is not there, and is not seen: it goes down within the wings.
 pile = common(mound(load, np.linspace(-1.60, 1.60, 42), np.linspace(-2.86, -1.05, 24), 0.60), prism(inside, "y", -2.84, -1.052))
-part("mix", "earth_mix", outwards(pile), sharp=70, detail=1.3)
-part("lumps", "earth_mix", scattered(pile, 70, lambda: (random.uniform(-1.4, 1.4), random.uniform(-2.65, -1.15)), (0.012, 0.040)), sharp=20, detail=0.6)
+part("mix", "earth_mix", outwards(pile), sharp=70, detail=1.3, moves="mix")
+part("lumps", "earth_mix", scattered(pile, 70, lambda: (random.uniform(-1.4, 1.4), random.uniform(-2.65, -1.15)), (0.012, 0.040)), sharp=20, detail=0.6, moves="mix")
 # The rams that tip the wings.
 painted, bright = [], []
 for k in SIDES:
@@ -159,13 +174,13 @@ part("pins", "metal_worn", [pin(1.20 * k, 1.372 * k, (-0.86, 0.60), 0.030) for k
 part("ram_ears", "metal_black", [bevel(prism(hull(q, w, a, b), "x", x - 0.008, x + 0.008), (lambda *_: True, 0.003), segs=1) for k in SIDES for x in (1.09 * k - 0.055, 1.09 * k + 0.055) for q, w, a, b in (((1.985, 1.10), (1.92, 1.16), 0.045, 0.05), ((2.45, 0.625), (2.45, 0.56), 0.045, 0.065))])
 
 # --- Auger, and what it spreads
-part("auger", "metal_track", [screw(0.19, 0.045, 0.34, 0.10 * k, 1.98 * k, (AX, AZ), k) for k in SIDES], detail=0.8)
-part("auger_shaft", "metal_worn", [cyl(0.050, 1.95, "x", (1.03 * k, AX, AZ), 16) for k in SIDES])
+part("auger", "metal_track", [screw(0.19, 0.045, 0.34, a * k, b * k, (AX, AZ), k) for k in SIDES for a, b in ((0.10, 1.13), (1.19, 1.98))], detail=0.8, moves="auger")
+part("auger_shaft", "metal_worn", [cyl(0.050, 1.95, "x", (1.03 * k, AX, AZ), 16) for k in SIDES], moves="auger")
 part("auger_drive", "paint_dark", bevel(prism(hull((AX - 0.02, AZ), (1.70, 0.74), 0.15, 0.13), "x", -0.085, 0.085), (lambda *_: True, 0.02), segs=2), [bevel(prism(hull((AX, AZ), (1.68, 0.70), 0.07, 0.09), "x", x - 0.014, x + 0.014), (lambda *_: True, 0.005), segs=1) for x in (-1.16, 1.16)], box(2.40, 0.05, 0.42, (0, 1.645, 0.72), 0.01))
 xs, ys = np.linspace(-WIDE + 0.012, WIDE - 0.012, 54), np.linspace(1.665, 2.66, 16)
 heap = cut(mound(spread, xs, ys, 0.002), box(2.60, 0.6, 1, (0, 2.58, 0.3)))
-part("heap", "earth_mix", outwards(heap), sharp=70, detail=1.2)
-part("heap_lumps", "earth_mix", scattered(heap, 60, lambda: (random.uniform(-1.9, 1.9), random.uniform(1.74, 2.20)), (0.010, 0.032)), sharp=20, detail=0.6)
+part("heap", "earth_mix", outwards(heap), sharp=70, detail=1.2, moves="heap")
+part("heap_lumps", "earth_mix", scattered(heap, 60, lambda: (random.uniform(-1.9, 1.9), random.uniform(1.74, 2.20)), (0.010, 0.032)), sharp=20, detail=0.6, moves="heap")
 
 # --- Screed: the middle, the two extensions behind it, end gates, walkways, controls
 main_side = fillet([(2.29, 0.055, 0.01), (2.29, 0.44, 0.03), (2.36, 0.52, 0.05), (2.56, 0.52, 0.05), (2.63, 0.44, 0.03), (2.63, 0.055, 0.01)], segs=3)

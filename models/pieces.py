@@ -9,6 +9,8 @@ import bmesh  # only there once bpy is
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+from moves import BONES
+
 
 def shells(mesh):
     """The separate closed pieces of a mesh."""
@@ -27,7 +29,7 @@ def shells(mesh):
 
 
 class Piece:
-    def __init__(self, name, faces, mark):
+    def __init__(self, name, faces, mark, bones=()):
         index, self.points, self.faces, self.origin = {}, [], [], [f[mark] for f in faces]
         for f in faces:
             for v in f.verts:
@@ -36,16 +38,18 @@ class Piece:
                     self.points.append(v.co.copy())
             self.faces.append([index[v] for v in f.verts])
         self.name = name
+        # For a skin: which bones each point follows, as moves.py writes it.
+        self.nine = [[x for layer in bones for x in v[layer]] for v in index] if bones else None
         self.low = Vector(min(p[i] for p in self.points) for i in range(3))
         self.high = Vector(max(p[i] for p in self.points) for i in range(3))
         sides = Counter(frozenset(p) for f in self.faces for p in zip(f, f[1:] + f[:1]))
         self.closed = all(n == 2 for n in sides.values())
         self.tree = BVHTree.FromPolygons(self.points, self.faces)
 
-    def moved(self, matrix):
-        """The same piece somewhere else."""
+    def moved(self, matrix, points=None):
+        """The same piece somewhere else, or with its points there."""
         p = copy.copy(self)
-        p.points = [matrix @ v for v in self.points]
+        p.points = [matrix @ v for v in self.points] if points is None else [Vector(v) for v in points]
         p.low, p.high = (Vector(f(v[i] for v in p.points) for i in range(3)) for f in (min, max))
         p.tree = BVHTree.FromPolygons(p.points, p.faces)
         p.__dict__.pop("outline", None)
@@ -87,7 +91,8 @@ def pieces_of(o):
         face[mark] = i
     bmesh.ops.remove_doubles(b, verts=b.verts, dist=3e-5)
     name = re.sub(r"(_\d+)?(\.\d+)?$", "", o.name)
-    result = [Piece(name, faces, mark) for faces in shells(b)]
+    bones = [layer for layer in (b.verts.layers.float_vector.get(n) for n in BONES) if layer]
+    result = [Piece(name, faces, mark, bones) for faces in shells(b)]
     b.free()
     return result
 

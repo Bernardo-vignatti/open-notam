@@ -3,6 +3,8 @@ import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rea
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { writeModel, type Model } from '../scripts/lods.ts'
+import type { Moves } from '../scripts/moves.ts'
 
 // The script for the computer with the SDK, run as it will be there, with a make-believe package tool in place of the real one.
 const shell = (process.platform === 'win32' ? ['powershell', 'pwsh'] : ['pwsh']).find((name) => !spawnSync(name, ['-NoProfile', '-Command', 'exit']).error)
@@ -93,6 +95,21 @@ function turn(at: string, { values = [0, 0, 0, 1, 1, 0, 0, 0], path = 'rotation'
   edit(join(at, 'model/OpenNOTAM_A.xml'), (xml) => xml.replace('</LODS>', `</LODS><Animation name="work" guid="${guid}" ${line}/>`))
 }
 
+/** Puts a small person in its place: a triangle of skin on two bones. `change`: what is wrong with it. */
+function person(at: string, change: (gltf: any) => void = () => {}) {
+  const moves: Moves = { seconds: 2, bends: true, joints: [{ name: 'trunk', parent: null, at: [0, 1, 0], turn: { times: [0, 2], values: [0, 0, 0, 1, 0, 0, 0, 1] } }, { name: 'arm', parent: 'trunk', at: [0, 1.4, 0] }] }
+  const model: Model = { gltf: { nodes: [{ name: 'body', mesh: 0 }], meshes: [{ primitives: [] }], accessors: [], bufferViews: [], buffers: [], scenes: [{ nodes: [0] }], materials: [{}] }, pieces: [{ node: 0, material: 0, indices: Uint32Array.from([0, 1, 2]), attributes: {
+    POSITION: Float32Array.from([0, 1, 0, 0, 1.4, 0, 0, 1.8, 0]), _BONE_A: Float32Array.from([0, 0, 0, 0, 1, 0, 1, 0, 0]), _BONE_B: Float32Array.from([0, 1, 0, 0, 1, 1, 0, 1, 0]), _BONE_C: new Float32Array(9),
+  } }] }
+  const files = writeModel(model, 'p', undefined, moves), gltf = JSON.parse(files['p.gltf'] as string)
+  change(gltf)
+  // The picture that the object has is still asked for.
+  write(join(at, 'model/a.gltf'), JSON.stringify({ ...gltf, images: [{ uri: '../texture/a.png' }] })); write(join(at, 'model/p.bin'), files['p.bin'])
+  rmSync(join(at, 'model/a.bin'))
+  edit(join(at, 'model/OpenNOTAM_A.xml'), (xml) => xml.replace('</LODS>', '</LODS><Animation name="work" guid="00000000-0000-0000-0000-00000000000a" type="Standard" typeParam="AutoPlay,Random"/>'))
+}
+const bone = (gltf: any, name: string) => gltf.nodes.find((n: { name: string }) => n.name === name)
+
 describe('the make-believe package tool', () => {
   const run = () => execFileSync(process.execPath, [resolve('src/sim/tool.mjs'), 'open-notam.xml'], { cwd: project, encoding: 'utf8', stdio: 'pipe' })
   beforeEach(() => {
@@ -118,6 +135,11 @@ describe('the make-believe package tool', () => {
     ['an animation by another name', (at: string) => turn(at, { name: 'walk' }), 'no animation work'],
     ['an identifier in capitals', (at: string) => turn(at, { guid: '00000000-0000-0000-0000-00000000000A' }), 'GUID of its animation'],
     ['a version that stands still', (at: string) => { light(at, true); write(join(at, 'model/b.bin'), Buffer.alloc(36)); edit(join(at, 'model/b.gltf'), (text) => text.replace('a.bin', 'b.bin')); turn(at) }, 'does not move'],
+    ['a person whose bones are not where the skin was made', (at: string) => person(at, (g) => { bone(g, 'arm').translation = [0, 0.5, 0] }), 'not made around arm'],
+    ['a person with a bone turned at rest', (at: string) => person(at, (g) => { bone(g, 'trunk').rotation = [0, 0, 1, 0] }), 'turned at rest'],
+    ['a person with a bone too few', (at: string) => person(at, (g) => { g.skins[0].joints.pop() }), 'bones of body are not right'],
+    ['a person apart from the bones', (at: string) => person(at, (g) => { const root = g.scenes[0].nodes[0]; g.scenes[0].nodes = [0, root]; g.nodes[root].children = g.nodes[root].children.filter((n: number) => n) }), 'not with its bones'],
+    ['a person without a skin', (at: string) => person(at, (g) => { delete bone(g, 'body').skin }), 'follows bones, and has none'],
   ])('refuses %s', (_, breakIt, message) => {
     expect(run()).toContain('1 objects')
     breakIt(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A'))
@@ -125,6 +147,8 @@ describe('the make-believe package tool', () => {
   })
 
   it('takes a part that turns', () => { turn(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A')); expect(run()).toContain('1 objects') })
+
+  it('takes somebody who moves', () => { person(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A')); expect(run()).toContain('1 objects') })
 
   it('takes the same lights in every version', () => { light(join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_A'), true); expect(run()).toContain('1 objects') })
 })

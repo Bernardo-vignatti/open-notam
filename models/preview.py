@@ -21,7 +21,8 @@ import mathutils.noise
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from moves import Moves  # noqa: E402
+import numpy as np  # noqa: E402
+from moves import Moves, followed, skinned  # noqa: E402
 
 faulthandler.dump_traceback_later(600, exit=True)
 sys.excepthook = lambda *e: (traceback.print_exception(*e), sys.stderr.flush(), os._exit(1))
@@ -90,12 +91,16 @@ def move(second):
         if what == "painted":
             curves, length = how
             for o, path, index, curve in curves:
-                getattr(o, path)[index] = curve.evaluate((second + start) % length * scene.render.fps / scene.render.fps_base)
+                o.path_resolve(path)[index] = curve.evaluate((second + start) % length * scene.render.fps / scene.render.fps_base)
         else:
             moves, parts = how
             here = moves((second + start) % moves.seconds)
             for o, rest in parts:
-                o.matrix_basis = here[o.get("moves")] @ rest
+                if isinstance(rest, Matrix):
+                    o.matrix_basis = here[o.get("moves")] @ rest
+                else:
+                    o.data.vertices.foreach_set("co", skinned(*rest, [j["name"] for j in moves.joints], here).astype(np.float32).ravel())
+                    o.data.update()
 
 
 for item in wanted:
@@ -109,6 +114,10 @@ for item in wanted:
         for o in read[what][0]:
             copied(o, holder, twins)
         curves = [(twins[o], *rest) for o, *rest in read[what][1]]
+        for twin in twins.values():
+            for m in twin.modifiers:
+                if m.type == "ARMATURE":
+                    m.object = twins[m.object]
     else:
         before = set(bpy.data.objects)
         path = name if name.endswith(".glb") else os.path.join(folder, f"OpenNOTAM_{name}_LOD{lod or 0}.gltf")
@@ -127,8 +136,16 @@ for item in wanted:
     if curves:
         moving.append(("painted", start, curves, max(c.range()[1] for *_, c in curves) / scene.render.fps * scene.render.fps_base))
     elif name.endswith(".glb") and os.path.exists(name[:-4] + ".moves.json"):
-        parts = [o for o in holder.children_recursive if "moves" in o]
-        moving.append(("raw", start, Moves(name[:-4] + ".moves.json"), [(o, o.matrix_basis.copy()) for o in parts]))
+        parts = [(o, o.matrix_basis.copy()) for o in holder.children_recursive if "moves" in o]
+        for o in holder.children_recursive:
+            if o.type == "MESH" and followed(o.data):
+                o.data = o.data.copy()  # where it stands goes into its points, as the bones are in the axes of the whole model
+                o.data.transform(o.matrix_basis)
+                o.matrix_basis.identity()
+                spots = np.empty(len(o.data.vertices) * 3, np.float32)
+                o.data.vertices.foreach_get("co", spots)
+                parts.append((o, (spots.reshape(-1, 3).astype(float), *followed(o.data))))
+        moving.append(("raw", start, Moves(name[:-4] + ".moves.json"), parts))
     holder.location, holder.rotation_euler = (x, y, 0), (0, 0, -math.radians(heading))
 
 for material in bpy.data.materials:

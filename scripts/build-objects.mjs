@@ -112,7 +112,7 @@ async function build(kind) {
     else if (size < width) await sharp(from).resize(size).png().toFile(to)
     else same(from, to)
   }))
-  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', ...(glow.length || moves ? [`DistanceToNotAnimate=${glow.length ? 20_000 : 5000}`] : []), '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
+  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', ...(glow.length || moves ? [`DistanceToNotAnimate=${glow.length ? 20_000 : moves.bends ? 1500 : 5000}`] : []), '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
   writeFileSync(join(dir, 'model/model.cfg'), lines('[models]', `normal=${title}.xml`))
   writeFileSync(join(dir, `model/${title}.xml`), lines('<?xml version="1.0" encoding="utf-8"?>', `<ModelInfo version="1.0" guid="{${guidOf(title)}}">`, '\t<LODS>',
     ...versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${title}_LOD${i}.gltf"/>`), '\t</LODS>',
@@ -122,7 +122,7 @@ async function build(kind) {
     const vertices = verticesOf(model), draws = model.pieces.length
     if (vertices > mostVertices(size) || draws > mostDraws(size)) throw new Error(`${title} LOD${i}: ${vertices} vertices in ${draws} draws are too many at ${(size * 100).toFixed(1)}% of the screen`)
   }
-  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), lights: lights.length, moving: moves ? versions.map(({ model }) => new Set(model.pieces.map((p) => model.gltf.nodes[p.node].joint).filter(Boolean)).size).join(' ') : '', 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
+  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), lights: lights.length, moving: moves?.bends ? 'all' : moves ? versions.map(({ model }) => new Set(model.pieces.map((p) => model.gltf.nodes[p.node].joint).filter(Boolean)).size).join(' ') : '', 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
 }
 
 // Each object in a thread of its own, as choosing its versions is a lot of work.

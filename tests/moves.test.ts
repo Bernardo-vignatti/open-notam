@@ -84,3 +84,47 @@ describe('a machine that moves', () => {
     expect(named(fewer(model, { ...MOVES, joints: MOVES.joints.map((j): Joint => ({ ...j })) }, 3))).toEqual([['body', 2], ['flash_0', 1], ['glass_arm', 1]])
   })
 })
+
+/** A trunk that goes a metre ahead, and an arm on it that goes up a quarter of a turn. */
+const PERSON: Moves = { seconds: 4, bends: true, joints: [
+  { name: 'trunk', parent: null, at: [0, 1, 0], slide: { times: [0, 2, 4], values: [0, 1, 0, 0, 1, 1, 0, 1, 0] } },
+  { name: 'arm', parent: 'trunk', at: [0.2, 1.4, 0], turn: { times: [0, 2, 4], values: [0, 0, 0, 1, 0, 0, half, half, 0, 0, 0, 1] } },
+] }
+/** One triangle of skin: a point of the trunk, one at the shoulder that follows both, and the hand. */
+const person = (pieces = 1): Model => ({
+  gltf: { nodes: [{ name: 'body', mesh: 0 }], meshes: [{ primitives: [] }], accessors: [], bufferViews: [], buffers: [], scenes: [{ nodes: [0] }], materials: [{}] },
+  pieces: Array.from({ length: pieces }, () => ({ node: 0, material: 0, indices: Uint32Array.from([0, 1, 2]), attributes: {
+    POSITION: Float32Array.from([0, 1, 0, 0.4, 1.4, 0, 0.8, 1.4, 0]),
+    // Four bones, and how much it follows each.
+    _BONE_A: Float32Array.from([0, 7, 7, 0, 1, 0, 1, 0, 0]), _BONE_B: Float32Array.from([7, 1, 0, 0, 1, 1, 0, 1, 0]), _BONE_C: Float32Array.from([0, 0, 0, 0, 0, 0, 0, 0, 0]),
+  } })),
+})
+
+describe('somebody who moves', () => {
+  const files = writeModel(person(), 'X', undefined, PERSON), gltf = JSON.parse(files['X.gltf'] as string), bin = files['X.bin'] as Buffer
+  const numbers = (i: number) => { const { bufferView, count, type, componentType } = gltf.accessors[i], from = gltf.bufferViews[bufferView].byteOffset; return Array.from({ length: count * ({ VEC3: 3, VEC4: 4, MAT4: 16 } as Record<string, number>)[type] }, (_, k) => (componentType === 5121 ? bin[from + k] : bin.readFloatLE(from + k * 4))) }
+
+  it('is a skin over its bones, all under one node, made where the bones are at rest', () => {
+    const [{ joints, skeleton, inverseBindMatrices }] = gltf.skins
+    expect(gltf.scenes[0].nodes).toEqual([skeleton])
+    expect(joints.map((n: number) => gltf.nodes[n].name)).toEqual(['trunk', 'arm'])
+    expect(gltf.nodes[skeleton].children).toEqual([0, joints[0]])
+    expect(gltf.nodes[0]).toMatchObject({ name: 'body', mesh: 0, skin: 0 })
+    expect(numbers(inverseBindMatrices).filter((_, i) => i % 16 > 11).map((v) => Math.round(v * 1000) / 1000 + 0)).toEqual([0, -1, 0, 1, -0.2, -1.4, 0, 1])
+  })
+
+  it('gives each point its bones, as the simulator wants them', () => {
+    const { attributes } = gltf.meshes[0].primitives[0]
+    expect(Object.keys(attributes)).toEqual(['POSITION', 'JOINTS_0', 'WEIGHTS_0'])
+    expect(gltf.accessors[attributes.JOINTS_0]).toMatchObject({ componentType: 5121, type: 'VEC4', count: 3 })
+    // What a point does not follow is number 0, and what it follows adds up to 1.
+    expect(numbers(attributes.JOINTS_0)).toEqual([0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0])
+    expect(numbers(attributes.WEIGHTS_0)).toEqual([1, 0, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0])
+    expect(() => writeModel({ ...person(), pieces: person().pieces.map((p) => ({ ...p, attributes: { POSITION: p.attributes.POSITION } })) }, 'X', undefined, PERSON)).toThrow('follows no bone')
+  })
+
+  it('moves the same in every version, and never falls apart', () => {
+    expect(fewer(person(3), PERSON, 2).pieces.map((p) => p.indices.length / 3)).toEqual([3])
+    expect(gltf.animations[0].channels.map((c: { target: { node: number; path: string } }) => `${gltf.nodes[c.target.node].name} ${c.target.path}`)).toEqual(['trunk translation', 'arm rotation'])
+  })
+})

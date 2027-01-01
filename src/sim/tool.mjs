@@ -56,6 +56,30 @@ function movesIn(gltf, file, name, numbers) {
   return JSON.stringify([...ends, ...channels.map(({ target: { node, path } }) => `${gltf.nodes[node].name} ${path}`)])
 }
 
+/** People are a skin over bones. How those are in the nodes is how the skin was made, as the simulator does not look at anything else. */
+function skinsIn(gltf, file, numbers) {
+  const parent = new Map(gltf.nodes.flatMap((n, i) => (n.children ?? []).map((c) => [c, i]))), up = (n) => (n === undefined ? [] : [n, ...up(parent.get(n))])
+  const placeOf = (n) => up(n).reduce((sum, i) => sum.map((v, k) => v + (gltf.nodes[i].translation?.[k] ?? 0)), [0, 0, 0])
+  for (const { name, skin, mesh } of gltf.nodes) {
+    const worn = gltf.meshes?.[mesh]?.primitives.map((p) => p.attributes) ?? []
+    if (skin === undefined) { if (worn.some((a) => 'JOINTS_0' in a || 'WEIGHTS_0' in a)) fail(`${file}: ${name} follows bones, and has none`); continue }
+    const { joints, skeleton, inverseBindMatrices } = gltf.skins?.[skin] ?? fail(`${file}: ${name} has no skin ${skin}`), made = numbers(inverseBindMatrices), root = gltf.nodes.findIndex((n) => n.name === name)
+    if (made.length !== joints.length * 16 || new Set(joints).size !== joints.length || joints.length > 256) fail(`${file}: the bones of ${name} are not right`)
+    joints.forEach((n, i) => {
+      if (up(n).some((o) => gltf.nodes[o].rotation || gltf.nodes[o].scale)) fail(`${file}: ${gltf.nodes[n].name} is turned at rest, and its skin would be too`)
+      const own = made.slice(i * 16, i * 16 + 16), at = placeOf(n), right = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...at.map((v) => -v), 1]
+      if (own.some((v, k) => Math.abs(v - right[k]) > 1e-3)) fail(`${file}: the skin was not made around ${gltf.nodes[n].name} where that is`)
+      if (!up(n).includes(skeleton)) fail(`${file}: ${gltf.nodes[n].name} is not under ${gltf.nodes[skeleton]?.name}`)
+    })
+    if (!up(root).includes(skeleton)) fail(`${file}: ${name} is not with its bones, and would vanish at the edge of the screen`)
+    for (const a of worn) {
+      const which = numbers(a.JOINTS_0), share = numbers(a.WEIGHTS_0), count = gltf.accessors[a.POSITION].count
+      if (which.length !== count * 4 || share.length !== count * 4 || gltf.accessors[a.JOINTS_0].componentType !== 5121 || which.some((j) => j >= joints.length)) fail(`${file}: ${name} follows bones that are not there`)
+      for (let i = 0; i < count; i++) if (Math.abs(share.slice(i * 4, i * 4 + 4).reduce((x, y) => x + y) - 1) > 1e-3) fail(`${file}: a point of ${name} does not follow its bones as a whole`)
+    }
+  }
+}
+
 const titles = new Set(), guids = new Set()
 function simObject(dir, to) {
   for (const { name, ...entry } of readdirSync(dir, { withFileTypes: true }).map((e) => ({ name: e.name.toLowerCase(), folder: e.isDirectory() }))) {
@@ -89,13 +113,14 @@ function simObject(dir, to) {
       if (statSync(bin).size !== gltf.buffers[0].byteLength) fail(`${bin} does not have the size it should`)
       const lights = lightsIn(gltf, file)
       if (lights !== (shining ??= lights)) fail(`${file} does not have the same lights as the first version, and they would appear out of nothing`)
-      const bytes = gltf.animations && readFileSync(bin), numbers = (n) => { const { bufferView, count, type } = gltf.accessors[n]; return Array.from({ length: count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[type] }, (_, k) => bytes.readFloatLE(gltf.bufferViews[bufferView].byteOffset + k * 4)) }
+      const bytes = gltf.animations && readFileSync(bin), numbers = (n) => { const { bufferView, count, type, componentType } = gltf.accessors[n], from = gltf.bufferViews[bufferView].byteOffset; return Array.from({ length: count * { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[type] }, (_, k) => (componentType === 5121 ? bytes[from + k] : bytes.readFloatLE(from + k * 4))) }
       if (!animation !== !gltf.animations) fail(`${file} ${animation ? 'does not move' : 'moves'}, and ${main} says something else`)
       const moves = animation && movesIn(gltf, file, given.name, numbers)
+      if (animation) skinsIn(gltf, file, numbers)
       if (moves !== (moving ??= moves)) fail(`${file} does not move like the first version`)
       if (!i) for (const [, node] of xml.matchAll(/<Component ID="\w+" Node="(\w+)">/g)) if (!gltf.nodes.some((n) => n.name === node && n.mesh !== undefined)) fail(`${main} wants to change ${node}, and ${file} has no such piece`)
       for (const { bufferView, count, componentType, type } of gltf.accessors) {
-        const bytes = count * { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[type] * { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[componentType], view = gltf.bufferViews[bufferView]
+        const bytes = count * { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[type] * { 5121: 1, 5123: 2, 5125: 4, 5126: 4 }[componentType], view = gltf.bufferViews[bufferView]
         if (!(bytes <= view.byteLength) || view.byteOffset + view.byteLength > gltf.buffers[0].byteLength) fail(`${file} points outside of its numbers`)
       }
       for (const { uri } of gltf.images ?? []) {
