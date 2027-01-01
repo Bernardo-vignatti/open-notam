@@ -120,6 +120,7 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 }, generator: { front: 2.15, back: 2.95, side: 0.95 }, barricade: { front: 0.33, back: 0.33, side: 1.2 },
   cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 },
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
+  'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
 }
 
@@ -138,7 +139,10 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
   excavator: [...[0, -12, -24, -36, -48, -60, -70].map((turn) => ({ turn, from: 2, to: 8, side: 0.85 })), { turn: 110, from: 0, to: 2.85, side: 1.35 }],
   // It digs behind, and opens the bucket on its right.
   'backhoe-loader': [180, 167, 154, 141, 128].map((turn) => ({ turn, from: 1, to: 4.8, side: 0.5, about: -1.8 })),
-  'wheel-loader': [{ turn: 0, from: 3, to: 8.4, side: 1.4 }], roller: [{ turn: 0, from: 2, to: 5.6, side: 1.25 }],
+  'wheel-loader': [{ turn: 0, from: 3, to: 8.4, side: 1.4 }], 'skid-steer': [{ turn: 0, from: 1, to: 5.8, side: 1 }],
+  // It digs ahead, lets the earth go on its left, and its own back goes round with it.
+  'mini-excavator': [...[0, -14, -28, -42, -56, -70].map((turn) => ({ turn, from: 0.5, to: 2.5, side: 0.4 })), { turn: 0, from: -0.85, to: 0.85, side: 0.85 }],
+  roller: [{ turn: 0, from: 2, to: 5.6, side: 1.25 }],
   // Its gate swings out behind, over what it fills.
   'tipping-truck': [{ turn: 180, from: 4, to: 5.8, side: 1.3 }],
   // A shovel, a rake, the light sticks and a hand that points. The last one goes up and down, and round at both ends.
@@ -146,7 +150,7 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
   'workers-walk': [{ turn: 0, from: -3.8, to: 3.8, side: 0.7 }],
 }
 /** What may be under that: what a bucket digs, where it opens, the heap it takes from, and what somebody stands beside. */
-export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'trench'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench'], 'wheel-loader': ['gravel-heap'], 'tipping-truck': ['paver'], workers: ['trench'], 'workers-guide': ['new-slab', 'trench'] }
+export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'trench'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench'], 'wheel-loader': ['gravel-heap'], 'skid-steer': ['soil-heap', 'gravel-heap'], 'mini-excavator': ['trench'], 'tipping-truck': ['paver'], workers: ['trench'], 'workers-guide': ['new-slab', 'trench'] }
 
 /** Pictures on the ground: a machine may stand on them. */
 export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut']

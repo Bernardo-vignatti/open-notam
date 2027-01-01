@@ -1,6 +1,6 @@
 # texture: 4096
 # Asphalt paver of the 20 t class, laying a strip 4.2 m wide: crawler tracks, open hopper full of mix, push rollers, hood, open platform with two seats under a roof, auger, screed with its extensions out. Metres, Z up, the hopper leads to -Y.
-# joined: lumps floor, lumps chassis, mix chassis, wings mix, heap_lumps auger_drive, pins arms, pins rams, pins ram_ears, auger heap, heap_lumps auger, heap_lumps auger_shaft, auger_drive auger_drive, auger_shaft auger_drive, auger_shaft heap, rolls beam, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, chassis beam, grip desk, grip seat_base, slats mix, floor mix, slats slats, bottle bottle_top, posts roof, push_pins push, push_pins bumper, stack stack, lumps lumps, heap_lumps heap_lumps
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, lumps floor, lumps chassis, mix chassis, wings mix, heap_lumps auger_drive, pins arms, pins rams, pins ram_ears, auger heap, heap_lumps auger, heap_lumps auger_shaft, auger_drive auger_drive, auger_shaft auger_drive, auger_shaft heap, rolls beam, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, chassis beam, grip desk, grip seat_base, slats mix, floor mix, slats slats, bottle bottle_top, posts roof, push_pins push, push_pins bumper, stack stack, lumps lumps, heap_lumps heap_lumps
 from kit import *
 from moves import about, moving, slid, smoothly
 
@@ -148,9 +148,7 @@ part("roof", "paint_yellow", top, [bevel(box(0.07, 1.50, 0.030, (x, 0.86, 3.311 
 part("posts", "metal_black", [tube([(0.94 * k, 0.34, 1.77), (0.97 * k, 0.34, 2.60), (0.99 * k, 0.24, 3.18)], 0.030, 12, 0.20) for k in SIDES], [tube([(1.10 * k, 1.84, 1.26), (1.10 * k, 1.84, 2.70), (1.00 * k, 1.76, 3.18)], 0.030, 12, 0.15) for k in SIDES], [box(0.14, 0.14, 0.016, (0.94 * k, 0.34, 1.775)) for k in SIDES], [box(1.98, 0.05, 0.035, (0, y, 3.163)) for y in (0.24, 1.76)], [box(0.05, 1.56, 0.035, (0.99 * k, 1.00, 3.163)) for k in SIDES])
 part("lamp_boxes", "plastic_black", lamp_boxes)
 part("lamp_lens", "lamp_head", lamp_lens)
-eye, lit = beacon((0, 1.45, 3.311), 1.0)
-part("beacon_foot", "plastic_black", eye)
-part("beacon", "lamp_beacon", lit)
+beacons([(0, 1.45, 3.311)], "ribs", 1.0)
 heads = [mirror_head(1.20 * k, 0.16, 2.52, 0.19, 0.32) for k in SIDES]
 part("mirrors", "plastic_black", [a for a, _ in heads])
 part("mirror_glass", "chrome_mirror", [b for _, b in heads])

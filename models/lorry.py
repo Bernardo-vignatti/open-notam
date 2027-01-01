@@ -1,7 +1,7 @@
 """The 6x4 lorry that several models share: day cab over the engine, chassis, wheels and lamps. What it carries is in each model.
 Metres, Z up, it drives to -Y. It goes from -3.77 to 4.08, and the top of its rails is at 1.03.
 """
-from kit import *
+from cab import *
 
 W = 1.22                       # half width of the straight cab
 AXLES = (-2.35, 1.35, 2.72)
@@ -140,9 +140,7 @@ def cab(look="carpaint_white", fine=True):
     part("glass_m", "chrome_mirror", glasses)
 
     # --- Roof: beacons, hatch, aerial
-    for_beacon = [bend.point(0.80 * k, -2.05, 2.955) for k in SIDES]
-    part("beacon_feet", "plastic_black", [turned([(-0.02, 0), (-0.02, 0.085), (0.035, 0.080), (0.045, 0.072), (0.045, 0)], 24, "z", p) for p in for_beacon])
-    part("beacons", "lamp_beacon", [turned([(0.044, 0), (0.044, 0.066), (0.060, 0.070), (0.125, 0.064), (0.158, 0.046), (0.170, 0.020), (0.170, 0)], 24, "z", p) for p in for_beacon])
+    beacons([tuple(bend.point(0.80 * k, -2.05, 2.955)) for k in SIDES], "dome")
     part("hatch", "plastic_black", bend(bevel(box(0.62, 0.50, 0.05, (0, -2.55, 2.972)), (lambda p, d: True, 0.020), segs=2)))
     x, y, z = bend.point(-0.95, -3.05, 2.925)
     part("aerial", "plastic_black", [cyl(0.018, 0.05, "z", (x, y, z), 12), tube([(x, y, z), (x, y + 0.10, z + 0.35), (x, y + 0.30, z + 0.75)], 0.006, 6)])
@@ -153,11 +151,18 @@ def cab(look="carpaint_white", fine=True):
     part("dash", "plastic_dash", bend(union(dash, box(0.50, 0.30, 0.13, (0.60, -3.24, 1.74), 0.04, 3), box(0.52, 1.2, 0.30, (0, -2.60, 1.31), 0.04, 3)), fine=False), detail=0.6)
     seats, bases = [], []
     for x in (0.60, -0.60):
-        seats += [move(rot(bevel(box(0.52, 0.52, 0.16), (lambda p, d: True, 0.050), segs=3), 4), x, -2.62, 1.56), move(rot(bevel(box(0.50, 0.14, 0.70, (0, 0, 0.34)), (lambda p, d: True, 0.050), segs=3), -10), x, -2.36, 1.58), move(rot(bevel(box(0.28, 0.10, 0.18), (lambda p, d: True, 0.035), segs=3), -8), x, -2.225, 2.40)]
-        bases += [bevel(box(0.40, 0.40, 0.30, (x, -2.62, 1.34)), (lambda p, d: True, 0.02), segs=1)]
-    part("seats", "fabric_seat", seats, detail=0.6)
-    part("seat_base", "metal_black", bases, [cyl(0.008, 0.14, "z", (x + 0.06 * j, -2.24, 2.31), 8) for x in (0.60, -0.60) for j in SIDES], detail=0.4)
-    part("wheel", "plastic_black", [move(rot(m, 38), 0.60, -3.00, 1.86) for m in (torus(0.225, 0.017, segs=32 if fine else 20, sides=8 if fine else 6), cyl(0.07, 0.05, "z", (0, 0, -0.005), 18, 0.012), box(0.42, 0.045, 0.018, r=0.006), box(0.045, 0.21, 0.018, (0, -0.105, 0), 0.006))], tube([(0.60, -3.17, 1.64), (0.60, -3.01, 1.85)], 0.035), detail=0.6)
+        a, b = driver_seat(x, -2.62, 1.56, 0.520, 0.680)
+        seats, bases = seats + a, bases + b[1:] + [bevel(box(0.40, 0.40, 0.30, (x, -2.62, 1.34)), (lambda p, d: True, 0.02), segs=1)]
+    part("seats", "fabric_seat", seats, detail=0.6, sharp=50)
+    part("seat_base", "metal_black", bases, detail=0.4)
+    steering(0.60, -2.985, 1.900, 38, 0.225, (0.60, -3.200, 1.640))
+    instruments(0.60, -3.0880, 1.7500, 14, 0.340, 0.095)
+    radio(0, -3.1050, 1.560)
+    lever(0, -2.900, 1.460, 0.260)
+    pedals(0.60, -3.175, 1.330, 3)
+    part("glove", "plastic_black", bevel(box(0.440, 0.014, 0.150, (-0.600, -3.1400, 1.440)), (lambda p, d: True, 0.005), segs=1), detail=0.5)
+    for k in SIDES:
+        door_side(1.125 * k, -2.640, 1.560, k, 0.360)
 
 
 def chassis(tank=(-1.45, -0.10), fine=True):

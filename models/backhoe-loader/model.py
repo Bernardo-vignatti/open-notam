@@ -1,7 +1,7 @@
 # texture: 4096
 # Backhoe loader of the 8 t class at work: loader bucket flat on the ground, stabilisers down, the hoe digging behind. Metres, Z up, the loader leads to -Y and the hoe is behind, to +Y.
-# joined: roof cab, fenders cab, frame engine, axles engine, axles axles, hub_f rim_f, stack hood, steps steps, wheel wheel, pins arms, pins arm_ears, pins levers_, pins links, pins rams_f, pins tower, pins lift_ears, lift_ears tower_base, bucket bucket, bucket_ears bucket, leg_feet leg_feet, leg_feet leg_tubes, carriage carriage, king_pin king_pin, king_pin carriage, king_pin king, dipper dipper, hoe_pins boom, hoe_pins dipper, hoe_pins rams, hoe_pins lever, hoe_pins king, hoe_pins bucket_link, hoe_pins hoe_bucket, teeth hoe_bucket, hoses hose_clips, hoses hoses, hoses hub, hoe_pins ram_eyes, hoe_pins hub, rods rams, soil clods, soil hoe_bucket, clods hoe_bucket, clods teeth, soil teeth, swing_rods swing_rams, swing_rods swing_lugs, clods clods, crumbs bucket, crumbs crumbs
-from kit import *
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, roof cab, fenders cab, frame engine, axles engine, axles axles, hub_f rim_f, stack hood, steps steps, wheel wheel, pins arms, pins arm_ears, pins levers_, pins links, pins rams_f, pins tower, pins lift_ears, lift_ears tower_base, bucket bucket, bucket_ears bucket, leg_feet leg_feet, leg_feet leg_tubes, carriage carriage, king_pin king_pin, king_pin carriage, king_pin king, dipper dipper, hoe_pins boom, hoe_pins dipper, hoe_pins rams, hoe_pins lever, hoe_pins king, hoe_pins bucket_link, hoe_pins hoe_bucket, teeth hoe_bucket, hoses hose_clips, hoses hoses, hoses hub, hoe_pins ram_eyes, hoe_pins hub, rods rams, soil clods, soil hoe_bucket, clods hoe_bucket, clods teeth, soil teeth, swing_rods swing_rams, swing_rods swing_lugs, clods clods, crumbs bucket, crumbs crumbs, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seat* seat*, belts *, buckles *
+from cab import *
 from moves import Load, Ram, about, carried, far as span, meet, moving, on as led, side_of, slope as slant, smoothly
 
 FA, RA = -1.50, 0.58                             # axles
@@ -214,15 +214,15 @@ part("roof", "paint_yellow", top, detail=1.3, sharp=40)
 part("handles", "plastic_black", cab_bend([box(0.018, 0.09, 0.026, (0.688 * k, 0.16, 1.52), 0.005) for k in SIDES]))
 part("wiper", "plastic_black", wiper(at_, 0.10, 0.02, 0.34, (0.05, 0.10), (-0.02, 0.68)))
 part("cab_floor", "plastic_dash", cab_bend(box(1.28, 1.46, 0.03, (0, 0.28, 1.125)), fine=False), detail=0.5)
-soft, stand = seat(0, 0.48, 1.60)
+soft, stand = driver_seat(0, 0.48, 1.60, 0.480)
 part("seat", "fabric_seat", soft, detail=0.6)
 part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.33, (0, 0.48, 1.30)), [bevel(box(0.10, 0.40, 0.14, (0.32 * k, 0.40, 1.60)), (lambda p, d: True, 0.025), segs=2) for k in SIDES], [box(0.08, 0.09, 0.42, (0.32 * k, 0.46, 1.335)) for k in SIDES], detail=0.5)
 part("dash", "plastic_dash", bevel(box(0.46, 0.18, 0.34, (0, -0.34, 1.52)), (lambda p, d: True, 0.04), segs=2), tube([(0, -0.34, 1.40), (0, -0.36, 1.13)], 0.06, 12), detail=0.6)
-part("wheel", "plastic_black", [move(rot(m, 34), 0, -0.14, 1.80) for m in (torus(0.185, 0.015, segs=26, sides=7), cyl(0.050, 0.045, "z", (0, 0, -0.005), 16, 0.012), box(0.34, 0.034, 0.016, r=0.006), box(0.034, 0.17, 0.016, (0, -0.085, 0), 0.006))], tube([(0, -0.27, 1.64), (0, -0.15, 1.79)], 0.026), detail=0.5)
+steering(0, -0.14, 1.800, 34, 0.185, (0, -0.3, 1.6))
+instruments(0, -0.2540, 1.640, 12, 0.300, 0.080)
+pedals(0, -0.330, 1.250, 2)
 part("sticks", "plastic_black", [box(0.12, 0.10, 0.50, (0.20 * k, 0.94, 1.37), 0.015) for k in SIDES], [tube([(0.20 * k, 0.94, 1.60), (0.20 * k, 0.90, 1.84)], 0.010, 8) for k in SIDES], [ball(0.024, (0.20 * k, 0.898, 1.855), 10) for k in SIDES], detail=0.5)
-eye, lit = beacon((0.34, 0.72, 2.782), 0.95)
-part("beacon_foot", "plastic_black", eye)
-part("beacon", "lamp_beacon", lit)
+beacons([(0.34, 0.72, 2.782)], "ribs", 0.95)
 part("lamp_boxes", "plastic_black", lamp_boxes)
 part("lamp_lens", "lamp_head", lamp_lens)
 mirrors = [mirror_head(0.98 * k, -0.56, 2.16, 0.18, 0.30) for k in SIDES]

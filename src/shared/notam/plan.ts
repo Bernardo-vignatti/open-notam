@@ -459,7 +459,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     const runway = airport.runways.find((r) => toRunway(given, r) <= HOLD), stand = airport.stands.find((x) => distance(x, given) < x.radius)
     const lanes = airport.taxiways.filter((t) => t.kind !== 'runway' && t.kind !== 'parking')
     const lane = lanes.map((t) => ({ t, off: toSegment(given, t) - t.width / 2 })).sort((a, b) => a.off - b.off)[0]
-    let at = given, heading = airport.runways[0]?.heading ?? 0, closed = !!s.shut || !!s.wide
+    let at = given, heading = airport.runways[0]?.heading ?? 0, closed = !!s.shut || !!s.wide, car: ObjectKind = 'pickup'
     if (runway) {
       const { ahead } = onRunway(runway, given)
       closed = runways.some(([c, r]) => {
@@ -475,6 +475,8 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
       closed ||= taxiways.some((c) => c.name === lane.t.name.toUpperCase())
     } else if (stand) {
       heading = stand.heading
+      // On the apron they come with the cart.
+      car = 'utility-cart'
       closed ||= stands.some(([, x]) => x === stand) || shutAprons.some(([, all]) => all.includes(stand))
     }
     if (!closed) return tell('still-open')
@@ -482,11 +484,11 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     const across = new Set(lanes.filter((t) => toSegment(at, t) < t.width / 2).map((t) => t.name)), others = openTaxiways.filter((t) => !across.has(t.name))
     const clear = (o: Point, room: number) => others.every((t) => toSegment(o, t) > t.width / 2 + room) && openRunways.every((r) => toRunway(o, r) > HOLD)
     const paved = (p: Point) => airport.taxiways.some((t) => toSegment(p, t) < t.width / 2) || airport.runways.some((r) => toRunway(p, r) === 0) || airport.stands.some((x) => distance(x, p) < x.radius)
-    const placed = groups.flatMap((g) => g.objects), around = loosen((s.wide ? AROUND_AIRCRAFT : s.hole && paved(at) ? AROUND_HOLE : AROUND_SPOT).props.map((p) => [p]), wordsOf(at)).flat()
+    const placed = groups.flatMap((g) => g.objects), around = loosen((s.wide ? AROUND_AIRCRAFT : s.hole && paved(at) ? AROUND_HOLE : AROUND_SPOT).props.map((p) => [p.kind === 'pickup' ? { ...p, kind: car } : p]), wordsOf(at)).flat()
     const ways = [0, 180, 90, 270].map((turn) => build(around, at, heading + turn))
-    const fits = ways.find((g) => g.every((o) => o.kind !== 'pickup' || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
+    const fits = ways.find((g) => g.every((o) => o.kind !== car || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
     // With no room for the car, the cones stay.
-    const kept = (fits ?? ways[0].filter((o) => o.kind !== 'pickup')).filter((o) => clear(o, 1))
+    const kept = (fits ?? ways[0].filter((o) => o.kind !== car)).filter((o) => clear(o, 1))
     if (kept.length < 3) tell('in-the-way')
     else add(kept, s.source)
   }

@@ -148,6 +148,9 @@ describe('something in the way', () => {
     const o = where('DISABLED ACFT ON STAND 51')
     expect(o.length).toBeGreaterThan(8)
     for (const x of o) expect(metres(x).north).toBeLessThan(-200 - 11.5)
+    // On the apron they come with the cart, and everywhere else with the pickup.
+    const cars = (text: string) => plan(text).objects.map((x) => x.kind).filter((k) => k === 'pickup' || k === 'utility-cart')
+    expect([cars('DISABLED ACFT ON STAND 51'), cars('DISABLED ACFT BLOCKING TWY A AT INT TWY B')]).toEqual([['utility-cart'], ['pickup']])
   })
   it('stays in the list without a place, on pavement in use, or on an open runway', () => {
     expect(['DISABLED ACFT ON TWY A', 'STANDING WATER ON TWY A AT INT TWY B', 'DISABLED ACFT ON RWY 09/27 AT TWY A2', `CRANE LGT U/S`, 'OBST ERECTED 300M N OF THR 09 HGT 40M'].map((t) => { const p = plan(t); return [p.objects.length, p.problems.map((x) => `${x.what} ${x.name}`)] }))

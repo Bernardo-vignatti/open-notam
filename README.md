@@ -28,7 +28,7 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="A stand under repair beside the terminal: a fence, a backhoe loader, a van, a generator and workers, with an airliner at the next gate"><br><b>Closed stands and taxiways</b><br>Fences, barriers or cones, depending on how long it lasts.</td>
-<td valign="top"><img src="docs/see-night.jpg" alt="The same resurfacing at night, under light towers, with the lamps of the cones lit"><br><b>Nights too</b><br>Light towers, headlights and lamps that flash at the pace of the real ones.</td>
+<td valign="top"><img src="docs/see-night.jpg" alt="The same resurfacing at night, under light towers, with the lamps of the cones lit"><br><b>Nights too</b><br>Light towers, headlights, and warning lamps that work as the real ones do: mirrors that turn, flash tubes, LEDs in turns.</td>
 </tr>
 </table>
 
@@ -76,7 +76,7 @@ NOTAMs ──> reader ──> planner ──> module ──> objects in MSFS
 
 The reader and the planner run in the panel. The module, also inside the simulator, reads the scenery, creates the objects and removes them. The layout is the one of the scenery you have loaded, so objects follow the runways you see.
 
-The 46 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
+The 49 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 </details>
 

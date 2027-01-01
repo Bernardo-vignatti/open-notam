@@ -17,6 +17,8 @@ import numpy as np
 from mathutils import Matrix, Vector, noise  # noqa: F401
 from mathutils.bvhtree import BVHTree  # noqa: F401
 
+from moves import spinner, spun  # noqa: F401
+
 faulthandler.dump_traceback_later(600, exit=True)
 sys.excepthook = lambda *e: (traceback.print_exception(*e), sys.stderr.flush(), os._exit(1))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -498,7 +500,6 @@ FINISHES = {
     "carpaint_white": dict(color=(0.86, 0.87, 0.87), rough=0.22),
     "carpaint_yellow": dict(color=(0.93, 0.62, 0.05), rough=0.24),
     "carpaint_black": dict(color=(0.045, 0.045, 0.050), rough=0.28),
-    "carpaint_green": dict(color=(0.050, 0.215, 0.195), rough=0.20),
     "carpaint_orange": dict(color=(0.86, 0.33, 0.04), rough=0.30),
     "paint_orange": dict(color=(0.76, 0.28, 0.04), rough=0.42),
     "paint_white": dict(color=(0.80, 0.80, 0.78), rough=0.4),
@@ -556,6 +557,8 @@ FINISHES = {
     "earth_mix": dict(color=(0.175, 0.170, 0.165), rough=0.80),
     "earth_stone": dict(color=(0.50, 0.47, 0.43), rough=0.95),
     "glass_clear": dict(color=(0.10, 0.13, 0.13), rough=0.05, alpha=0.42),
+    "glass_amber": dict(color=(1.0, 0.57, 0.02), rough=0.05, alpha=0.50),
+    "glass_red": dict(color=(0.80, 0.012, 0.010), rough=0.05, alpha=0.48),
     "glass_lens": dict(color=(0.75, 0.80, 0.82), rough=0.04, alpha=0.14),
     "fabric_navy": dict(color=(0.115, 0.145, 0.205), rough=0.92),
     "fabric_grey": dict(color=(0.40, 0.42, 0.44), rough=0.9),
@@ -599,6 +602,7 @@ FINISHES = {
     "lamp_amber": dict(color=(0.93, 0.42, 0.03), rough=0.14, glow=(0.42, 0.27, 0.03)),
     "lamp_red": dict(color=(0.75, 0.01, 0.01), rough=0.10, glow=(0.95, 0.02, 0.01)),
     "lamp_wand": dict(color=(0.95, 0.36, 0.03), rough=0.25, glow=(0.95, 0.50, 0.06)),
+    "lamp_dark": dict(color=(0.62, 0.30, 0.03), rough=0.10, glow=(0, 0, 0)),
     "lamp_beacon": dict(color=(0.96, 0.56, 0.04), rough=0.10, glow=(0.98, 0.64, 0.12)),
 }
 
@@ -629,6 +633,14 @@ carrier = [None]
 def carried_by(joint):
     """The parts from here on go with this joint of the machine (see moves.py), or with none."""
     carrier[0] = joint
+
+
+def facing(m, point, way, marks):
+    """A lamp or its lens, with what the painter needs to draw its optics: a point on its axis, the way it looks, and how many ribs go round it. Rings and points of light are drawn on its face.
+    From 1000 on, the rest is how many columns of light points go round it. From 2000 on, points of light lie on its face, so many millimetres apart, and there are no rings. 3000 is smooth, like a bulb."""
+    for name, v in (("_AXIS", Vector(point)), ("_WAY", Vector(way).normalized() * marks)):
+        m.attributes.new(name, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", list(v) * len(m.vertices))
+    return m
 
 
 def part(name, look, *many, sharp=32, at=None, detail=1.0, wipe=None, moves=None):
@@ -687,6 +699,7 @@ def save():
     bpy.ops.object.select_all(action="SELECT")
     count = sum(len(o.data.polygons) for o in scene.objects)
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_normals=True, export_extras=True, export_attributes=True)
+    spun(path)
     print("MADE", len(scene.objects), "parts", count, "faces")
     sys.stdout.flush()
     os._exit(0)

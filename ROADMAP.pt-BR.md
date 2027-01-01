@@ -17,23 +17,29 @@
 <td width="50%" valign="top"><img src="docs/works.jpg" alt="Obra de drenagem numa taxiway fechada, com vala, tubos, escavadeira e trabalhadores"><br><b>Obras que seguem o aviso</b><br>Cada tipo tem a sua cena, e ela avança com os dias.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/night.webp" width="100%" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo"><br><b>Luzes</b><br>Tudo o que pisca tem o ritmo do de verdade, e os faróis acendem à noite.</td>
+<td colspan="2"><img src="docs/night.webp" width="100%" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo"><br><b>Luzes</b><br>Os sinalizadores funcionam como os de verdade: espelho que gira, estrobo, LEDs que se revezam. Os faróis acendem à noite.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio: caminhonete, van, guindaste, caminhão, rolo, X iluminado, pá carregadeira, escavadeira, torre de iluminação e pessoas trabalhando"><br><b>46 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio: caminhonete, van, guindaste, caminhão, rolo, X iluminado, pá carregadeira, escavadeira, torre de iluminação e pessoas trabalhando"><br><b>49 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
 </tr>
 </table>
 
-## O que vem no beta
+## Pelo mundo
+
+<img src="docs/world.pt-BR.png" width="100%" alt="Mapa-múndi: as Américas estão na beta. Reino Unido e Irlanda, Europa, Japão e Oceania estão em pesquisa. África, Oriente Médio e o resto da Ásia ficam para mais adiante.">
+
+As obras não são iguais em todo lugar: as máquinas, as barreiras e o jeito de montar o canteiro mudam de um país para o outro. Cada região vai ter o seu próprio estilo. A beta tem o das Américas, e até os outros ficarem prontos ele vale para o mundo todo.
+
+## O que vem na beta
 
 - **Sem instalador:** uma pasta para copiar na Community.
 - **Painel na barra do jogo:** os avisos do aeroporto e o que cada um colocou.
 - **Do seu jeito:** você escolhe o que aparece e em que quantidade.
 - **Sem chave de API:** só o seu nome de usuário do SimBrief, ou o texto do aviso.
 
-## Depois do beta
+## Depois da beta
 
-Mais veículos e MSFS 2024.
+O estilo de cada região, mais veículos e MSFS 2024.
 
 <div align="center">
 

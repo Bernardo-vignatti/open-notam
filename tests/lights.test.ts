@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { lampsOf, type Lamp } from '../scripts/lamps.ts'
-import { apart, atOnce, glowOf, lightsOf, turnsOf, withLights } from '../scripts/lights.ts'
+import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, type Glow } from '../scripts/lights.ts'
 import type { Model } from '../scripts/lods.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'open-notam-'))
@@ -84,6 +84,33 @@ describe('the lights of an object', () => {
   })
 })
 
+describe('lamps that work as the real ones do', () => {
+  const spin = (x: number, joint: string): Lamp => ({ ...lamp('beacon_0', 'lamp_beacon', x, 3, 1), joint })
+
+  it('have a mirror that turns with a beam that never goes off, and flash only when they are far away', () => {
+    const all = lightsOf('dump-truck', [spin(-0.8, 'spin_0'), spin(0.8, 'spin_1'), lamp('bulbs', 'lamp_head', 0, 1, 3)]), made = withLights(roof(), all).gltf.nodes.slice(1) as { extensions: { ASOBO_macro_light: Record<string, unknown> } }[]
+    expect(made[0].extensions.ASOBO_macro_light).toMatchObject({ flash_frequency: 0, flash_duration: 0, cone_angle: 85 })
+    expect(all.slice(0, 2).map((l) => [l.joint, l.back])).toEqual([['spin_0', false], ['spin_1', false]])
+    expect(turnsOf(all)).toEqual([])
+    const afar = fromAfar(all, () => 'house')
+    expect(turnsOf(afar)).toEqual([{ name: 'flash_0', joint: 'house', glow: { every: 0.8, on: [[0, 0.25]] } }])
+  })
+
+  it('flash twice in a row, with one light for both', () => {
+    const [light] = lightsOf('roller', [lamp('strobe', 'lamp_beacon', 0, 3, 0)]), { every, on } = turnsOf([light])[0].glow
+    expect(every).toBeCloseTo(60 / light.pace![0]); expect(on).toHaveLength(2)
+    expect(on[1][1]).toBeCloseTo(light.pace![1])
+  })
+
+  it('flash one half after the other, and the light goes with each half', () => {
+    // A low lamp has both in one place, and a light bar has one at each end.
+    const low = lightsOf('pickup', [lamp('led_a', 'lamp_beacon', -0.05, 2, 0), lamp('led_b', 'lamp_beacon', 0.05, 2, 0)]), bar = lightsOf('van', [lamp('bar_a', 'lamp_beacon', -0.4, 2, 0), lamp('bar_b', 'lamp_beacon', 0.4, 2, 0)])
+    expect(low.map((l) => [l.pace, l.wait])).toEqual([[[150, 0.22], 0]])
+    expect(bar.map((l) => [l.pace, l.wait])).toEqual([[[75, 0.22], 0], [[75, 0.22], 0.4]])
+    for (const all of [low, bar]) expect(turnsOf(all).map((t) => t.glow.on[0][0])).toEqual([0, 0.4])
+  })
+})
+
 /** Two triangles on one picture, at the two first lamps of the van's bar, and a big one that is the roof under them. */
 function roof(): Model {
   const flat = (x: number, y: number, z: number, r: number) => [x - r, y, z - r, x - r, y, z + r, x + r, y, z]
@@ -120,7 +147,7 @@ describe('a model with its lights', () => {
     expect(apart(model, lights, () => false, 0.02).pieces).toHaveLength(1)
   })
 
-  it('stays as it was without lights', () => { const model = roof(); expect(withLights(model, [])).toBe(model); expect(glowOf([])).toEqual([]); expect(glowOf(lights.filter((l) => l.night))).toEqual([]) })
+  it('stays as it was without lights', () => { const model = roof(); expect(withLights(model, [])).toBe(model); expect(glowOf([])).toEqual([]); expect(turnsOf(lights.filter((l) => l.night))).toEqual([]) })
 })
 
 /** As much of the simulator's reverse Polish as the glow uses. */
@@ -134,6 +161,15 @@ function run(code: string, now: number, kept: Record<string, number>) {
     else if (word === 'if{') { if (!stack.pop()) i = words.indexOf('}', i) }
     else if (word === '==') two((a, b) => +(a === b))
     else if (word === '<') two((a, b) => +(a < b))
+    else if (word === '>=') two((a, b) => +(a >= b))
+    else if (word === 'and') two((a, b) => +(!!a && !!b))
+    else if (word === 'or') two((a, b) => +(!!a || !!b))
+    else if (word === 'min') two(Math.min)
+    else if (word === 'max') two(Math.max)
+    else if (word === '*') two((a, b) => a * b)
+    else if (word === '/') two((a, b) => a / b)
+    else if (word === 'sp0') kept.zero = stack.pop()!
+    else if (word === 'l0') stack.push(kept.zero)
     else if (word === '+') two((a, b) => a + b)
     else if (word === '-') two((a, b) => a - b)
     else if (word === '%') two((a, b) => a % b)
@@ -143,21 +179,33 @@ function run(code: string, now: number, kept: Record<string, number>) {
   return stack.pop()!
 }
 
+/** How bright the glass should be at a moment, from 0 to 1. */
+const bright = ({ every, on, fade = 0 }: Glow, t: number) => Math.max(...on.map(([from, to]) => {
+  const at = ((t % every) + every) % every
+  return fade ? Math.min(1, Math.max(0, (at - from) / fade)) * Math.min(1, Math.max(0, (to + fade - at) / fade)) : +(at >= from && at < to)
+}))
+
 describe('the glow of the glass', () => {
-  it.each([['a van', lights], ['the X', lightsOf('runway-x', CROSS)], ['an arrow board', lightsOf('arrow-board', [lamp('beacon', 'lamp_beacon', 0, 2, 0)])]])('is on when the light of %s is on, from the moment it appears and two hours later', (_, all) => {
-    const xml = glowOf(all).join('\n'), codes = [...xml.matchAll(/<Component ID="Flash_(\d)" Node="flash_\1">\s*<EmissiveFactor>\s*<Parameter>\s*<Code>(.*?)<\/Code>/g)].map((m) => m[2].replaceAll('&lt;', '<').replaceAll('&gt;', '>'))
-    expect(codes).toHaveLength(turnsOf(all).length)
-    turnsOf(all).forEach(({ wait }, i) => {
-      const [times, on] = all.find((l) => l.pace && l.wait === wait)!.pace!, every = 60 / times, kept = {}
-      let wrong = 0, lit = 0
+  it.each([
+    ['a van', lights], ['the X', lightsOf('runway-x', CROSS)], ['an arrow board', lightsOf('arrow-board', [lamp('beacon', 'lamp_beacon', 0, 2, 0)])],
+    ['a roller', lightsOf('roller', [lamp('strobe', 'lamp_beacon', 0, 3, 0)])], ['a pickup', lightsOf('pickup', [lamp('led_a', 'lamp_beacon', -0.05, 2, 0), lamp('led_b', 'lamp_beacon', 0.05, 2, 0)])],
+  ])('is what it should be on %s, from the moment it appears and two hours later', (_, all) => {
+    const turns = turnsOf(all), xml = glowOf(turns).join('\n'), codes = [...xml.matchAll(/<Component ID="Flash_(\d)" Node="flash_\1">\s*<EmissiveFactor>\s*<Parameter>\s*<Code>(.*?)<\/Code>/g)].map((m) => m[2].replaceAll('&lt;', '<').replaceAll('&gt;', '>'))
+    expect(codes).toHaveLength(turns.length)
+    turns.forEach(({ glow }, i) => {
+      const kept = {}
+      let wrong = 0, lit = 0, out = 0
       for (let frame = 0; frame < 1000; frame++) {
-        const t = frame / 50 + 0.003 + (frame < 500 ? 0 : 7200), want = ((t - wait) % every + every) % every < on
+        const t = frame / 50 + 0.003 + (frame < 500 ? 0 : 7200), want = bright(glow, t)
         if (!frame) run(codes[i], 1234.5, kept)
-        if (!!run(codes[i], 1234.5 + t, kept) !== want) wrong++
-        if (want) lit++
+        if (Math.abs(run(codes[i], 1234.5 + t, kept) - want) > 1e-3) wrong++
+        if (want === 1) lit++
+        if (!want) out++
       }
-      expect(lit).toBeGreaterThan(200)
+      expect(lit).toBeGreaterThan(120); expect(out).toBeGreaterThan(120)
       expect(wrong).toBe(0)
+      // Where the glass is lit, so is a light.
+      for (let t = 0; t < glow.every; t += 0.01) if (bright({ ...glow, fade: 0 }, t)) expect(all.filter((l) => l.pace).some(({ pace, wait }) => ((t - wait + 60) % (60 / pace![0])) <= pace![1] + 0.011 || (60 / pace![0]) - ((t - wait + 60) % (60 / pace![0])) < 0.011)).toBe(true)
     })
   })
 })

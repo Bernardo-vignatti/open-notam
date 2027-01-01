@@ -88,14 +88,94 @@ def work_lamp(x, y, z, flip=1, tilt=12):
     lens = box(0.110, 0.006, 0.080, (0, -0.028, 0), 0.002)
     for m in (body, lens):
         m.transform(turn_)
-    return body, lens
+    return body, facing(lens, turn_ @ Vector((0, -0.028, 0)), turn_.to_3x3() @ Vector((0, -1, 0)), 2024)
 
 
-def beacon(p, size=1.0):
-    """An amber flashing lamp: its foot, and the part that lights."""
-    s = size
-    return (turned([(-0.02, 0), (-0.02, 0.085 * s), (0.035 * s, 0.080 * s), (0.045 * s, 0.072 * s), (0.045 * s, 0)], 24, "z", p),
-            turned([(0.044 * s, 0), (0.044 * s, 0.066 * s), (0.060 * s, 0.070 * s), (0.125 * s, 0.064 * s), (0.158 * s, 0.046 * s), (0.170 * s, 0.020 * s), (0.170 * s, 0)], 24, "z", p))
+def light_bar(modules, size, colour="amber", tag=""):
+    """What shines inside a light bar: blocks of LEDs in a mirrored frame. modules: (x, y, z, which way it looks: -1 or 1 along Y). size: wide, high."""
+    w, h = size
+    for name, side in (("bar_a", -1), ("bar_b", 1)):  # one half flashes, and then the other
+        part(name + tag, "lamp_beacon" if colour == "amber" else "lamp_red", [facing(box(w - 0.010, 0.010, h - 0.010, (x, y + 0.004 * k, z)), (x, y, z), (0, k, 0), 2011) for x, y, z, k in modules if x * side > 0], detail=1.4)
+    part("bar_mirrors" + tag, "chrome_mirror", [box(w, 0.012, h, (x, y, z)) for x, y, z, _ in modules], detail=0.8)
+
+
+def beacons(spots, style="ribs", s=1.0, colour="amber", tag=""):
+    """Warning lamps with a clear lens, each standing on one of the spots: a foot, a coloured lens, and what shines inside it. s: how big, 1 is 0.13 m wide and 0.17 m high.
+    ribs: an upright ribbed lens over a flash tube, its foot screwed down by two ears. It flashes twice, very fast, and waits. dome: a fluted dome in a clamp, over a bulb with a mirror that turns round it.
+    leds: a smooth dome over a column of LEDs, which light up one side after the other. low: wide and flat, over eight mirrors that look all around, four of which flash and then the other four.
+    What each does is in scripts/lights.ts, by the name of its part or its joint."""
+    foot, glass, chrome, screws, lit = [], [], [], [], {}
+    shines = "lamp_beacon" if colour == "amber" else "lamp_red"
+    for n, p in enumerate(spots):
+        up = lambda outline, segs=24: turned([(h * s, r * s) for h, r in outline], segs, "z", p)  # noqa: E731
+        put = lambda m, x=0.0, y=0.0, z=0.0: move(m, p[0] + x * s, p[1] + y * s, p[2] + z * s)  # noqa: E731
+        lens = lambda outline, ribs, segs=28: facing(up([*outline, (outline[0][0] + 0.002, 0)], segs), p, (0, 0, 1), ribs)  # noqa: E731
+        lamp = lambda m, marks, way=(0, 0, 1), at=p: facing(m, at, way, marks)  # noqa: E731
+        if style == "ribs":
+            foot += [up([(-0.020, 0), (-0.020, 0.079), (0.004, 0.079), (0.009, 0.071), (0.046, 0.070), (0.049, 0.074), (0.056, 0.074), (0.056, 0)]), put(bevel(box(0.215 * s, 0.074 * s, 0.010 * s), (lambda q, d: abs(d.z) > 0.9, 0.014 * s), segs=2), z=0.002)]
+            foot += [put(prism([(0.066 * k * s, 0.005 * s), (0.094 * k * s, 0.005 * s), (0.066 * k * s, 0.036 * s)][::k], "y", -0.0035 * s, 0.0035 * s), y=0.022 * j) for k in SIDES for j in SIDES]
+            screws += [put(cyl(0.0068 * s, 0.006 * s, "z", segs=6), 0.093 * k, 0, 0.009) for k in SIDES]
+            glass.append(lens([(0.052, 0.0705), (0.061, 0.0705), (0.063, 0.0665), (0.152, 0.0640), (0.163, 0.0585), (0.168, 0.0480), (0.169, 0.0)], 66))
+            chrome.append(up([(0.056, 0), (0.056, 0.060), (0.061, 0.060), (0.066, 0.030), (0.066, 0)], 16))
+            lit.setdefault("strobe", []).append(lamp(up([(0.066, 0), (0.066, 0.019), (0.140, 0.019), (0.146, 0.012), (0.146, 0)], 12), 1006))
+        elif style == "dome":
+            foot.append(up([(-0.020, 0), (-0.020, 0.064), (0.010, 0.064), (0.046, 0.0705), (0.046, 0)]))
+            foot.append(up([(0.046, 0), (0.046, 0.030), (0.060, 0.030), (0.060, 0)], 12))
+            screws.append(put(cyl(0.0060 * s, 0.008 * s, "y", segs=8), 0, -0.0755, 0.0535))
+            glass.append(lens([(0.045, 0.0735), (0.047, 0.0755), (0.060, 0.0755), (0.063, 0.0690), (0.120, 0.0655), (0.146, 0.0570), (0.163, 0.0400), (0.172, 0.0180), (0.174, 0.0)], 22))
+            # The mirror is behind the bulb at rest, and throws its light to the front. Seen from behind it is dark: that is why one of these seems to flash.
+            bowl = lambda r: [(r * s * cos(a), r * s * sin(a)) for a in range(20, 161, 20)]  # noqa: E731
+            shell = lambda a, b, lo, hi: put(prism(bowl(a) + bowl(b)[::-1], "z", lo * s, hi * s))  # noqa: E731
+            joint = spinner(carrier[0], p, ahead=130 * n)
+            part(f"beacon_mirror{tag}_{n}", "chrome_mirror", shell(0.050, 0.046, 0.064, 0.140), up([(0.059, 0), (0.059, 0.053), (0.065, 0.053), (0.065, 0)], 20), detail=0.8, sharp=50, moves=joint)
+            part(f"beacon{tag}_{n}", shines, lamp(shell(0.0462, 0.0445, 0.066, 0.138), 3000), lamp(up([(0.060, 0), (0.060, 0.011), (0.085, 0.011), (0.098, 0.018), (0.116, 0.018), (0.128, 0.010), (0.131, 0)], 10), 3000), detail=1.5, sharp=62, moves=joint)
+        elif style == "leds":
+            foot.append(up([(-0.020, 0), (-0.020, 0.081), (0.020, 0.081), (0.024, 0.077), (0.036, 0.077), (0.036, 0)]))
+            screws += [put(cyl(0.0048 * s, 0.005 * s, "z", segs=6), 0.0735 * cos(a), 0.0735 * sin(a), 0.045) for a in (45, 165, 285)]
+            glass.append(lens([(0.034, 0.0785), (0.043, 0.0785), (0.046, 0.0700), (0.060, 0.0680), (0.128, 0.0645), (0.150, 0.0570), (0.163, 0.0430), (0.169, 0.0220), (0.170, 0.0)], 0))
+            # Three sides of the column are on and five are off. It jumps by one side at a time, and as they are all alike it is only the light that goes round.
+            side = lambda a, b: put(prism([(0, 0)] + [(0.045 * s * cos(-157.5 + 45 * q), 0.045 * s * sin(-157.5 + 45 * q)) for q in range(a, b + 1)], "z", 0.046 * s, 0.140 * s))  # noqa: E731
+            joint = spinner(carrier[0], p, steps=8, ahead=135 * n)
+            part(f"beacon{tag}_{n}", shines, lamp(side(0, 3), 1024), detail=1.5, moves=joint)
+            part(f"beacon_off{tag}_{n}", "lamp_dark", lamp(side(3, 8), 1024), detail=1.5, moves=joint)
+            chrome.append(up([(0.036, 0), (0.036, 0.062), (0.046, 0.062), (0.046, 0)], 16))
+            foot.append(up([(0.139, 0), (0.139, 0.050), (0.144, 0.050), (0.144, 0)], 8))
+        else:
+            foot.append(up([(-0.020, 0), (-0.020, 0.128), (-0.008, 0.131), (0.010, 0.118), (0.022, 0.112), (0.022, 0)], 24))
+            glass.append(lens([(0.021, 0.1110), (0.030, 0.1120), (0.036, 0.1070), (0.072, 0.1000), (0.088, 0.0900), (0.097, 0.0700), (0.101, 0.0350), (0.101, 0.0)], 0, 24))
+            chrome.append(put(prism(circle(0.090 * s, segs=8), "z", 0.022 * s, 0.085 * s)))
+            for k in range(8):
+                a = 22.5 + 45 * k
+                turn_ = Matrix.Translation(Vector(p) + Vector((0, 0, 0.0535 * s))) @ Matrix.Rotation(rad(a), 4, "Z") @ Matrix.Translation((0.083 * s, 0, 0))
+                dish = turned([(0.0003 * s, 0), (0.0003 * s, 0.0285 * s), (0.0072 * s, 0.0290 * s), (0.0012 * s, 0.0150 * s), (0.0012 * s, 0)], 9, "x")
+                shine = cyl(0.0130 * s, 0.0045 * s, "x", (0.0025 * s, 0, 0), 6)
+                for m, marks in ((dish, 24), (shine, 3000)):
+                    m.transform(turn_)
+                    lit.setdefault("led_a" if cos(a) < 0 else "led_b", []).append(lamp(m, marks, (cos(a), sin(a), 0), tuple(turn_ @ Vector((0, 0, 0)))))
+            screws += [put(cyl(0.0045 * s, 0.005 * s, "z", segs=6), 0.1215 * cos(a), 0.1215 * sin(a), 0.012) for a in (22.5, 142.5, 262.5)]
+    part("beacon_foot" + tag, "plastic_black", foot, detail=0.9)
+    part("beacon_lens" + tag, "glass_" + colour, glass, sharp=50)
+    if chrome:
+        part("beacon_mirror" + tag, "chrome_mirror", chrome, detail=0.8)
+    for name, inside in lit.items():
+        part(name + tag, shines, inside, detail=1.5, sharp=62)
+    part("beacon_screws" + tag, "metal_zinc", screws, detail=0.5, sharp=62)
+
+
+def flasher(x, y, z, colour="amber", s=1.0, tag="", foot=True):
+    """The lamp of a cone or a barrier, lit by the sun's charge of the day: a round head that shines towards -Y and +Y, on a battery box that stands at z. 0.34 m high with s=1."""
+    at = lambda m: move(m, x, y, z)  # noqa: E731
+    R, H = 0.090 * s, 0.215 * s  # the head, and its middle
+    poly = lambda pts: [(a * s, b * s) for a, b in pts]  # noqa: E731
+    shell = [bevel(prism(poly([(-0.060, 0), (0.060, 0), (0.060, 0.050), (0.034, 0.080), (-0.034, 0.080), (-0.060, 0.050)]), "y", -0.036 * s, 0.036 * s), (lambda q, d: True, 0.007 * s), segs=2)] if foot else []
+    shell += [turned([(0.078 * s, 0), (0.078 * s, 0.033 * s), (0.083 * s, 0.045 * s), (0.091 * s, 0.045 * s), (0.096 * s, 0.033 * s), (0.110 * s, 0.033 * s), (0.110 * s, 0)], 18, "z"), prism(poly([(-0.040, 0.094), (0.040, 0.094), (0.076, 0.160), (-0.076, 0.160)]), "y", -0.017 * s, 0.017 * s),
+              prism(poly([(-0.058, 0.270), (0.058, 0.270), (0.058, 0.318), (-0.058, 0.318)]), "y", -0.024 * s, 0.024 * s), turned([(-0.027 * s, 0), (-0.027 * s, R), (-0.023 * s, R + 0.006 * s), (0.023 * s, R + 0.006 * s), (0.027 * s, R), (0.027 * s, 0)], 30, "y", (0, 0, H))]
+    part("flasher" + tag, "plastic_yellow", [at(m) for m in shell], detail=1.1)
+    lens = [(0.0265, 0), (0.0265, 0.086), (0.0300, 0.086), (0.0320, 0.072), (0.0370, 0.064), (0.0410, 0.040), (0.0430, 0)]
+    made = [at(outwards(turned([(k * a * s, r * s) for a, r in lens], 26, "y", (0, 0, H)))) for k in SIDES]
+    part("beacon" + tag if colour == "amber" else "red" + tag, "lamp_beacon" if colour == "amber" else "lamp_red", [facing(m, (x, y, z + H), (0, k, 0), 48) for m, k in zip(made, SIDES)], detail=1.6)
+    part("flasher_screws" + tag, "metal_zinc", [at(cyl(0.0052 * s, 0.006 * s, "y", (0.0560 * i * s, 0.0310 * k * s, H + 0.0560 * j * s), 6)) for k in SIDES for i in SIDES for j in SIDES], detail=0.5)
+    part("flasher_cells" + tag, "plastic_gloss", at(box(0.104 * s, 0.040 * s, 0.004 * s, (0, 0, 0.3195 * s))), at(tube([(0.055 * s, 0, 0.300 * s), (0.084 * s, 0, 0.292 * s), (0.104 * s, 0, 0.235 * s)], 0.0060 * s, 6)), *([at(box(0.018 * s, 0.006 * s, 0.018 * s, (0, -0.0365 * s, 0.040 * s)))] if foot else []), detail=0.7)
 
 
 def mirror_head(x, y, z, wide, tall, k=1):

@@ -1,7 +1,7 @@
 # texture: 4096
 # Wheel loader of the 18 t class, taking gravel and tipping it farther on: big tyres, articulated frame, lift arms with a Z linkage, curved cab, sloping hood. Metres, Z up, the bucket leads to -Y.
-# joined: roof cab, cross pins, frame_f pins, arms pins, arms cross, cross cross, tower pins, crank pins, crank cross, rams pins, rods rams, link pins, ears pins, pins ram_eyes, crank ram_eyes, stones gravel, stones bucket, ears gravel, ears stones, ears bucket, bucket bucket, frame_f axles, frame_f tower, frame_f frame_f, frame_r frame_r, frame_r axles, axles axles, axles rim, axles hub, hub rim, hub nut, joint joint, joint frame_f, joint frame_r, joint pins, tower tower, hood frame_r, fenders hood, platform frame_r, cab_floor cab, wheel dash, wheel wheel, sticks sticks, stack hood, steps steps, steps platform, rails platform, rails rails, tail frame_r, gravel bucket, crank crank, fenders_f fenders_f, tail tail, platform platform, tail_words tail
-from kit import *
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, roof cab, cross pins, frame_f pins, arms pins, arms cross, cross cross, tower pins, crank pins, crank cross, rams pins, rods rams, link pins, ears pins, pins ram_eyes, crank ram_eyes, stones gravel, stones bucket, ears gravel, ears stones, ears bucket, bucket bucket, frame_f axles, frame_f tower, frame_f frame_f, frame_r frame_r, frame_r axles, axles axles, axles rim, axles hub, hub rim, hub nut, joint joint, joint frame_f, joint frame_r, joint pins, tower tower, hood frame_r, fenders hood, platform frame_r, cab_floor cab, wheel dash, wheel wheel, sticks sticks, stack hood, steps steps, steps platform, rails platform, rails rails, tail frame_r, gravel bucket, crank crank, fenders_f fenders_f, tail tail, platform platform, tail_words tail, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seat* seat*, belts *, buckles *
+from cab import *
 from moves import Load, Ram, about, carried, far as span, meet, moving, on, side_of, slid, smoothly
 
 R, FA, RA, TRACK = 0.80, -1.72, 1.55, 1.04      # tyres, front and rear axle, half the track
@@ -184,15 +184,15 @@ part("roof", "paint_yellow", top, detail=1.3, sharp=40)
 part("handles", "plastic_black", cab_bend([box(0.018, 0.10, 0.028, (0.747 * k, 0.44, 1.84), 0.005) for k in SIDES]))
 part("wiper", "plastic_black", wiper(at_, 0.10, 0.02, 0.40, (0.05, 0.10), (-0.02, 0.80)))
 part("cab_floor", "plastic_dash", cab_bend(box(1.40, 1.42, 0.03, (0, 0.24, 1.672)), fine=False), detail=0.5)
-soft, stand = seat(0, 0.42, 2.10)
+soft, stand = driver_seat(0, 0.42, 2.10, 0.480)
 part("seat", "fabric_seat", soft, detail=0.6)
-part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.26, (0, 0.42, 1.81)), [bevel(box(0.12, 0.44, 0.16, (0.34 * k, 0.34, 2.10)), (lambda p, d: True, 0.025), segs=2) for k in SIDES], [box(0.09, 0.09, 0.36, (0.34 * k, 0.40, 1.85)) for k in SIDES], detail=0.5)
+part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.32, (0, 0.42, 1.84)), [bevel(box(0.12, 0.44, 0.16, (0.34 * k, 0.34, 2.10)), (lambda p, d: True, 0.025), segs=2) for k in SIDES], [box(0.09, 0.09, 0.36, (0.34 * k, 0.40, 1.85)) for k in SIDES], detail=0.5)
 part("dash", "plastic_dash", bevel(box(0.44, 0.20, 0.30, (0, -0.32, 2.20)), (lambda p, d: True, 0.04), segs=2), tube([(0, -0.32, 2.08), (0, -0.36, 1.68)], 0.06, 12), detail=0.6)
-part("wheel", "plastic_black", [move(rot(m, 34), 0, -0.16, 2.40) for m in (torus(0.195, 0.015, segs=26, sides=7), cyl(0.055, 0.045, "z", (0, 0, -0.005), 16, 0.012), box(0.36, 0.036, 0.016, r=0.006), box(0.036, 0.18, 0.016, (0, -0.09, 0), 0.006))], tube([(0, -0.28, 2.26), (0, -0.17, 2.39)], 0.026), detail=0.5)
+steering(0, -0.16, 2.400, 34, 0.195, (0, -0.3, 2.23))
+instruments(0, -0.2230, 2.300, 12, 0.300, 0.080)
+pedals(0, -0.330, 1.800, 2)
 part("sticks", "plastic_black", [tube([(-0.34 + 0.05 * i, 0.18, 2.16), (-0.34 + 0.05 * i, 0.16, 2.30)], 0.010, 8) for i in (0, 1)], [ball(0.022, (-0.34 + 0.05 * i, 0.158, 2.315), 10) for i in (0, 1)], detail=0.5)
-eye, lit = beacon((0, 0.58, 3.411), 0.95)
-part("beacon_foot", "plastic_black", eye)
-part("beacon", "lamp_beacon", lit)
+beacons([(0, 0.58, 3.411)], "ribs", 0.95)
 lamps = [work_lamp(0.78 * k, -0.93, 1.62, 1, 4) for k in SIDES]
 part("lamp_boxes", "plastic_black", lamp_boxes, [a for a, _ in lamps], [tube([(0.78 * k, -0.90, 1.57), (0.70 * k, -0.86, 1.48), (0.605 * k, -0.86, 1.48)], 0.016, 8, 0.03) for k in SIDES])
 part("lamp_lens", "lamp_head", lamp_lens, [b for _, b in lamps])

@@ -1,7 +1,7 @@
 # texture: 4096
 # Airfield operations pickup, double cab: yellow with large black checks, three amber beacons, a sports bar, and a winch behind its bull bar. Metres, Z up, it drives to -Y.
-# joined: checks cab, bull cab, bumper_low cab, hooks cab, skid cab, slashes bumper, beacon_feet tray, tray cab, bar_bolts sport_bar, tread tyre, liners bed, liners cab, words bed, bumper cab, frame cab, cowl wipers, disc disc, frame frame, gate_latch gate_latch, lamp_cover lamp_box, lamp_back lamp_box, mirrors mirrors, sport_bar sport_bar, slashes cab, wheel wheel, frame disc, bull bumper, bull bumper_low, bull winch, bull bull, winch winch, winch cable, bull intake, skid bumper_low, bull skid, bull frame, hooks bumper_low, bull plate_f
-from kit import *
+# joined: checks cab, bull cab, bumper_low cab, hooks cab, skid cab, slashes bumper, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tray cab, bar_bolts sport_bar, tread tyre, liners bed, liners cab, words bed, bumper cab, frame cab, cowl wipers, disc disc, frame frame, gate_latch gate_latch, lamp_cover lamp_box, lamp_back lamp_box, mirrors mirrors, sport_bar sport_bar, slashes cab, wheel wheel, frame disc, bull bumper, bull bumper_low, bull winch, bull bull, winch winch, winch cable, bull intake, skid bumper_low, bull skid, bull frame, hooks bumper_low, bull plate_f, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
+from cab import *
 
 W = 0.92              # half width of the straight drawing
 WF, WR = -1.60, 1.485  # axles
@@ -71,7 +71,7 @@ if LOD:
         part("body", "carpaint_yellow", rough([prism([(-2.45, 0.45), (-2.40, 1.07), (-1.21, 1.25), (2.62, 1.25), (2.62, 0.48)], "x", -W, W)]))
         part("cab", "glass_far", rough(prism([(-1.21, 1.25), (-0.45, 1.77), (0.78, 1.77), (0.95, 1.25)], "x", -W, W)))
         part("tyres", "tyre_road", [box(1.80, 0.70, 0.45, (0, w, 0.225)) for w in (WF, WR)])
-    part("beacon", "lamp_beacon", [cyl(0.060, 0.17, "z", (x, -0.16, 1.96), 6) for x in (-0.46, 0.25, 0.46)] if near else box(1.0, 0.12, 0.14, (0, -0.16, 1.95)))
+    part("beacon", "lamp_beacon", [cyl(0.095, 0.10, "z", (x, -0.16, 1.95), 6) for x in (-0.46, 0.215, 0.46)] if near else box(1.0, 0.16, 0.10, (0, -0.16, 1.94)))
     save()
 
 # --- Cab and nose, in one side profile
@@ -170,7 +170,7 @@ part("hooks", "metal_black", [tube([(k * 0.46 - 0.03, -2.25, 0.41), (k * 0.46 - 
 # --- Bull bar, and the winch it shelters
 D = 0.165  # how much closer to the nose than they were drawn
 part("bull", "carpaint_black", tube([(0.285, -2.62 + D, 0.452), (0.285, -2.835 + D, 0.462), (0.285, -2.865 + D, 0.60), (0.262, -2.845 + D, 0.905), (-0.262, -2.845 + D, 0.905), (-0.285, -2.865 + D, 0.60), (-0.285, -2.835 + D, 0.462), (-0.285, -2.62 + D, 0.452)], 0.031, 14, 0.13), box(0.62, 0.235, 0.014, (0, -2.775 + D, 0.424), 0.004), [box(0.05, 0.50, 0.070, (0.285 * k, -2.44 + D, 0.440)) for k in SIDES], [box(0.012, 0.20, 0.09, (0.240 * k, -2.775 + D, 0.470)) for k in SIDES])
-part("winch", "metal_black", [cyl(0.074, 0.100, "x", (0.180 * k, -2.765 + D, 0.512), 22, 0.012) for k in SIDES], [box(0.100, 0.13, 0.06, (0.180 * k, -2.765 + D, 0.456)) for k in SIDES], [box(0.28, 0.022, 0.024, (0, -2.765 + D + 0.055 * j, 0.572)) for j in SIDES], bevel(box(0.17, 0.10, 0.07, (0.14, -2.765 + D, 0.612)), (lambda p, d: True, 0.012), segs=2), [cyl(0.008, 0.012, "x", (0.233 * k, -2.765 + D + 0.050 * cos(a), 0.512 + 0.050 * sin(a)), 6) for k in SIDES for a in range(0, 360, 60)])
+part("winch", "metal_black", [cyl(0.074, 0.100, "x", (0.180 * k, -2.765 + D, 0.512), 16, 0.012) for k in SIDES], [box(0.100, 0.13, 0.06, (0.180 * k, -2.765 + D, 0.456)) for k in SIDES], [box(0.28, 0.022, 0.024, (0, -2.765 + D + 0.055 * j, 0.572)) for j in SIDES], bevel(box(0.17, 0.10, 0.07, (0.14, -2.765 + D, 0.612)), (lambda p, d: True, 0.012), segs=2), [cyl(0.008, 0.012, "x", (0.233 * k, -2.765 + D + 0.050 * cos(a), 0.512 + 0.050 * sin(a)), 6) for k in SIDES for a in range(0, 360, 60)], sharp=50)
 part("cable", "metal_zinc", outwards(turned([(-0.133 + 0.266 * i / 16, 0.050 + (0.006 if i % 2 else 0)) for i in range(17)] + [(0.133, 0.03), (-0.133, 0.03)], 14, "x", (0, -2.765 + D, 0.512))), tube([(-0.03, -2.812 + D, 0.492), (-0.03, -2.930 + D, 0.480)], 0.0055, 7), detail=0.8)
 part("fairlead", "metal_black", frame(rect(0.24, 0.115, (0, 0.480), 0.01), rect(0.17, 0.055, (0, 0.480), 0.005), "y", -2.908 + D, -2.894 + D), [cyl(0.013, 0.17, "x", (0, -2.915 + D, 0.480 + 0.030 * k), 10) for k in SIDES], [box(0.03, 0.03, 0.05, (0.10 * k, -2.885 + D, 0.448)) for k in SIDES])
 part("hook", "metal_worn", tube([(-0.03, -2.925 + D, 0.480), (-0.03, -2.945 + D, 0.470), (-0.03, -2.950 + D, 0.425), (-0.005, -2.950 + D, 0.400), (0.020, -2.950 + D, 0.420), (0.014, -2.950 + D, 0.445)], 0.0085, 8, 0.02))
@@ -187,7 +187,7 @@ tub = cut(copy(bed), box(1.60, 1.46, 0.36, (0, 1.76, 0.565)), bevel(box(1.50, 1.
 part("bed", "carpaint_yellow", bend(tub), detail=1.7)
 FLOOR = 0.772
 part("bed_floor", "plastic_black", [cut(box(1.47, 1.40, 0.012, (0, 1.745, FLOOR + 0.006)), copy(arches[1]), copy(arches[3]))] + [box(0.075, 1.38, 0.014, (-0.49 + 0.196 * i, 1.745, FLOOR + 0.018), 0.005) for i in range(6)] + both(cut(prism(fillet([(1.05, FLOOR + 0.004), (1.95, FLOOR + 0.004), (1.95, 0.88, 0.06), (1.80, 0.965, 0.06), (1.17, 0.965, 0.06), (1.05, 0.88, 0.06)]), "x", 0.605, 0.735), copy(arches[3]))), detail=0.6)
-part("bed_rail", "trim_black", bend([box(0.095, 1.50, 0.016, (0.832 * k, 1.745, 1.250), 0.006) for k in SIDES] + [box(1.52, 0.070, 0.016, (0, 2.492, 1.250), 0.006), box(1.52, 0.045, 0.016, (0, 1.003, 1.250), 0.006)]))
+part("bed_rail", "trim_black", bend([box(0.095, 1.50, 0.016, (0.832 * k, 1.745, 1.250), 0.006, 1) for k in SIDES] + [box(1.52, 0.070, 0.016, (0, 2.492, 1.250), 0.006, 1), box(1.52, 0.045, 0.016, (0, 1.003, 1.250), 0.006, 1)]), sharp=50)
 part("gate_latch", "trim_black", bend([box(0.285, 0.012, 0.075, (0, 2.531, 1.115), 0.006), box(0.16, 0.022, 0.028, (0, 2.531, 1.125), 0.008)]))
 for name, look, low, high in (("tails", "lamp_tail", 0.822, 0.922), ("reverse", "lamp_white", 0.925, 0.977), ("turn_r", "lamp_amber", 0.980, 1.032), ("stops", "lamp_stop", 1.035, 1.148)):
     part(name, look, bend(both(common(box(0.149, 0.119, 0.329, (0.868, 2.492, 0.985), 0.012), box(0.3, 0.3, high - low, (0.9, 2.48, (low + high) / 2))))))
@@ -199,8 +199,8 @@ part("hitch", "metal_zinc", [box(0.06, 0.42, 0.05, (0, 2.57, 0.440), 0.006), cyl
 part("chevron", "stripe_yellow_black", bend(prism(fillet([(-0.59, 0.795, 0.02), (0.59, 0.795, 0.02), (0.59, 0.975, 0.02), (-0.59, 0.975, 0.02)]), "y", 2.527, 2.531)))
 
 # --- Sides: arches, steps, handles, mirrors, livery
-part("lips", "carpaint_yellow", bend([bevel(band(w, 0.016, -0.004, 0.474 if w == WF else 0.504, 0.885 * k, 0.9245 * k), (lambda p, d: abs(p.x) > 0.92 and abs(d.x) < 0.5, 0.004), segs=2, above=40) for w in (WF, WR) for k in SIDES], fine=False))
-part("liners", "plastic_black", [band(w, -0.001, -0.010, 0.43, 0.641 * k, 0.914 * k) for w in (WF, WR) for k in SIDES] + [common(box(0.010, 0.93, 0.44, (0.646 * k, w, 0.65)), prism(arch(w, -0.011), "x", -1, 1)) for w in (WF, WR) for k in SIDES], detail=0.4)
+part("lips", "carpaint_yellow", bend([bevel(band(w, 0.016, -0.004, 0.474 if w == WF else 0.504, 0.885 * k, 0.9245 * k), (lambda p, d: abs(p.x) > 0.92 and abs(d.x) < 0.5, 0.004), segs=1, above=40) for w in (WF, WR) for k in SIDES], fine=False), sharp=50)
+part("liners", "plastic_black", [band(w, -0.001, -0.010, 0.43, 0.641 * k, 0.914 * k) for w in (WF, WR) for k in SIDES] + [common(box(0.010, 0.93, 0.44, (0.646 * k, w, 0.65)), prism(arch(w, -0.011), "x", -1, 1)) for w in (WF, WR) for k in SIDES], detail=0.4, sharp=50)
 part("steps", "trim_black", bend([bevel(box(0.16, 1.80, 0.050, (0.880 * k, -0.065, 0.385)), (lambda p, d: True, 0.020), segs=3) for k in SIDES]))
 part("step_pads", "metal_aluminium", bend([box(0.095, 0.46, 0.006, (0.890 * k, y, 0.4125)) for k in SIDES for y in (-0.55, 0.38)]))
 part("step_arms", "metal_black", [box(0.42, 0.05, 0.035, (0.62 * k, y, 0.385)) for k in SIDES for y in (-0.7, 0.0, 0.62)], detail=0.4)
@@ -226,7 +226,7 @@ doors_ = [prism(offset(fillet(d), -0.0010), "x", k * 0.90, k * 0.97) for d in (f
 checks = common(cut(merged(checks), clear, [box(0.1, w - 0.004, h - 0.004, (k * 0.92, y, z)) for k in SIDES for y, z, w, h in (SIGN, NUMBER)], [prism(offset(fillet(g), 0.0003), "x", k * 0.8, k * 1.0) for g in (front_glass, rear_glass) for k in SIDES]), merged(doors_), under)
 part("checks", "carpaint_black", bend(checks), detail=1.3)
 part("signs", "plastic_plate", bend([prism(rect(w, h, (y, z), 0.012), "x", k * 0.920, k * 0.9235) for k in SIDES for y, z, w, h in (SIGN, NUMBER)]), detail=1.2)
-part("sign_rims", "plastic_gloss", bend([ring(rect(w - 0.012, h - 0.012, (y, z), 0.008), 0.005, "x", k * 0.9230, k * 0.9243) for k in SIDES for y, z, w, h in (SIGN, NUMBER)]), detail=0.5)
+part("sign_rims", "plastic_gloss", bend([ring(rect(w - 0.012, h - 0.012, (y, z), 0.008), 0.005, "x", k * 0.9230, k * 0.9243) for k in SIDES for y, z, w, h in (SIGN, NUMBER)]), detail=0.5, sharp=50)
 words = []
 for k in SIDES:
     for text, tall, y, z in (("AIRPORT", 0.066, SIGN[0], 0.810), ("OPERATIONS", 0.044, SIGN[0], 0.725), ("OP 07", 0.108, NUMBER[0], NUMBER[1])):
@@ -246,18 +246,22 @@ def bench(x, y, wide):
     return [move(rot(pad, 4), x, y - 0.02, 0.905), move(rot(back, -14), x, y + 0.23, 0.89)]
 
 
-def head_rest(x, y):
-    return [move(rot(bevel(box(0.25, 0.085, 0.14), (lambda p, d: True, 0.035), segs=2), -10), x, y + 0.405, 1.55)]
-
-
-part("seats", "fabric_seat", bench(0.36, -0.30, 0.50), bench(-0.36, -0.30, 0.50), [m for x in (0.40, -0.40) for m in bench(x, 0.31, 0.72)], head_rest(0.36, -0.30), head_rest(-0.36, -0.30), detail=0.6)
-part("rest_pins", "metal_zinc", [cyl(0.007, 0.13, "z", (0.36 * k + 0.06 * j, 0.098, 1.485), 6) for k in SIDES for j in SIDES], detail=0.4)
-part("seat_base", "metal_black", [box(0.36, 0.40, 0.22, (0.36 * k, -0.32, 0.73)) for k in SIDES] + [box(1.40, 0.36, 0.22, (0, 0.29, 0.73))], detail=0.3)
+soft, stand = [], []
+for k in SIDES:
+    a, b = driver_seat(0.36 * k, -0.300, 0.905, 0.500, 0.560)
+    soft, stand = soft + a, stand + b
+part("seats", "fabric_seat", soft, [m for x in (0.40, -0.40) for m in bench(x, 0.31, 0.72)], detail=0.6, sharp=50)
+part("seat_base", "metal_black", stand, [box(0.36, 0.40, 0.22, (0.36 * k, -0.32, 0.73)) for k in SIDES] + [box(1.40, 0.36, 0.22, (0, 0.29, 0.73))], detail=0.3)
 dash = prism(fillet([(-1.085, 0.86), (-0.78, 0.86), (-0.72, 1.03, 0.05), (-0.78, 1.20, 0.05), (-0.88, 1.235, 0.05), (-1.075, 1.215)]), "x", -0.82, 0.82)
 part("dash", "plastic_dash", bend(union(dash, box(0.42, 0.20, 0.09, (0.36, -0.83, 1.235), 0.035, 3), box(0.26, 0.60, 0.42, (0, -0.58, 0.83), 0.04, 2)), fine=False), detail=0.6)
-part("screens", "plastic_gloss", [box(0.24, 0.016, 0.14, (0, -0.760, 1.145), 0.006), box(0.34, 0.012, 0.055, (0.36, -0.755, 1.235), 0.004)])
-wheel = [torus(0.185, 0.0155, segs=24, sides=8), cyl(0.055, 0.045, "z", (0, 0, -0.005), 18, 0.012), box(0.34, 0.036, 0.016, (0, 0, 0), 0.006), box(0.036, 0.18, 0.016, (0, -0.09, 0), 0.006)]
-part("wheel", "plastic_black", [move(rot(m, 64), 0.36, -0.575, 1.165) for m in wheel], tube([(0.36, -0.79, 1.065), (0.36, -0.585, 1.160)], 0.024), detail=0.5)
+part("screens", "plastic_gloss", [box(0.24, 0.016, 0.14, (0, -0.760, 1.145), 0.006)])
+steering(0.36, -0.560, 1.195, 64, 0.185, (0.36, -0.800, 1.080))
+instruments(0.36, -0.7500, 1.2400, 8, 0.300, 0.072)
+radio(0, -0.7150, 1.020)
+lever(0, -0.420, 1.030, 0.170)
+part("glove", "plastic_black", bevel(box(0.360, 0.014, 0.130, (-0.420, -0.7300, 1.060)), (lambda p, d: True, 0.005), segs=1), detail=0.5)
+for k in SIDES:
+    door_side(0.822 * k, -0.420, 1.090, k)
 part("mirror_in", "plastic_black", [box(0.24, 0.03, 0.065, (0, -0.505, 1.590), 0.012), cyl(0.008, 0.11, "z", (0, -0.500, 1.645), 8)], detail=0.3)
 
 # --- Underneath
@@ -271,7 +275,7 @@ first = [(0.805, 1.035, 1.262), (0.775, 1.010, 1.450), (0.705, 0.945, 1.690), (0
 hoop = curve(first, 5)
 second = curve([(0.805, 1.520, 1.262), (0.768, 1.270, 1.510), (0.715, 1.080, 1.660), (0.690, 0.955, 1.715)], 5)
 links = [((0.785, 1.020, 1.400), (0.786, 1.385, 1.400)), ((0.752, 0.990, 1.540), (0.757, 1.225, 1.550))]
-part("sport_bar", "carpaint_black", tube([*hoop, *[(-x, y, z) for x, y, z in hoop[::-1]]], 0.038, 11), [tube([(x * k, y, z) for x, y, z in second], 0.036, 11) for k in SIDES], [tube([(x * k, y, z) for x, y, z in line], 0.026, 9) for line in links for k in SIDES], [bevel(box(0.090, 0.62, 0.018, (0.808 * k, 1.290, 1.268)), (lambda p, d: True, 0.005), segs=1) for k in SIDES], detail=1.0)
+part("sport_bar", "carpaint_black", tube([*hoop, *[(-x, y, z) for x, y, z in hoop[::-1]]], 0.038, 9), [tube([(x * k, y, z) for x, y, z in second], 0.036, 9) for k in SIDES], [tube([(x * k, y, z) for x, y, z in line], 0.026, 7) for line in links for k in SIDES], [bevel(box(0.090, 0.62, 0.018, (0.808 * k, 1.290, 1.268)), (lambda p, d: True, 0.005), segs=1) for k in SIDES], detail=1.0, sharp=50)
 part("bar_bolts", "metal_zinc", [cyl(0.009, 0.012, "z", (0.808 * k + 0.030 * i, 1.290 + 0.120 * j, 1.281), 6) for k in SIDES for i in SIDES for j in SIDES], detail=0.4)
 part("toolbox", "metal_aluminium", [bevel(box(1.17, 0.40, 0.392, (0, 1.32, 0.996)), (lambda p, d: True, 0.012), segs=2), bevel(box(1.21, 0.44, 0.045, (0, 1.32, 1.214)), (lambda p, d: True, 0.012), segs=2)])
 part("latch", "metal_black", [box(0.06, 0.014, 0.09, (0.42 * k, 1.527, 1.160), 0.004) for k in SIDES])
@@ -292,10 +296,8 @@ for k in SIDES:
     for j in SIDES:
         x, z = 0.600, roof_z(0.600 / 0.78)
         legs += [bevel(box(0.045, 0.050, top - z + 0.004, (x * k, Y + 0.085 * j, (top + z) / 2 - 0.004)), (lambda p, d: True, 0.006), segs=1), bevel(box(0.085, 0.070, 0.016, (x * k, Y + 0.085 * j, z + 0.002)), (lambda p, d: True, 0.005), segs=1)]
-part("tray", "trim_black", outwards(loft(wing)), legs)
-lights = [beacon((x, Y, top + 0.010), 0.95) for x in (-0.460, 0.250, 0.460)]
-part("beacon_feet", "trim_black", [foot for foot, _ in lights])
-part("beacon", "lamp_beacon", [lit for _, lit in lights])
+part("tray", "trim_black", outwards(loft(wing)), legs, sharp=50)
+beacons([(x, Y, top + 0.010) for x in (-0.460, 0.215, 0.460)], "low", 0.85)
 part("siren", "plastic_white", bevel(box(0.34, 0.165, 0.052, (-0.100, Y + 0.005, top + 0.036)), (lambda p, d: True, 0.014), segs=2))
 part("siren_mouth", "plastic_black", [box(0.27, 0.005, 0.005, (-0.100, Y - 0.077, top + 0.025 + 0.0110 * i)) for i in range(3)], detail=0.5)
 x, y, z = bend.point(-0.52, 0.56, 1.787)
@@ -305,9 +307,9 @@ part("aerial", "plastic_black", [turned([(-0.010, 0), (-0.010, 0.026), (0.012, 0
 half = [(0.0, 0.3765), (0.078, 0.3735), (0.100, 0.366), (0.116, 0.350), (0.125, 0.325), (0.1275, 0.298), (0.1250, 0.290), (0.1245, 0.262), (0.112, 0.236), (0.100, 0.221)]
 tyre = turned([(-x, r) for x, r in half[:0:-1]] + half, 30)
 blocks = []
-for i in range(16):
+for i in range(14):
     for k in SIDES:
-        a = 360 * (i + (0.5 if k > 0 else 0)) / 16
+        a = 360 * (i + (0.5 if k > 0 else 0)) / 14
         skew = 0.010 * k
         inner = loft([[(k * 0.033 + u * 0.036 * s, v * 0.048 * s + u * skew, r) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for r, s in ((0.370, 1.0), (0.3845, 0.95))])
         shoulder = loft([[(k * (x0 if u < 0 else x1), v * 0.046 * s, r0 if u < 0 else r1) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x0, x1, r0, r1, s in ((0.080, 0.112, 0.366, 0.335, 1.0), (0.081, 0.122, 0.3825, 0.345, 0.94))])

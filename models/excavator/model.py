@@ -1,6 +1,6 @@
 # texture: 4096
 # Crawler excavator of the 22 t class, digging: tracks, house with a rounded counterweight, curved cab, boom, arm, bucket. Metres, Z up, the arm points to -Y.
-# joined: boom pins, arm pins, boom_plates pins, arm_plates pins, rams pins, links pins, ears pins, deck pins, boom_plates boom, arm_plates arm, rollers roll_pins, ears bucket, wheel sprocket, wheel idler, frame frame, stack stack, stack hood, sticks sticks, boom boom, arm arm, hoses clamps, hoses hoses, hoses valve, pins ram_eyes, rods rams, clods soil, more_clods soil, clods more_clods, clods bucket, more_clods bucket, soil bucket, wear soil, wear clods, wear more_clods
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, boom pins, arm pins, boom_plates pins, arm_plates pins, rams pins, links pins, ears pins, deck pins, boom_plates boom, arm_plates arm, rollers roll_pins, ears bucket, wheel sprocket, wheel idler, frame frame, stack stack, stack hood, sticks sticks, boom boom, arm arm, hoses clamps, hoses hoses, hoses valve, pins ram_eyes, rods rams, clods soil, more_clods soil, clods more_clods, clods bucket, more_clods bucket, soil bucket, wear soil, wear clods, wear more_clods
 from kit import *
 from moves import Load, Ram, carried, far as span, meet, moving, on, side_of, slid, slope as slant, smoothly
 
@@ -214,9 +214,7 @@ part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.24, (belly, -0.42, 1
 part("sticks", "plastic_black", [tube([(belly + 0.345 * k, -0.74, 1.68), (belly + 0.345 * k, -0.76, 1.80)], 0.013, 8) for k in SIDES], [move(rot(bevel(box(0.045, 0.055, 0.12), (lambda p, d_: True, 0.018), segs=2), -8), belly + 0.345 * k, -0.765, 1.855) for k in SIDES], [tube([(belly + 0.09 * k, -1.18, 1.20), (belly + 0.09 * k, -1.16, 1.48)], 0.012, 8) for k in SIDES], [box(0.10, 0.20, 0.014, (belly + 0.09 * k, -1.20, 1.235)) for k in SIDES],
      bevel(box(0.24, 0.05, 0.18, (belly - 0.30, -1.26, 1.92)), (lambda p, d_: True, 0.015), segs=2), tube([(belly - 0.30, -1.25, 1.84), (belly - 0.36, -1.24, 1.30), (belly - 0.36, -1.24, 1.19)], 0.018, 8))
 part("screen", "plastic_gloss", box(0.20, 0.004, 0.14, (belly - 0.30, -1.2335, 1.92)))
-eye, lit = beacon((belly + 0.22, -0.12, 2.925), 0.95)
-part("beacon_foot", "plastic_black", eye)
-part("beacon", "lamp_beacon", lit)
+beacons([(belly + 0.22, -0.12, 2.925)], "ribs", 0.95)
 lamps = [work_lamp(belly + 0.30 * k, -1.24, 2.985, 1, 8) for k in SIDES] + [work_lamp(-1.02, -1.32, 1.86, 1, 4)]
 part("lamp_boxes", "plastic_black", [a for a, _ in lamps], [box(0.03, 0.03, 0.12, (belly + 0.30 * k, -1.205, 2.905)) for k in SIDES], box(0.03, 0.03, 0.14, (-1.02, -1.285, 1.775)))
 part("lamp_lens", "lamp_head", [b for _, b in lamps])

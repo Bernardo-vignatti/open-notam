@@ -1,7 +1,7 @@
 # texture: 4096
 # Single-drum soil roller of the 12 t class: smooth drum in its frame, articulated joint, curved cab, sloping hood, tractor tyres. Metres, Z up, the drum leads to -Y.
-# joined: roof cab, rods glands, frame cap, pins ram_lugs, frame frame, frame mounts, frame drum_plates, frame pins, pins joint, joint joint, joint frame, rods rams, rams pins, fenders hood, chassis chassis, chassis axle, axle axle, axle rim, axle hub, hub rim, hub nut, platform chassis, hood chassis, cab_floor cab, wheel dash, sticks sticks, scraper scraper, scraper frame, stack hood, steps steps, steps chassis, mounts drum_plates, wheel wheel, tail_weight chassis, rails platform, chassis joint
-from kit import *
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, roof cab, rods glands, frame cap, pins ram_lugs, frame frame, frame mounts, frame drum_plates, frame pins, pins joint, joint joint, joint frame, rods rams, rams pins, fenders hood, chassis chassis, chassis axle, axle axle, axle rim, axle hub, hub rim, hub nut, platform chassis, hood chassis, cab_floor cab, wheel dash, sticks sticks, scraper scraper, scraper frame, stack hood, steps steps, steps chassis, mounts drum_plates, wheel wheel, tail_weight chassis, rails platform, chassis joint, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seat* seat*, belts *, buckles *
+from cab import *
 from moves import about, moving, slid, smoothly
 
 D, DR, DW = -1.50, 0.765, 1.065     # the drum: axle, radius, half its width
@@ -143,15 +143,15 @@ part("roof", "paint_yellow", top, detail=1.3, sharp=40)
 part("handles", "plastic_black", cab_bend([box(0.018, 0.10, 0.028, (0.727 * k, 0.40, 1.50), 0.005) for k in SIDES]))
 part("wiper", "plastic_black", wiper(at_, 0.10, 0.02, 0.40, (0.05, 0.10), (-0.02, 0.78)))
 part("cab_floor", "plastic_dash", cab_bend(box(1.36, 1.28, 0.03, (0, 0.22, 1.352)), fine=False), detail=0.5)
-soft, stand = seat(0, 0.36, 1.78)
+soft, stand = driver_seat(0, 0.36, 1.78, 0.480)
 part("seat", "fabric_seat", soft, detail=0.6)
-part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.26, (0, 0.36, 1.49)), [bevel(box(0.12, 0.44, 0.16, (0.34 * k, 0.28, 1.78)), (lambda p, d: True, 0.025), segs=2) for k in SIDES], [box(0.09, 0.09, 0.36, (0.34 * k, 0.34, 1.53)) for k in SIDES], detail=0.5)
+part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.32, (0, 0.36, 1.52)), [bevel(box(0.12, 0.44, 0.16, (0.34 * k, 0.28, 1.78)), (lambda p, d: True, 0.025), segs=2) for k in SIDES], [box(0.09, 0.09, 0.36, (0.34 * k, 0.34, 1.53)) for k in SIDES], detail=0.5)
 part("dash", "plastic_dash", bevel(box(0.44, 0.20, 0.30, (0, -0.30, 1.92)), (lambda p, d: True, 0.04), segs=2), tube([(0, -0.30, 1.80), (0, -0.33, 1.36)], 0.06, 12), detail=0.6)
-part("wheel", "plastic_black", [move(rot(m, 32), 0, -0.16, 2.12) for m in (torus(0.190, 0.015, segs=26, sides=7), cyl(0.055, 0.045, "z", (0, 0, -0.005), 16, 0.012), box(0.35, 0.036, 0.016, r=0.006), box(0.036, 0.18, 0.016, (0, -0.09, 0), 0.006))], tube([(0, -0.27, 1.98), (0, -0.17, 2.11)], 0.026), detail=0.5)
+steering(0, -0.16, 2.120, 32, 0.19, (0, -0.29, 1.95))
+instruments(0, -0.2030, 2.020, 12, 0.300, 0.080)
+pedals(0, -0.310, 1.480, 2)
 part("sticks", "plastic_black", tube([(-0.34, 0.12, 1.84), (-0.34, 0.10, 1.98)], 0.012, 8), move(rot(bevel(box(0.042, 0.050, 0.10), (lambda p, d: True, 0.016), segs=2), -8), -0.34, 0.095, 2.02), detail=0.5)
-eye, lit = beacon((0, 0.50, 3.036), 0.95)
-part("beacon_foot", "plastic_black", eye)
-part("beacon", "lamp_beacon", lit)
+beacons([(0, 0.50, 3.036)], "ribs", 0.95)
 part("lamp_boxes", "plastic_black", lamp_boxes)
 part("lamp_lens", "lamp_head", lamp_lens)
 heads = [mirror_head(0.98 * k, -0.48, 2.40, 0.20, 0.32) for k in SIDES]

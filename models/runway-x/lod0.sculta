@@ -1,6 +1,6 @@
 # texture: 2048
 # Lighted X for a closed runway, on a towed trailer. Metres, Z up, the X faces -Y.
-# joined: soot exhaust, clips wires, mast collar, mast_top collar, pivot_pin foot, pivot_pin mast, rope pulley, stays stay_ends
+# joined: lamp_* lamp_*, soot exhaust, clips wires, mast collar, mast_top collar, pivot_pin foot, pivot_pin mast, rope pulley, stays stay_ends
 _c = 0.70710678
 _zx = 3.75          # centre of the X
 _y = -0.62          # its front face
@@ -22,14 +22,21 @@ inst(_bolt, at=[(0.29*dcos(22.5+i*45), _y-0.052, _zx+0.29*dsin(22.5+i*45)) for i
 # Folding hinges and their latches
 hinge = zinc([cyl(0.022,0.60,segs=12,axis=z) | rot(0,45*k,0) | move(p*_c, _y+0.10+(0 if k==1 else 0.05), _zx+p*_c*k) for k in [-1,1] for p in [-1.95,1.95]])
 
-# --- Lamps: spun reflector, gasket ring, visor and domed lens
+# --- Lamps: a can, a faceted reflector with a cluster of LEDs in its middle, a clear domed lens in a clamp ring, a visor
 _p = [-2.72+i*0.68 for i in range(9)]
 _spots = [(p*_c, _y-0.02, _zx+p*_c) for p in _p if p<-0.1 or p>0.1] + [(p*_c, _y+0.035, _zx-p*_c) for p in _p if p<-0.1 or p>0.1] + [(0, _y-0.052, _zx)]
-_can = black(revolve([(0,0),(0.128,0),(0.136,0.02),(0.136,0.075),(0.150,0.080),(0.150,0.098),(0.122,0.098),(0.118,0.080),(0,0.080)], segs=32) | rot(90,0,0))
-_lens = revolve([(0,0.082),(0.117,0.082),(0.112,0.094),(0.085,0.106),(0.045,0.112),(0,0.114)], segs=32) | rot(90,0,0) | mat("lamp_warm", color=(1,0.96,0.86), emissive=(1,0.90,0.68), roughness=0.12)
+_can = black(revolve([(0,0),(0.128,0),(0.136,0.02),(0.136,0.075),(0.150,0.080),(0.150,0.098),(0.124,0.098),(0.1205,0.088),(0.100,0.060),(0.060,0.036),(0,0.030)], segs=32) | rot(90,0,0))
+def warm(m) = m | mat("lamp_warm", color=(1,0.96,0.86), emissive=(1,0.90,0.68), roughness=0.12)
+_bowl = warm(revolve([(0,0.028),(0.060,0.034),(0.100,0.058),(0.1205,0.086),(0.1185,0.0885),(0.096,0.0625),(0.058,0.0405),(0.034,0.0365),(0,0.0365)], segs=28) | rot(90,0,0))
+_cluster = warm(revolve([(0,0.035),(0.036,0.035),(0.036,0.046),(0.030,0.052),(0,0.054)], segs=18) | rot(90,0,0))
+_lens = clearlens(revolve([(0,0.0905),(0.1225,0.0905),(0.1225,0.097),(0.112,0.101),(0.085,0.108),(0.045,0.114),(0,0.116)], segs=28) | rot(90,0,0))
+_ring = zinc(pipe(0.1315,0.1175,0.007) | rot(90,0,0) | move(0,-0.1005,0))
 _visor = black(pipe(0.158,0.150,0.15) | cut(box(0.5,0.5,0.5,at=(0,-0.27,0))) | rot(90,0,0) | move(0,-0.15,0))
 inst(_can, at=_spots, name="lamp_can")
+inst(_bowl, at=_spots, name="lamp_bowl")
+inst(_cluster, at=_spots, name="lamp_cluster")
 inst(_lens, at=_spots, name="lamp_lens")
+inst(_ring, at=_spots, name="lamp_ring")
 inst(_visor, at=_spots, name="lamp_visor")
 _screw = zinc(cyl(0.008,0.01,segs=8,axis=y))
 inst(_screw, at=[(x+0.142*dcos(30+a*120), y-0.10, z+0.142*dsin(30+a*120)) for (x,y,z) in _spots for a in range(3)], name="lamp_screw")

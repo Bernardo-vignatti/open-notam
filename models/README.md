@@ -9,6 +9,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `<object>/model.py` | The newer ones instead: written in Python, with every version in one file. |
 | `shape.py` | What those use: outlines, solids, cuts, finishes, and `Bend`, which gives a straight drawing the curves of real bodywork. |
 | `kit.py` | Parts that several share: cabs, roofs, hydraulics, tyres, crawler tracks, lamps, heaps, stones. |
+| `cab.py` | The inside of the cabs: steering wheel, instruments, seats, pedals, levers, radio. |
 | `moves.py` | How a machine moves: its joints, what each one does at every moment, hydraulic rams that follow the arm, and earth that fills a bucket and falls out of it. |
 | `lorry.py`, `tipper.py` | The lorry under the tippers, the concrete mixer and the one with the crane: cab, chassis, wheels, rear. And the body of the two tippers, the one that is loaded and the one that tips. |
 | `figure.py` | Shapes that melt into one another, creases, and small parts of people. |
@@ -23,7 +24,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 46 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
+`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 49 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
 
 `npm run tools` installs what it needs in `.tools/`, as long as there is a Python 3.11: [Blender as a library](https://pypi.org/project/bpy/) 4.5.18 and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2. To use your own, set `PYTHON` and `MSFS_EXPORTER`, which is its `addons` folder. They are painted on the graphics card when Blender can use it. `GPU=0` keeps them on the processor.
 
@@ -49,23 +50,29 @@ The panel keeps models apart by the sizes in `src/shared/notam/works.ts`. The bu
 
 There are several ways to take triangles out. `scripts/looks.ts` looks at each result from nine sides and keeps the one most like the original.
 
+Lamps have a clear coloured lens (`glass_amber`, `glass_red`) over what shines. `beacons` in `kit.py` makes those of vehicles, in four kinds, `flasher` the ones of barriers, and `facing` in `shape.py` says which way a lamp looks. The ribs, the rings and the LEDs are painted from that, as light and as relief, so they cost no triangles. All the glass of a model is one piece with one material.
+
 The lights are put in at the same time. `npm run models` notes where each lamp is (`scripts/lamps.ts`), by the parts with a finish called `lamp_`, and `scripts/lights.ts` says what each one gives:
 
 | Lamp | Light |
 |---|---|
-| Beacons of vehicles, and lamps on cones, drums and fences | Amber, 60 to 75 flashes a minute. Each kind of object has its own pace, and two lamps on one take turns. |
-| Barricades and barriers | Red, flashing in the same way |
-| The X of a closed runway | 2.5 s on and 2.5 s off, all lamps at once, as the FAA asks (L-893) |
+| Lorries and the mobile crane | Amber. A mirror turns round the bulb 75 times a minute, and its beam sweeps the ground. |
+| Skid steer and mini excavator | Amber. Columns of LEDs light up one after the other, as if they turned. |
+| Other machines | Amber, a flash tube: two very fast flashes and a pause, 60 to 75 times a minute |
+| Pickup, van and airport cart | Amber LEDs: one half flashes twice, and then the other |
+| Lamps on cones, drums and fences | Amber, one flash 60 to 75 times a minute |
+| Barricades | Red, one flash at the same pace. The two lamps take turns. |
+| The X of a closed runway | 2.5 s on and 2.5 s off, all lamps at once, as the FAA asks (L-893). They take a quarter of a second to come on and to go off. |
 | Arrow board | 30 flashes a minute, half of the time on |
 | Headlights, work lights, light tower | White, only at night |
 | Top of a crane | Red, only at night, without flashing |
 | Tail lamps, indicators, wands | They glow and light nothing |
 
-The simulator makes them flash by itself (`ASOBO_macro_light` in the glTF). The glass of a lamp that flashes is a piece of its own, `flash_0` or `flash_1`, which the `.xml` of the model makes glow at the same moments. To see them: `python preview.py <folder> out.png 1600 900 60 0,-17,2 0,6,2 27 night RunwayX`, where the folder has the `model` and `texture` of the packaged objects together.
+The simulator makes them flash by itself (`ASOBO_macro_light` in the glTF). What shines in a lamp that flashes is a piece of its own, `flash_0` or `flash_1`, which the `.xml` of the model makes glow at the same moments. What turns has a joint of its own (`spinner` in `moves.py`) that carries its light as well, and is part of the movement of the model. Far away, where no mirror can be seen, those flash like the rest. To see them: `python preview.py <folder> out.png 1600 900 60 0,-17,2 0,6,2 27 night RunwayX`, where the folder has the `model` and `texture` of the packaged objects together.
 
 ## Movement
 
-Eleven machines work by themselves, over and over: the excavator, the backhoe loader and the wheel loader dig and empty their buckets, the roller goes back and forth, the tipper feeds the paver, whose auger turns, the milling machine fills a lorry, the drum of the mixer turns, the two cranes turn slowly, and the pipe on the crane lorry sways. So do all the people.
+Thirteen machines work by themselves, over and over: the excavators, large and small, the backhoe loader, the wheel loader and the skid steer dig and empty their buckets, the roller goes back and forth, the tipper feeds the paver, whose auger turns, the milling machine fills a lorry, the drum of the mixer turns, the two cranes turn slowly, and the pipe on the crane lorry sways. So do all the people.
 
 A `model.py` gives each part its joint (`part(..., moves="boom")`, or `carried_by("boom")` for all that follow), and `moving(seconds, joints, pose)` says where each joint is at each second. It starts again where it ended. Only turns, slides and changes of size in all directions at once: MSFS gets a stretch in one direction wrong. The result goes to a small `.moves.json` next to the model, with as few moments as it takes to stay within a millimetre.
 

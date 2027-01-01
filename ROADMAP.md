@@ -17,12 +17,18 @@
 <td width="50%" valign="top"><img src="docs/works.jpg" alt="Drainage works on a closed taxiway, with a trench, pipes, an excavator and workers"><br><b>Works that follow the notice</b><br>Each kind has its own scene, and it moves on with the days.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/night.webp" width="100%" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace"><br><b>Lights</b><br>Everything that flashes does it at the pace of the real one, and headlights come on at night.</td>
+<td colspan="2"><img src="docs/night.webp" width="100%" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace"><br><b>Lights</b><br>Warning lamps work as the real ones do: a mirror that turns, a flash tube, LEDs in turns. Headlights come on at night.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron: pickup, van, crane, dump truck, roller, lighted X, wheel loader, excavator, light tower and people at work"><br><b>46 models</b><br>All made for this project, with no brands. Others are on the way.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron: pickup, van, crane, dump truck, roller, lighted X, wheel loader, excavator, light tower and people at work"><br><b>49 models</b><br>All made for this project, with no brands. Others are on the way.</td>
 </tr>
 </table>
+
+## Around the world
+
+<img src="docs/world.png" width="100%" alt="World map: the Americas are in the beta. The United Kingdom and Ireland, Europe, Japan and Oceania are being researched. Africa, the Middle East and the rest of Asia come later.">
+
+Works do not look the same everywhere: the machines, the barriers and the way a site is set up change from one country to the next. Each region will have its own style. The beta has the one of the Americas, and until the others are ready it is used everywhere.
 
 ## What comes in the beta
 
@@ -33,7 +39,7 @@
 
 ## After the beta
 
-More vehicles and MSFS 2024.
+The style of each region, more vehicles and MSFS 2024.
 
 <div align="center">
 

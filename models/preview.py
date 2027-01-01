@@ -3,16 +3,17 @@
 Usage: python preview.py <models folder> <out.png> <width> <height> <samples> <camera x,y,z> <look at x,y,z> <lens mm> <day|late|dusk|night> <Name[:lod][@x,y,heading[,second]]> ...
 A path to a .glb in place of a name shows a model that was not painted yet.
 GROUND=file.json puts taxiways, stands and grass under them instead of the slabs (see scripts/preview-scene.mjs).
-At dusk and at night the lights of packaged objects (npm run objects) are on. With {} in the name of the picture there is one
-for each light that flashes at its own moment, in linear colours and with nothing else on, and one for all the rest: add them up to see them flash.
+At dusk and at night the lights of packaged objects (npm run objects) are on.
 TIMES=3 shows the machines three seconds into their movement, and TIMES=0,12,15 makes one picture after the other from there to second 12, 15 for
 each second, with their numbers at the %04d in the name of the picture, and the lamps that flash doing so. A second in the place of an object starts it that much later in its movement.
 EXPOSURE=1 makes it one stop brighter: with no sky in the picture, a pavement looks dark.
 """
 import faulthandler
+import html
 import json
 import math
 import os
+import re
 import sys
 import traceback
 
@@ -33,6 +34,24 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 
 dark = light in ("dusk", "night")
+
+
+def reckon(code, now):
+    """What the simulator makes of the little program that says how bright the glass of a lamp is (see glowOf in scripts/lights.ts), for an object that appeared at second 0."""
+    stack, kept = [], 0.0
+    two = {"-": lambda a, b: a - b, "+": lambda a, b: a + b, "*": lambda a, b: a * b, "/": lambda a, b: a / b, "%": lambda a, b: a % b, "<": lambda a, b: a < b, ">=": lambda a, b: a >= b,
+           "and": lambda a, b: bool(a and b), "or": lambda a, b: bool(a or b), "min": min, "max": max}
+    for word in re.sub(r"^.*?}", "", code).replace("(E:SIMULATION TIME, second)", str(now)).replace("(O:Since)", "0").split():
+        if word == "sp0":
+            kept = stack.pop()
+        elif word == "l0":
+            stack.append(kept)
+        elif word in two:
+            b, a = stack.pop(), stack.pop()
+            stack.append(two[word](a, b))
+        else:
+            stack.append(float(word))
+    return float(stack[0])
 
 
 def lights_in(path, joints):
@@ -127,9 +146,9 @@ for item in wanted:
         for o in set(bpy.data.objects) - before - set(lamps):
             if lamps and o.name.startswith("flash_"):
                 # Its glass has a paint of its own, to shine at its own moments.
-                turns = sorted({tuple(l["turn"]) for l in lamps if l["turn"][0]}, key=lambda turn: turn[2])
+                behaviour = open(re.sub(r"_LOD\d\.gltf$", ".xml", path)).read().split(f'Node="{o.name.split(".")[0]}"')[1]
                 o.data.materials[0] = o.data.materials[0].copy()
-                o.data.materials[0]["turn"] = turns[int(o.name[6:].split(".")[0])]
+                o.data.materials[0]["code"] = html.unescape(behaviour.split("<Code>")[1].split("</Code>")[0])
         curves = [(o, *c) for o in set(bpy.data.objects) - before for c in curves_of(o)]
         read[what] = [o for o in set(bpy.data.objects) - before if o.parent is None], curves
         for o in read[what][0]:
@@ -345,7 +364,7 @@ scene.render.filepath = target
 if moving and "TIMES" in os.environ:
     move(numbers(os.environ["TIMES"])[0])
 lamps = [(o, o["turn"]) for o in scene.objects if "turn" in o]
-glows = [(n.inputs["Emission Strength"], m.get("turn", (0, 0, 0)), n.inputs["Emission Strength"].default_value) for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
+glows = [(n.inputs["Emission Strength"], m.get("code"), n.inputs["Emission Strength"].default_value) for m in bpy.data.materials if m.node_tree for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
 powers = [o.data.energy for o, _ in lamps]
 
 
@@ -354,11 +373,11 @@ def flash(second):
     lit = lambda t: not t[0] or (second - t[2]) % (60 / t[0]) < t[1]  # noqa: E731
     for (o, t), power in zip(lamps, powers):
         o.data.energy = power if lit(t) else 0
-    for strength, t, full in glows:
-        strength.default_value = full if lit(t) else 0
+    for strength, code, full in glows:
+        strength.default_value = full * (reckon(code, second) if code else 1)
 
 
-if dark and "{}" not in target:
+if dark:
     # The light around a lamp, as an eye or a lens sees it.
     scene.use_nodes = True
     draw = scene.node_tree
@@ -370,19 +389,7 @@ if dark and "{}" not in target:
             halo.inputs[name].default_value = v
     draw.links.new(picture.outputs[0], halo.inputs[0])
     draw.links.new(halo.outputs[0], done.inputs[0])
-if "{}" in target:
-    scene.render.image_settings.file_format, scene.render.use_persistent_data = "OPEN_EXR", True
-    backdrop = tree.nodes["Background"].inputs[1].default_value
-    for turn in sorted({tuple(t) if t[0] else (0, 0, 0) for _, t in lamps} | {(0, 0, 0)}):
-        now = lambda t: (tuple(t) if t[0] else (0, 0, 0)) == turn  # noqa: E731, B023
-        for o, t in lamps:
-            o.hide_render = not now(t)
-        for strength, t, full in glows:
-            strength.default_value = full if now(t) else 0
-        tree.nodes["Background"].inputs[1].default_value = 0 if turn[0] else backdrop
-        scene.render.filepath = target.replace("{}", "_".join(f"{v:.4g}" for v in turn))
-        bpy.ops.render.render(write_still=True)
-elif "%" in target:
+if "%" in target:
     scene.render.use_persistent_data = True
     first, last, rate = numbers(os.environ["TIMES"])
     for n in range(round((last - first) * rate)):

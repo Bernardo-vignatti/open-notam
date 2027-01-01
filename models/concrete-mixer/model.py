@@ -1,6 +1,6 @@
 # texture: 4096
 # Concrete mixer on the 6x4 lorry, 8 m3: leaning drum on its rollers, drive behind the cab, water tank, feed hopper with its ladder, and the chute out at the back. Metres, Z up, it drives to -Y.
-# joined: tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, roller_pins rollers, drops chute_film, drops chute, turntable chute, ladder ladder, turntable turntable
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, roller_pins rollers, drops chute_film, drops chute, turntable chute, ladder ladder, turntable turntable, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
 from lorry import *
 from moves import moving
 

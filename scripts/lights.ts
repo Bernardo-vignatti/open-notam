@@ -2,19 +2,32 @@
 import type { Lamp } from './lamps.ts'
 import { compact, type Model } from './lods.ts'
 
-/** `pace`: times a minute, and seconds on each time. Without `cone`, in degrees, it shines all around, and `down` is how much it leans to the ground. */
-interface Kind { colour: number[]; power: number; cone?: number; down?: number; pace?: [number, number]; night?: boolean }
-export interface Light extends Kind { joint?: string; at: number[]; top: number; back: boolean; wait: number; lamps: Lamp[] }
+/** When the glass of a lamp is lit: from one second to another, over and over. `fade`: the seconds it takes to come on, and to go off. */
+export interface Glow { every: number; on: [number, number][]; fade?: number }
+/**
+ * `pace`: times a minute, and seconds on each time. Without `cone`, in degrees, it shines all around, and `down` is how much it leans to the ground.
+ * `glow`: when its glass does more than that. `sweeps`: it turns with its mirror (`spinner` in models/moves.py) and never goes off: it is seen to flash as it comes round.
+ */
+interface Kind { colour: number[]; power: number; cone?: number; down?: number; pace?: [number, number]; glow?: Glow; night?: boolean; sweeps?: boolean }
+export interface Light extends Kind { joint?: string; at: number[]; top: number; back: boolean; wait: number; lamps: (Lamp & { glow?: Glow })[] }
 
 const AMBER = [1, 0.45, 0.04], RED = [1, 0.04, 0.02], WHITE = [1, 0.93, 0.82], COLD = [0.93, 0.97, 1], WARM = [1, 0.9, 0.68]
 const TOGETHER = 0.25 // lamps closer than this, in metres, make a single light
+const TURNING = 75 // turns a minute, as in models/moves.py
 
 /** What each lamp gives. Those that are not here (tail lamps, indicators, a screen) only glow. */
-function kindOf(object: string, { part, finish }: Lamp): Kind | undefined {
+function kindOf(object: string, { part, finish, joint }: Lamp): Kind | undefined {
   // Warning lamps flash from 60 to 75 times a minute, each kind of object at its own pace. ICAO asks 60 to 90 of vehicles, and roads 55 to 75.
-  const pace: [number, number] = [60 + 3 * ([...object].reduce((sum, c) => (sum * 13 + c.charCodeAt(0)) % 1009, 0) % 6), 0.3]
+  const often = 60 + 3 * ([...object].reduce((sum, c) => (sum * 13 + c.charCodeAt(0)) % 1009, 0) % 6), pace: [number, number] = [often, 0.3]
+  // On machines they work as the real ones do. A mirror that turns, or LEDs that light up one after the other, throw a beam all around.
+  if (joint?.startsWith('spin') && finish === 'lamp_beacon') return { colour: AMBER, power: 200, cone: 85, down: 6, pace: [TURNING, 0.25], sweeps: true }
+  // A flash tube goes off twice, too fast to count.
+  if (part.startsWith('strobe') && finish === 'lamp_beacon') return { colour: AMBER, power: 110, pace: [often, 0.22], glow: { every: 60 / often, on: [[0, 0.07], [0.15, 0.22]] } }
+  // One half does so, and then the other.
+  const half = /^(led|bar)_([ab])/.exec(part)
+  if (half) { const start = half[2] === 'a' ? 0 : 30 / TURNING; return { colour: AMBER, power: 80, pace: [TURNING, 0.22], glow: { every: 60 / TURNING, on: [[start, start + 0.07], [start + 0.15, start + 0.22]] } } }
   // The closed-runway X of the FAA (L-893): 2.5 s on and 2.5 s off, all of its lamps at once. They look at who is coming down to land.
-  if (finish === 'lamp_warm') return { colour: WARM, power: 250, cone: 70, down: -3, pace: [12, 2.5] }
+  if (finish === 'lamp_warm') return { colour: WARM, power: 250, cone: 70, down: -3, pace: [12, 2.5], glow: { every: 5, on: [[0, 2.5]], fade: 0.25 } }
   if (object === 'arrow-board' && finish === 'lamp_beacon') return { colour: AMBER, power: 40, cone: 120, pace: [30, 1] }
   if (finish === 'lamp_beacon') return { colour: AMBER, power: ['cone', 'traffic-drum', 'fence'].includes(object) ? 20 : 80, pace }
   // On a barricade or a barrier. Over something tall they stay on all night.
@@ -32,28 +45,35 @@ export function lightsOf(object: string, lamps: Lamp[]): Light[] {
     const kind = kindOf(object, lamp), at = middle([lamp])
     if (!kind) continue
     const near = lights.find((l) => l.colour === kind.colour && l.power === kind.power && l.joint === lamp.joint && Math.hypot(...l.at.map((v, k) => v - at[k])) < TOGETHER)
-    if (near) { near.lamps.push(lamp); near.at = middle(near.lamps); near.top = Math.max(near.top, lamp.high[1]) }
-    // Each lamp is on the side it looks to.
-    else lights.push({ ...kind, joint: lamp.joint, at, top: lamp.high[1], back: at[2] < 0, wait: 0, lamps: [lamp] })
+    if (near) { near.lamps.push({ ...lamp, glow: kind.glow }); near.at = middle(near.lamps); near.top = Math.max(near.top, lamp.high[1]) }
+    // Each lamp is on the side it looks to. What goes round looks ahead first.
+    else lights.push({ ...kind, joint: lamp.joint, at, top: lamp.high[1], back: !kind.sweeps && at[2] < 0, wait: 0, lamps: [{ ...lamp, glow: kind.glow }] })
   }
   // Two or more on a vehicle or a barrier take turns.
-  lights.filter((l) => l.pace && l.pace[1] < 1).forEach((l, i) => { l.wait = i % 2 ? 30 / l.pace![0] : 0 })
+  lights.filter((l) => l.pace && l.pace[1] < 1 && !l.glow && !l.sweeps).forEach((l, i) => { l.wait = i % 2 ? 30 / l.pace![0] : 0 })
+  for (const l of lights) {
+    const starts = [...new Set(l.lamps.flatMap((o) => (o.glow ? [o.glow.on[0][0]] : [])))]
+    // Where both halves are in one place, its light is on with each of them.
+    if (starts.length > 1) l.pace = [l.pace![0] * starts.length, l.pace![1]]
+    else if (starts.length) [l.wait] = starts
+    if (l.pace) for (const o of l.lamps) o.glow ??= { every: 60 / l.pace[0], on: [[l.wait, l.wait + l.pace[1]]] }
+  }
   return lights
 }
 
 /** The same model with its lights. MSFS asks for the same ones in every version. */
 export function withLights(model: Model, lights: Light[]): Model {
   const { nodes, scenes, extensionsUsed = [] } = model.gltf, number = (v: number) => Math.round(v * 1e4) / 1e4
-  const made = lights.map(({ colour, power, joint, cone = 360, down = 0, pace = [0, 0], night = false, wait, at, top, back }, i) => {
+  const made = lights.map(({ colour, power, joint, cone = 360, down = 0, pace, night = false, sweeps, wait, at, top, back }, i) => {
     // Asobo's exporter has them shine towards their own +Z. All around is the same as down.
-    const round = cone === 360, turn = ((round ? 90 : back ? 180 - down : down) * Math.PI) / 180
+    const [times, on] = (!sweeps && pace) || [0, 0], round = cone === 360, turn = ((round ? 90 : back ? 180 - down : down) * Math.PI) / 180
     // In front of the glass, or over it, as the glass and the lamp are solid and would hide it.
     const place = round ? [at[0], top + 0.03, at[2]] : [at[0], at[1] - 0.08 * Math.sin(turn), at[2] + 0.08 * Math.cos(turn)]
     return {
       name: `light_${i}`, ...(joint && { joint }), translation: place.map(number), rotation: [Math.sin(turn / 2), 0, 0, Math.cos(turn / 2)].map(number),
       extensions: {
         ASOBO_unique_id: { id: `light_${i}` },
-        ASOBO_macro_light: { color: colour, intensity: power, cone_angle: cone, has_symmetry: false, flash_frequency: pace[0], flash_duration: pace[1], flash_phase: number(wait), rotation_speed: 0, day_night_cycle: night },
+        ASOBO_macro_light: { color: colour, intensity: power, cone_angle: cone, has_symmetry: false, flash_frequency: times, flash_duration: on, flash_phase: number(wait), rotation_speed: 0, day_night_cycle: night },
       },
     }
   })
@@ -61,10 +81,17 @@ export function withLights(model: Model, lights: Light[]): Model {
 }
 
 /** Lamps that flash at the same moment and go with the same part of the object are one piece, `flash_0`, `flash_1`... */
-export interface Turn { name: string; wait: number; joint?: string }
-export const turnsOf = (lights: Light[]): Turn[] => lights.filter((l, i) => l.pace && lights.findIndex((o) => o.pace && o.wait === l.wait && o.joint === l.joint) === i).map(({ wait, joint }, i) => ({ name: `flash_${i}`, wait, joint }))
+export interface Turn { name: string; glow: Glow; joint?: string }
+const alike = (a: Glow | undefined, b: Glow | undefined) => JSON.stringify(a) === JSON.stringify(b)
+export const turnsOf = (lights: Light[]): Turn[] => {
+  const turns: Turn[] = []
+  for (const { pace, sweeps, joint, lamps } of lights) for (const { glow } of pace && !sweeps ? lamps : []) if (glow && !turns.some((t) => t.joint === joint && alike(t.glow, glow))) turns.push({ name: `flash_${turns.length}`, glow, joint })
+  return turns
+}
 /** For the simplest versions: all the lamps of a part at once. */
 export const atOnce = (turns: Turn[]) => turns.filter((t, i) => turns.findIndex((o) => o.joint === t.joint) === i)
+/** The same lights for the simplest versions, where no mirror turns: there a lamp flashes as it does when seen from afar. `holds` says what carries a joint. */
+export const fromAfar = (lights: Light[], holds: (joint?: string) => string | undefined): Light[] => lights.map((l) => (l.sweeps ? { ...l, sweeps: false, joint: holds(l.joint) } : l))
 
 /** The same model with the glass of the lamps that flash in pieces of their own. `glows` says if the paint shines at a place of the picture of a material. */
 export function apart(model: Model, lights: Light[], glows: (material: number, u: number, v: number) => boolean, slack: number, turns = turnsOf(lights)): Model {
@@ -81,8 +108,14 @@ export function apart(model: Model, lights: Light[], glows: (material: number, u
     const { POSITION: p, TEXCOORD_0: uv } = piece.attributes, parts = new Map<Turn | undefined, number[]>(), { joint } = model.gltf.nodes[piece.node]
     for (let t = 0; t < piece.indices.length; t += 3) {
       const corners = piece.indices.subarray(t, t + 3), mean = (values: ArrayLike<number>, width: number, k: number) => corners.reduce((sum, i) => sum + values[i * width + k], 0) / 3, at = [0, 1, 2].map((k) => mean(p, 3, k))
-      const light = lights.find((l) => l.pace && l.joint === joint && l.lamps.some(({ low, high }) => at.every((v, k) => v > low[k] - slack && v < high[k] + slack)))
-      const turn = light && glows(piece.material, mean(uv, 2, 0), mean(uv, 2, 1)) ? turns.find((t) => t.joint === joint && t.wait === light.wait) ?? turns.find((t) => t.joint === joint) : undefined
+      let turn: Turn | undefined, near = Infinity
+      for (const { pace, sweeps, lamps, joint: on } of lights) if (pace && !sweeps && on === joint) for (const { low, high, glow } of lamps) {
+        if (!at.every((v, k) => v > low[k] - slack && v < high[k] + slack)) continue
+        // Two halves of a lamp are close together, so it is the one whose middle is nearest.
+        const far = Math.hypot(...at.map((v, k) => v - (low[k] + high[k]) / 2))
+        if (far < near) { near = far; turn = turns.find((t) => t.joint === joint && alike(t.glow, glow)) ?? turns.find((t) => t.joint === joint) }
+      }
+      if (turn && !glows(piece.material, mean(uv, 2, 0), mean(uv, 2, 1))) turn = undefined
       if (!parts.has(turn)) parts.set(turn, [])
       parts.get(turn)!.push(...corners)
     }
@@ -95,12 +128,14 @@ export function apart(model: Model, lights: Light[], glows: (material: number, u
  * Makes each of those pieces glow only when its light is on. The lights count from the moment the object appears,
  * so this does too: it keeps when it was first asked, and wants an answer at any distance (DistanceToNotAnimate in sim.cfg).
  */
-export function glowOf(lights: Light[]): string[] {
-  const turns = turnsOf(lights)
-  return turns.length ? ['\t<Behaviors>', ...turns.flatMap(({ name, wait }, i) => {
-    const [times, on] = lights.find((l) => l.pace && l.wait === wait)!.pace!, every = 60 / times, now = '(E:SIMULATION TIME, second)'
+export function glowOf(turns: Turn[]): string[] {
+  const number = (v: number) => String(Number(v.toFixed(4)))
+  return turns.length ? ['\t<Behaviors>', ...turns.flatMap(({ name, glow: { every, on, fade } }, i) => {
+    const now = '(E:SIMULATION TIME, second)'
     // Many digits, or glass and light would drift apart within an hour.
-    const code = `(O:Since) 0 == if{ ${now} (>O:Since) } ${now} (O:Since) - ${Number((every - wait).toFixed(4))} + ${Number(every.toFixed(8))} % ${on} <`
+    const time = `(O:Since) 0 == if{ ${now} (>O:Since) } ${now} (O:Since) - ${Number(every.toFixed(8))} % sp0`
+    const lit = on.map(([from, to]) => (fade ? `l0 ${number(from)} - ${fade} / 0 max 1 min ${number(to + fade)} l0 - ${fade} / 0 max 1 min *` : from ? `l0 ${number(from)} >= l0 ${number(to)} < and` : `l0 ${number(to)} <`))
+    const code = `${time} ${lit.join(' ')}${' or'.repeat(lit.length - 1)}`
     return [`\t\t<Component ID="Flash_${i}" Node="${name}">`, '\t\t\t<EmissiveFactor>', '\t\t\t\t<Parameter>', `\t\t\t\t\t<Code>${code.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</Code>`, '\t\t\t\t</Parameter>', '\t\t\t</EmissiveFactor>', '\t\t</Component>']
   }), '\t</Behaviors>'] : []
 }

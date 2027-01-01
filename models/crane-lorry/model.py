@@ -1,6 +1,6 @@
 # texture: 4096
 # Lorry with a crane, 6x4: knuckle crane behind the cab, standing on its legs, and a flat bed with drain pipes and shaft rings. It is setting one pipe down. Metres, Z up, it drives to -Y.
-# joined: tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, pins column_ears, pins main, pins main_ears, pins outer, pins rams, pins tip, pins hook, column_ears column, leg_beams foot, leg_beams legs, leg_rods legs, foot foot, foot_studs foot_plates, pipes_up hose_clips
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, pins column_ears, pins main, pins main_ears, pins outer, pins rams, pins tip, pins hook, column_ears column, leg_beams foot, leg_beams legs, leg_rods legs, foot foot, foot_studs foot_plates, pipes_up hose_clips, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
 from lorry import *
 from moves import about, moving
 

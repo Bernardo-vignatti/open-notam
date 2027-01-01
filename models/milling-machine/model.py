@@ -1,7 +1,7 @@
 # texture: 4096
 # Cold milling machine of the 2 m class: four crawler tracks on lifting columns, the drum in its housing between them, platform under a roof, engine behind, and the long conveyor that loads a lorry ahead. Metres, Z up, the conveyor leads to -Y.
 # in the air: lumps, drop*
-# joined: lumps *, drop* *, hoist_gland_* *, hoist_pins lugs, hoist_pins hoist_*, mast_arms hoist_*, lugs hoist_rod_*, yoke_pins beam, yoke_pins yokes, yokes yokes, chassis tanks, chassis hood, chassis columns, chassis chassis, chassis housing, cleaner hood, columns tanks, legs tanks, legs columns, grip desks, ends ends, feed_ends feed_ends, ends frame, feed_ends feed_frame, lugs frame, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, rolls beam, lamp_boxes tanks, mast_arms lugs, mast_arms rams, rails platform, posts roof, rams skids, stop_knobs stop_plates, drive ends, slew chassis, slew slew, feed_frame housing, feed_belt housing, feed_load housing, feed_ends housing
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, lumps *, drop* *, hoist_gland_* *, hoist_pins lugs, hoist_pins hoist_*, mast_arms hoist_*, lugs hoist_rod_*, yoke_pins beam, yoke_pins yokes, yokes yokes, chassis tanks, chassis hood, chassis columns, chassis chassis, chassis housing, cleaner hood, columns tanks, legs tanks, legs columns, grip desks, ends ends, feed_ends feed_ends, ends frame, feed_ends feed_frame, lugs frame, hub_nuts hubs, hub_nuts rolls, hubs rolls, hubs beam, rolls beam, lamp_boxes tanks, mast_arms lugs, mast_arms rams, rails platform, posts roof, rams skids, stop_knobs stop_plates, drive ends, slew chassis, slew slew, feed_frame housing, feed_belt housing, feed_load housing, feed_ends housing
 from kit import *
 from moves import grown, moving, slid
 
@@ -254,9 +254,7 @@ part("posts", "metal_black", [tube([(1.03 * k, -0.68, FLOOR), (1.03 * k, -0.68, 
 lamps = [work_lamp(1.00 * k, -3.22, 1.44, 1, 6) for k in SIDES] + [work_lamp(0.62 * k, 3.56, 2.12, -1, 8) for k in SIDES]
 part("lamp_boxes", "plastic_black", lamp_boxes, [a for a, _ in lamps], [cyl(0.014, 0.10, "y", (1.00 * k, -3.17, 1.44), 8) for k in SIDES], [box(0.05, 0.14, 0.03, (0.62 * k, 3.46, 2.075)) for k in SIDES])
 part("lamp_lens", "lamp_head", lamp_lens, [b for _, b in lamps])
-eye, lit = beacon((0, 0.70, 3.791), 1.0)
-part("beacon_foot", "plastic_black", eye)
-part("beacon", "lamp_beacon", lit)
+beacons([(0, 0.70, 3.791)], "ribs", 1.0)
 heads = [mirror_head(1.24 * k, -0.94, 2.86, 0.20, 0.34) for k in SIDES]
 part("mirrors", "plastic_black", [a for a, _ in heads])
 part("mirror_glass", "chrome_mirror", [b for _, b in heads])

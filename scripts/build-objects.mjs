@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import sharp from 'sharp'
 import { TITLES } from '../src/shared/engine.ts'
-import { apart, atOnce, glowOf, lightsOf, turnsOf, withLights } from './lights.ts'
+import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights } from './lights.ts'
 import { mostDraws, mostVertices, readModel, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
 import { fewer, WORK } from './moves.ts'
@@ -29,11 +29,11 @@ const albedoOf = ({ textures, images }, material) => images?.[textures?.[materia
 const isPlain = (uri) => uri.includes('_FAR_')
 
 /** The four versions as they were made, with what flashes apart. */
-async function readModels(title, lights) {
+async function readModels(title, lights, afar) {
   const shine = new Map()
   return Promise.all([0, 1, 2, 3].map(async (lod) => {
     const model = readModel(join(MODELS, `${title}_LOD${lod}.gltf`)), { materials = [], textures, images } = model.gltf
-    if (!turnsOf(lights).length) return model
+    if (!turnsOf(afar).length) return model
     const pictures = await Promise.all(materials.map((m) => {
       const uri = m.emissiveTexture && images[textures[m.emissiveTexture.index].source].uri
       if (uri && !shine.has(uri)) shine.set(uri, open(join(MODELS, uri)))
@@ -44,12 +44,12 @@ async function readModels(title, lights) {
       return Math.max(data[at], data[at + 1] ?? 0, data[at + 2] ?? 0) > 24
     }
     // The simple ones are not that exact, and have room for one piece more, so there all of it flashes together.
-    return lod < 2 ? apart(model, lights, glows, 0.015) : apart(model, lights, glows, 0.08, atOnce(turnsOf(lights)))
+    return lod < 2 ? apart(model, lights, glows, 0.015, turnsOf(afar)) : apart(model, afar, glows, 0.08, atOnce(turnsOf(afar)))
   }))
 }
 
-async function versionsOf(title, lights) {
-  const [whole, near, far, last] = await readModels(title, lights), ball = ballOf(near)
+async function versionsOf(title, lights, afar) {
+  const [whole, near, far, last] = await readModels(title, lights, afar), ball = ballOf(near)
   // Smaller pictures for everything but the two largest versions. The plain colours are tiny already.
   const small = new Map(), masks = new Map()
   for (const [uri, material] of new Map([...usesOf(whole.gltf), ...usesOf(far.gltf), ...usesOf(last.gltf)])) {
@@ -92,7 +92,8 @@ const same = (from, to) => { try { linkSync(from, to) } catch { copyFileSync(fro
 
 async function build(kind) {
   const title = TITLES[kind], lights = lightsOf(kind, given(title, 'LAMPS') ?? []), moves = given(title, 'MOVES')
-  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights), pictures = new Map(), glow = glowOf(lights)
+  const afar = fromAfar(lights, (joint) => moves?.joints.find((j) => j.name === joint)?.parent ?? undefined)
+  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights, afar), pictures = new Map(), glow = glowOf(turnsOf(afar))
   if (moves) for (const v of versions) v.model = fewer(v.model, moves, mostDraws(v.size))
   rmSync(dir, { recursive: true, force: true })
   for (const part of ['model', 'texture']) mkdirSync(join(dir, part), { recursive: true })

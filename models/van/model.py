@@ -1,7 +1,7 @@
 # texture: 4096
 # Airport maintenance van: long panel van with a high roof, amber lights, a roof rack with a ladder, checked sides and a chevron back. Metres, Z up, it drives to -Y.
-# joined: tread tyre, liners body, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, cowl wipers, mirrors mirrors, hinges body, disc disc, frame disc, rack rack, bumper body, bumper_r body, words body, checks_white body, checks_orange body, strips body, flares body, frame body, handles body, wheel dash, latch latch, words_r body, chevron body
-from kit import *
+# joined: bar_* bar_*, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, liners body, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, cowl wipers, mirrors mirrors, hinges body, disc disc, frame disc, rack rack, bumper body, bumper_r body, words body, checks_white body, checks_orange body, strips body, flares body, frame body, handles body, wheel dash, latch latch, words_r body, chevron body, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
+from cab import *
 
 W, WF, WR, R = 1.0, -1.86, 1.72, 0.352   # half width of the straight drawing, axles, wheel
 BACK = 2.76
@@ -184,7 +184,8 @@ h = top(0, -0.55)
 oval = lambda w, d, z: [(x, -0.55 + y, z) for x, y in rect(2 * w, 2 * d, r=0.10, segs=5)]  # noqa: E731
 part("bar_base", "plastic_black", [loft([oval(0.60, 0.130, h + 0.045), oval(0.615, 0.142, h + 0.055), oval(0.615, 0.142, h + 0.075)])], [box(0.05, 0.16, h + 0.05 - top(0.50, -0.55), (0.50 * k, -0.55, (h + 0.05 + top(0.50, -0.55)) / 2 - 0.002), 0.008) for k in SIDES], [box(0.012, 0.276, 0.062, (-0.45 + 0.15 * i, -0.55, h + 0.105)) for i in range(7) if i != 3], [box(0.16, 0.278, 0.064, (0, -0.55, h + 0.105), 0.01)])
 dome = loft([oval(0.608, 0.136, h + 0.074), oval(0.608, 0.136, h + 0.110), oval(0.600, 0.128, h + 0.127), oval(0.582, 0.108, h + 0.134)])
-part("bar_lens", "lamp_beacon", [common(copy(dome), box(0.138, 0.4, 0.3, (-0.525 + 0.15 * i, -0.55, h + 0.1))) for i in range(8) if i not in (3, 4)] + [common(copy(dome), box(0.064, 0.4, 0.3, (0.112 * k, -0.55, h + 0.1))) for k in SIDES])
+part("bar_lens", "glass_amber", [common(copy(dome), box(0.138, 0.4, 0.3, (-0.525 + 0.15 * i, -0.55, h + 0.1))) for i in range(8) if i not in (3, 4)] + [common(copy(dome), box(0.064, 0.4, 0.3, (0.112 * k, -0.55, h + 0.1))) for k in SIDES])
+light_bar([(-0.525 + 0.15 * i, -0.55 + 0.095 * k, h + 0.098, k) for i in range(8) if i not in (3, 4) for k in SIDES], (0.122, 0.040))
 feet, bars_ = [], []
 high = h + 0.125
 for y in (-0.10, 0.75, 1.60, 2.42):
@@ -200,9 +201,7 @@ part("ladder_feet", "rubber_seal", [box(0.040, 0.07, 0.085, (x, -0.515, lz), 0.0
 part("straps", "fabric_tarp", [box(0.52, 0.035, 0.005, (-0.44, y + 0.04, lz + 0.039)) for y in (0.75, 1.60)] + [box(0.005, 0.035, 0.088, (x, y + 0.04, lz - 0.002)) for x in (-0.698, -0.182) for y in (0.75, 1.60)])
 part("tube", "metal_galvanised", cyl(0.085, 2.95, "y", (0.42, 1.10, high + 0.101), 22, 0.006), [cyl(0.092, 0.05, "y", (0.42, y, high + 0.101), 22, 0.012) for y in (-0.36, 2.56)])
 part("tube_clamps", "metal_black", [frame([(0.42 + p[0], high + 0.101 + p[1]) for p in circle(0.094, segs=20)], [(0.42 + p[0], high + 0.101 + p[1]) for p in circle(0.086, segs=20)], "y", y - 0.016, y + 0.016) for y in (0.75, 1.60)])
-eye, lit = beacon((0, 2.15, top(0, 2.15) - 0.002), 0.75)
-part("beacon_foot", "plastic_black", eye)
-part("beacon", "lamp_beacon", lit)
+beacons([(0, 2.15, top(0, 2.15) - 0.002)], "low", 0.85)
 lamp, lens_ = work_lamp(0, 0, 0, -1, 14)
 part("work_lamp", "plastic_black", [move(copy(lamp), 0.45 * k, 2.52, high + 0.02) for k in SIDES], [box(0.05, 0.08, 0.02, (0.45 * k, 2.47, high + 0.012)) for k in SIDES])
 part("work_lens", "lamp_white", [move(copy(lens_), 0.45 * k, 2.52, high + 0.02) for k in SIDES])
@@ -214,16 +213,21 @@ part("trim", "plastic_dash", bend([box(1.86, 1.36, 0.02, (0, -1.21, 0.632)), box
 dash = prism(fillet([(-1.90, 0.95), (-1.50, 0.95), (-1.42, 1.15, 0.05), (-1.50, 1.36, 0.05), (-1.62, 1.395, 0.05), (-1.90, 1.375)]), "x", -0.90, 0.90)
 part("dash", "plastic_dash", bend(union(dash, box(0.42, 0.20, 0.10, (0.46, -1.56, 1.395), 0.035, 3), box(0.34, 0.30, 0.56, (0, -1.52, 0.918), 0.03, 2)), fine=False), detail=0.6)
 part("screens", "plastic_gloss", move(rot(box(0.26, 0.016, 0.15, r=0.006), 21), 0, -1.460, 1.265))
-wheel = [torus(0.200, 0.0160, segs=30, sides=8), cyl(0.060, 0.045, "z", (0, 0, -0.005), 18, 0.012), box(0.37, 0.040, 0.016, r=0.006), box(0.040, 0.19, 0.016, (0, -0.095, 0), 0.006)]
-part("wheel", "plastic_black", [move(rot(m, 52), 0.46, -1.255, 1.315) for m in wheel], tube([(0.46, -1.50, 1.13), (0.46, -1.265, 1.31)], 0.026), detail=0.5)
+steering(0.46, -1.240, 1.350, 52, 0.200, (0.46, -1.500, 1.140))
+instruments(0.46, -1.4560, 1.4050, 12, 0.300, 0.080)
+radio(0, -1.4050, 1.130)
+lever(0, -1.380, 1.160, 0.170)
+part("glove", "plastic_black", bevel(box(0.420, 0.014, 0.150, (-0.440, -1.4260, 1.170)), (lambda p, d: True, 0.005), segs=1), detail=0.5)
+for k in SIDES:
+    door_side(0.905 * k, -0.960, 1.160, k, 0.300)
 soft, stand = [], []
 for x in (0.46, -0.16, -0.62):
-    a, b = seat(x, -0.99 if x > 0 else -0.97, 1.04)
+    a, b = driver_seat(x, -0.99 if x > 0 else -0.97, 1.04)
     if x < 0:
         for m in a:
             m.transform(Matrix.Translation((x, 0, 0)) @ Matrix.Diagonal((0.88, 1, 1, 1)) @ Matrix.Translation((-x, 0, 0)))
     soft += a
-    stand += b + [box(0.34, 0.34, 0.14, (x, -0.98, 0.71))]
+    stand += b + [box(0.34, 0.34, 0.28, (x, -0.98, 0.78))]
 part("seats", "fabric_seat", soft, detail=0.6)
 part("seat_base", "metal_black", stand, detail=0.3)
 

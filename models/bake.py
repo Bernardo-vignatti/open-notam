@@ -100,6 +100,26 @@ def load(path):
     return parts
 
 
+def looks_at(o):
+    """Round lamps and panels of light whose model did not say which way they look (see facing in shape.py): the way they are thinnest."""
+    b = bmesh.new()
+    b.from_mesh(o.data)
+    b.verts.ensure_lookup_table()
+    axis, way = np.zeros((len(b.verts), 3), np.float32), np.zeros((len(b.verts), 3), np.float32)
+    for faces in shells(b):
+        ids = sorted({v.index for f in faces for v in f.verts})
+        spots = np.array([b.verts[i].co for i in ids])
+        middle = (spots.max(0) + spots.min(0)) / 2
+        size_, ways = np.linalg.eigh(np.cov((spots - middle).T))
+        long = [np.ptp((spots - middle) @ w) for w in ways.T]
+        panel = o.data.materials[0].name.startswith("lamp_led")
+        if panel or (len(ids) >= 16 and long[1] > 0.84 * long[2] and long[0] < 0.75 * long[1] and long[2] > 0.045):
+            axis[ids], way[ids] = middle, ways[:, 0] * (2014 if panel else 48)
+    b.free()
+    for name_, values in (("_AXIS", axis), ("_WAY", way)):
+        o.data.attributes.new(name_, "FLOAT_VECTOR", "POINT").data.foreach_set("vector", values.ravel())
+
+
 def look(material):
     shader = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     value = lambda key: shader.inputs[key].default_value  # noqa: E731
@@ -345,6 +365,53 @@ class Paint:
     def spread(self, value, low, high, amount=1.0):
         return self.math("MULTIPLY", self.ramp(value, low, high), amount)
 
+    def vector(self, op, a, b=None, scale=None, out=0):
+        n = self.node("ShaderNodeVectorMath", operation=op)
+        for value, socket in ((a, n.inputs[0]), (b, n.inputs[1]), (scale, n.inputs[3])):
+            if value is None:
+                continue
+            if isinstance(value, bpy.types.NodeSocket):
+                self.link(value, socket)
+            else:
+                socket.default_value = value
+        return n.outputs[out]
+
+    def optics(self):
+        """What is moulded in the lens of a lamp, and the points of light behind it, where its part says which way it looks (see facing in shape.py).
+        Gives how deep a spot is in a groove, whether it is a point of light, whether the lamp has any of this, whether it has points of light, and how far its surface stands out, in metres."""
+        m, v = self.math, self.vector
+        given = [self.node("ShaderNodeAttribute", attribute_name=n).outputs["Vector"] for n in ("_AXIS", "_WAY")]
+        marks = v("LENGTH", given[1], out=1)
+        way, rel = v("NORMALIZE", given[1]), v("SUBTRACT", self.position, given[0])
+        dot = lambda a, b: v("DOT_PRODUCT", a, b, out=1)  # noqa: E731
+        high = dot(rel, way)
+        flat = v("SUBTRACT", rel, v("SCALE", way, scale=high))
+        u = v("NORMALIZE", v("CROSS_PRODUCT", way, (0.001, 0.0, 1.0)))
+        w = v("CROSS_PRODUCT", way, u)
+        a, b, far = dot(rel, u), dot(rel, w), v("LENGTH", flat, out=1)
+        turn = m("DIVIDE", m("ARCTAN2", b, a), 2 * math.pi)
+        front = self.ramp(m("ABSOLUTE", dot(self.node("ShaderNodeNewGeometry").outputs["Normal"], way)), 0.50, 0.72)
+        side = m("SUBTRACT", 1.0, front)
+        column, panel = m("MULTIPLY", m("GREATER_THAN", marks, 999), m("LESS_THAN", marks, 1999)), m("GREATER_THAN", marks, 1999)
+        moulded = m("MULTIPLY", m("LESS_THAN", marks, 999), m("GREATER_THAN", marks, 0.5))
+        saw = lambda x: m("MULTIPLY", m("ABSOLUTE", m("SUBTRACT", m("FRACT", m("ADD", x, 50.0)), 0.5)), 2.0)  # noqa: E731
+        ribs, rings = saw(m("MULTIPLY", turn, marks)), saw(m("DIVIDE", far, 0.0075))
+        groove = m("MULTIPLY", moulded, m("ADD", m("MULTIPLY", ribs, side), m("MULTIPLY", rings, front)))
+
+        def points(x, y, wide):
+            """Round spots in the middle of square cells."""
+            off = lambda q: m("SUBTRACT", m("FRACT", m("ADD", q, 50.0)), 0.5)  # noqa: E731
+            return m("SUBTRACT", 1.0, self.ramp(m("SQRT", m("ADD", m("MULTIPLY", off(x), off(x)), m("MULTIPLY", off(y), off(y)))), wide * 0.6, wide))
+
+        pitch = m("DIVIDE", m("SUBTRACT", marks, 2000), 1000)
+        lights = [m("MULTIPLY", m("MULTIPLY", moulded, front), points(m("DIVIDE", a, 0.0135), m("DIVIDE", b, 0.0135), 0.30)),
+                  m("MULTIPLY", m("MULTIPLY", column, side), points(m("MULTIPLY", turn, m("SUBTRACT", marks, 1000)), m("DIVIDE", high, 0.0115), 0.40)),
+                  m("MULTIPLY", m("MULTIPLY", panel, front), points(m("DIVIDE", a, pitch), m("DIVIDE", b, pitch), 0.42))]
+        spot = m("MAXIMUM", m("MAXIMUM", lights[0], lights[1]), lights[2])
+        # A rib is as high as a quarter of its width. Far out on the face it gets lower, as the rings of a real one do.
+        height = m("SUBTRACT", m("MULTIPLY", spot, 0.0010), m("MULTIPLY", groove, m("ADD", m("MULTIPLY", side, m("MINIMUM", 0.0030, m("DIVIDE", m("MULTIPLY", far, 1.5), m("MAXIMUM", marks, 1)))), m("MULTIPLY", front, 0.0011))))
+        return groove, spot, m("GREATER_THAN", marks, 0.5), m("LESS_THAN", marks, 2999), height
+
     def near(self, distance, samples):
         """How open a place is: 1 in the clear, 0 in a corner."""
         n = self.node("ShaderNodeAmbientOcclusion", samples=samples, only_local=False)
@@ -553,11 +620,17 @@ class Paint:
             self.link(value, socket)
         glow = given["glow"]
         if self.kind == "lamp" and max(glow):
-            # The facets of the lens.
-            facets = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")
-            self.link(self.position, facets.inputs["Vector"])
-            facets.inputs["Scale"].default_value, facets.inputs["Randomness"].default_value = 42, 0.15
-            glow = self.mix(self.ramp(facets.outputs[0], 0.02, 0.22), tuple(c * 0.38 for c in glow), glow)
+            # What is moulded in the lens. A lamp that does not say which way it looks has fine upright and level ribs, like the lamps at the back of a car.
+            groove, spot, drawn, dotted, out_ = self.optics()
+            saw = lambda q, wide: m("MULTIPLY", m("ABSOLUTE", m("SUBTRACT", m("FRACT", m("ADD", m("DIVIDE", q, wide), 500.0)), 0.5)), 2.0)  # noqa: E731
+            plain = m("MAXIMUM", saw(m("ADD", x, y), 0.0110), m("MULTIPLY", saw(z, 0.0110), 0.8))
+            deep = self.blend(drawn, plain, groove)
+            height = m("ADD", height, self.blend(drawn, m("MULTIPLY", plain, -0.0012), out_))
+            color = self.mix(m("MULTIPLY", self.ramp(deep, 0.45, 0.95), 0.55), color, tuple(c * 0.40 for c in base))
+            color = self.mix(m("MULTIPLY", spot, 0.75), color, tuple(min(1, 0.45 * c + 0.55) for c in base))
+            # Bright where the light comes through, and dimmer between: it is never one flat colour.
+            glow = self.mix(self.ramp(deep, 0.35, 0.95), glow, tuple(c * 0.30 for c in glow))
+            glow = self.mix(m("MULTIPLY", m("MULTIPLY", drawn, dotted), m("SUBTRACT", 1.0, spot)), glow, self.mix(0.25, tuple(c * c * 0.16 for c in given["glow"]), glow))
         self.color, self.packed, self.glow = color, channels.outputs[0], glow
 
         bump = self.node("ShaderNodeBump")
@@ -591,8 +664,20 @@ class Paint:
             inside = m("MULTIPLY", m("MULTIPLY", inside, facing), self.ramp(x.outputs[2], at[2] + 0.02, at[2] + 0.06))
             dust = m("MULTIPLY", dust, m("SUBTRACT", 1.0, m("MULTIPLY", inside, 0.86)))
         dust = m("MULTIPLY", dust, 1.0 if self.rest.startswith("clear") else 0.45, clamp=True)
-        self.alpha = m("SUBTRACT", 1.0, m("MULTIPLY", 1.0 - given["alpha"], m("SUBTRACT", 1.0, dust)))
-        self.color = self.mix(m("DIVIDE", dust, self.alpha, clamp=True), given["color"], DUST[1])
+        tint, clear_, height = given["color"], 1.0 - given["alpha"], 0.0
+        if self.rest in ("amber", "red"):
+            # Thicker in its ribs, and paler at their edges.
+            groove, _, _, _, height = self.optics()
+            clear_ = self.blend(self.ramp(groove, 0.40, 1.0), clear_, clear_ * 0.35)
+            tint = self.mix(m("MULTIPLY", self.ramp(groove, 0.50, 1.0), 0.60), tint, tuple(c * 0.45 for c in given["color"]))
+        self.alpha = m("SUBTRACT", 1.0, m("MULTIPLY", clear_, m("SUBTRACT", 1.0, dust)))
+        self.color = self.mix(m("DIVIDE", dust, self.alpha, clamp=True), tint, DUST[1])
+        bump = self.node("ShaderNodeBump")
+        bump.inputs["Distance"].default_value = 1.0
+        if isinstance(height, bpy.types.NodeSocket):
+            self.link(height, bump.inputs["Height"])
+        self.plain = self.node("ShaderNodeBsdfDiffuse")
+        self.link(bump.outputs[0], self.plain.inputs["Normal"])
         channels = self.node("ShaderNodeCombineColor")
         for value, socket in zip((1.0, m("ADD", 0.05, m("MULTIPLY", dust, 0.75)), 0.0), channels.inputs):
             self.link(value, socket)
@@ -713,7 +798,11 @@ for o in [o for group in far for o in group]:
     o.hide_render = True  # out of the way of the painting
 
 # --- LOD0: unwrap and paint
-clear = [o for o in parts if o.data.materials[0].name.startswith(("glass_clear", "glass_lens"))]
+for o in parts:
+    if o.data.materials[0].name.startswith("lamp_") and "_WAY" not in o.data.attributes:
+        looks_at(o)
+LENSES = ("glass_amber", "glass_red")
+clear = [o for o in parts if o.data.materials[0].name.startswith(("glass_clear", "glass_lens", *LENSES))]
 solid = [o for o in parts if o not in clear]
 # Wheels and the like are painted once. Their twins come back after that, with the same piece of the texture.
 twins = {}
@@ -796,6 +885,7 @@ images.pop("shade")
 panes = {}
 if clear:
     wipes = [[float(v) for v in o["wipe"]][i:i + 4] for o in clear if "wipe" in o for i in range(0, len(o["wipe"]), 4)]
+    coloured = any(o.data.materials[0].name.startswith(LENSES) for o in clear)
     pane = join(clear)
     pane.hide_render = False
     for slot in pane.material_slots:
@@ -804,14 +894,25 @@ if clear:
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004, correct_aspect=True, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode="OBJECT")
+    if coloured:
+        # The ribs of a small lens need more of the picture than a window does.
+        lens = [i for i, s in enumerate(pane.material_slots) if s.material.name.startswith(LENSES)]
+        for p in pane.data.polygons:
+            for i in p.loop_indices if p.material_index in lens else ():
+                pane.data.uv_layers.active.data[i].uv *= 3.2
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.select_all(action="SELECT")
+        bpy.ops.uv.pack_islands(margin=0.004, rotate=True, scale=True)
+        bpy.ops.object.mode_set(mode="OBJECT")
     side = max(512, size // 4)
     paints = [Paint(m, floor, reach, wipes) for m in {s.material for s in pane.material_slots}]
-    for what, slot in (("ALBEDO", "base_color"), ("ALPHA", "alpha"), ("COMP", "occlusion_metallic_roughness")):
+    for what, slot in (("ALBEDO", "base_color"), ("ALPHA", "alpha"), ("COMP", "occlusion_metallic_roughness"), *((("NORMAL", "normal"),) if coloured else ())):
         panes[slot] = picture("GLASS_" + what, side, what == "ALBEDO", what == "ALBEDO")
         for p in paints:
             p.show(what, panes[slot])
         scene.cycles.samples = 1 if quick else 6
-        bpy.ops.object.bake(type="EMIT")
+        bpy.ops.object.bake(type="NORMAL" if what == "NORMAL" else "EMIT")
     pixels, clearness = (np.empty(side * side * 4, np.float32) for _ in range(2))
     panes["base_color"].pixels.foreach_get(pixels)
     panes.pop("alpha").pixels.foreach_get(clearness)
@@ -1008,7 +1109,7 @@ for lod, objects in enumerate(lods):
     for o in objects:
         o.hide_render = False
         o.select_set(True)
-        for extra in ("small", "twin", "detail", "joint", "_TINT", "_FLAT"):
+        for extra in ("small", "twin", "detail", "joint", "_TINT", "_FLAT", "_AXIS", "_WAY"):
             if extra in o.data.attributes:
                 o.data.attributes.remove(o.data.attributes[extra])
     target = os.path.join(out, f"OpenNOTAM_{name}_LOD{lod}.gltf")

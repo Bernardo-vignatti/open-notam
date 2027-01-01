@@ -28,7 +28,7 @@ NOTAMs reais como objetos 3D no Microsoft Flight Simulator 2020. Gratuito e de c
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="Uma posição em reparo ao lado do terminal: tapume, retroescavadeira, van, gerador e trabalhadores, com um avião no portão vizinho"><br><b>Posições e taxiways fechadas</b><br>Tapumes, barreiras ou cones, conforme a duração.</td>
-<td valign="top"><img src="docs/see-night.jpg" alt="O mesmo recapeamento à noite, sob as torres de luz, com as lâmpadas dos cones acesas"><br><b>De noite também</b><br>Torres de luz, faróis e lâmpadas que piscam no ritmo das de verdade.</td>
+<td valign="top"><img src="docs/see-night.jpg" alt="O mesmo recapeamento à noite, sob as torres de luz, com as lâmpadas dos cones acesas"><br><b>De noite também</b><br>Torres de luz, faróis e sinalizadores que funcionam como os de verdade: espelho que gira, estrobo, LEDs que se revezam.</td>
 </tr>
 </table>
 
@@ -76,7 +76,7 @@ NOTAMs ──> leitor ──> planejador ──> módulo ──> objetos no MSFS
 
 O leitor e o planejador rodam no painel. O módulo, também dentro do simulador, lê o cenário, cria os objetos e os remove. O desenho é o do cenário que você tem carregado, então os objetos seguem as pistas que você vê.
 
-Os 46 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
+Os 49 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
 
 </details>
 

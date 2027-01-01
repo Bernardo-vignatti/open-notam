@@ -1,7 +1,7 @@
 # texture: 4096
 # All-terrain crane of the 60 t class on its outriggers, boom raised to 33 m, with a red light and a chequered flag. Metres, Z up, front and boom to -Y; the operator's cab is on the left, +X.
-# joined: ears sections, lamp_cover lamp_box, lamp_back lamp_box, pins sheaves, pins head, pins sections, pins side_plates, pins ears, ropes sheaves, ropes head, ropes hook_sheaves, outer_beams beam_tape, outer_beams carrier, hook_bolts hook_sheaves, rods rams, sections collars, sections head, sections sections, wheel wheel, drum drum, drum side_plates, carrier carrier, dash dash, jib jib, rim rim, sticks sticks, side_plates turntable, jib_lugs sections, jacks outer_beams, jacks beam_tape, axles axles, axles carrier, axles hub, axles rim, bumper cab, carrier cab, deck fenders, fenders fenders, seat_base floor, hook_bolts hook_block, hub rim, mirror_arms mirrors, pins rams, side_plates side_plates, weight_rods weight_rods, wheel dash, falls sheaves, falls hook_sheaves
-from kit import *
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, ears sections, lamp_cover lamp_box, lamp_back lamp_box, pins sheaves, pins head, pins sections, pins side_plates, pins ears, ropes sheaves, ropes head, ropes hook_sheaves, outer_beams beam_tape, outer_beams carrier, hook_bolts hook_sheaves, rods rams, sections collars, sections head, sections sections, wheel wheel, drum drum, drum side_plates, carrier carrier, dash dash, jib jib, rim rim, sticks sticks, side_plates turntable, jib_lugs sections, jacks outer_beams, jacks beam_tape, axles axles, axles carrier, axles hub, axles rim, bumper cab, carrier cab, deck fenders, fenders fenders, seat_base floor, hook_bolts hook_block, hub rim, mirror_arms mirrors, pins rams, side_plates side_plates, weight_rods weight_rods, wheel dash, falls sheaves, falls hook_sheaves, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
+from cab import *
 from moves import about, moving, smoothly
 
 R, AXLES = 0.665, (-3.52, -2.12, 1.95, 3.60)
@@ -112,7 +112,7 @@ part("beam_tape", "stripe_red_white", [box(0.36, 0.304, 0.324, (2.52 * k, y, 1.0
 part("jacks", "paint_yellow", [turned([(-0.40, 0), (-0.40, 0.135), (0.36, 0.135), (0.40, 0.11), (0.40, 0)], 26, "z", (OUT * k, y, 0.98)) for k in SIDES for y in LEGS])
 part("jack_rods", "chrome_rod", [cyl(0.085, 0.42, "z", (OUT * k, y, 0.42), 22) for k in SIDES for y in LEGS])
 part("pads", "metal_black", [turned([(0.155, 0), (0.155, 0.27), (0.20, 0.28), (0.215, 0.26), (0.235, 0.14), (0.285, 0.12), (0.285, 0)], 24, "z", (OUT * k, y, 0)) for k in SIDES for y in LEGS])
-part("mats", "wood_mat", [bevel(box(0.236, 0.98, 0.155, (OUT * k - 0.375 + 0.25 * i, y + 0.006 * (i % 2), 0.0775)), (lambda p, d: True, 0.010), segs=1) for k in SIDES for y in LEGS for i in range(4)], [box(0.98, 0.06, 0.012, (OUT * k, y + 0.40 * j, 0.160)) for k in SIDES for y in LEGS for j in SIDES])
+part("mats", "wood_mat", [bevel(box(0.236, 0.98, 0.155, (OUT * k - 0.375 + 0.25 * i, y + 0.006 * (i % 2), 0.0775)), (lambda p, d: True, 0.010), segs=1) for k in SIDES for y in LEGS for i in range(4)], [box(0.98, 0.06, 0.012, (OUT * k, y + 0.40 * j, 0.160)) for k in SIDES for y in LEGS for j in SIDES], sharp=50)
 
 # --- Driver's cab
 bend = Bend(how, x=[0] + [k * v for k in SIDES for v in (0.45, 0.85, 1.05, 1.2)], y=steps(-6.05, -5.05, 0.17), z=(0.85, 1.25, 1.5, 1.6, 2.1, 2.4, 2.55))
@@ -157,19 +157,21 @@ for k in SIDES:
 part("mirrors", "plastic_black", heads)
 part("glass_m", "chrome_mirror", glasses)
 part("mirror_arms", "metal_black", arms)
-eyes = [beacon(bend.point(0.95 * k, -4.72, 2.715)) for k in SIDES]
-part("beacon_feet", "plastic_black", [a for a, _ in eyes])
-part("beacons", "lamp_beacon", [b for _, b in eyes])
+beacons([tuple(bend.point(0.95 * k, -4.72, 2.715)) for k in SIDES], "dome")
 cushions, stands = [], []
 for k in SIDES:
-    a, b = seat(0.70 * k, -5.02, 1.42)
+    a, b = driver_seat(0.70 * k, -5.02, 1.42)
     cushions, stands = cushions + a, stands + b
-    stands.append(box(0.34, 0.34, 0.38, (0.70 * k, -5.02, 0.99)))
-part("seats", "fabric_seat", cushions, detail=0.5)
+    stands.append(box(0.34, 0.34, 0.50, (0.70 * k, -5.02, 1.05)))
+part("seats", "fabric_seat", cushions, detail=0.5, sharp=50)
 part("seat_base", "metal_black", stands, detail=0.3)
 part("floor", "plastic_dash", bend(box(2.46, 1.0, 0.03, (0, -4.96, 0.995)), fine=False), detail=0.4)
 part("dash", "plastic_dash", bend(union(pillow(fillet([(-5.93, 1.05), (-5.62, 1.05), (-5.45, 1.32, 0.05), (-5.52, 1.50, 0.05), (-5.75, 1.55, 0.05), (-5.915, 1.50)]), "x", -1.27, 1.27, 0.004, 1), box(0.46, 0.24, 0.12, (0.70, -5.62, 1.535), 0.035, 2)), fine=False), box(0.30, 0.90, 0.30, (0, -5.0, 1.15), 0.03), detail=0.5)
-part("wheel", "plastic_black", [move(rot(m, 40), 0.70, -5.36, 1.66) for m in (torus(0.215, 0.016, segs=28, sides=7), cyl(0.065, 0.05, "z", (0, 0, -0.005), 16, 0.012), box(0.40, 0.042, 0.018, r=0.006), box(0.042, 0.20, 0.018, (0, -0.10, 0), 0.006))], tube([(0.70, -5.55, 1.42), (0.70, -5.37, 1.65)], 0.032), detail=0.5)
+steering(0.70, -5.340, 1.690, 40, 0.215, (0.70, -5.570, 1.420))
+instruments(0.70, -5.4960, 1.5450, 14, 0.320, 0.090)
+radio(0, -5.4040, 1.430)
+lever(0, -5.180, 1.300, 0.240)
+part("glove", "plastic_black", bevel(box(0.460, 0.040, 0.150, (-0.700, -5.4060, 1.330)), (lambda p, d: True, 0.005), segs=1), detail=0.5)
 
 # --- Superstructure
 part("turntable", "metal_worn", turned([(1.31, 0), (1.31, 0.50), (1.37, 0.50), (1.37, 0.70), (1.50, 0.70), (1.505, 0.76), (1.585, 0.76), (1.59, 0.70), (1.63, 0.70), (1.63, 0)], 38, "z", (0, 1.0, 0)), [cyl(0.014, 0.02, "z", (0.73 * cos(a), 1.0 + 0.73 * sin(a), 1.592), 6) for a in range(0, 360, 20)], detail=0.6)
@@ -181,7 +183,7 @@ part("engine", "paint_yellow", cut(house, [ring(rect(0.94, 0.72, (y, 2.14), 0.03
 part("eng_louvres", "metal_black", [move(rot(box(0.040, 0.698, 0.006), 0, -38), -1.378, y, 2.06 + 0.036 * i) for y in (1.46, 2.44) for i in range(9)], [box(0.012, 0.075, 0.022, (-1.377, y, 1.92), 0.004) for y in (1.86, 2.04)], detail=0.6)
 part("eng_stack", "metal_rusty", tube([(-0.86, 2.70, 2.68), (-0.86, 2.70, 3.00), (-0.86, 2.80, 3.12)], 0.045, 14, 0.07), detail=0.7)
 part("rail", "metal_galvanised", [rail((-1.18, 1.05, 2.68), (-1.18, 1.05, 3.18), (-1.18, 2.55, 3.18), (-1.18, 2.55, 2.68)), rail((-1.18, 1.80, 2.68), (-1.18, 1.80, 3.18))])
-part("weights", "paint_grey", [cut(pillow(heap_plan(1.35, 3.99, 4.90), "z", 1.7205 + 0.312 * i, 2.031 + 0.312 * i, 0.018, 2), [box(0.20, 0.30, 0.07, (0.80 * k, 4.86, 1.90 + 0.312 * i), 0.01) for k in SIDES]) for i in range(4)], detail=1.1)
+part("weights", "paint_grey", [cut(pillow(heap_plan(1.35, 3.99, 4.90), "z", 1.7205 + 0.312 * i, 2.031 + 0.312 * i, 0.018, 1), [box(0.20, 0.30, 0.07, (0.80 * k, 4.86, 1.90 + 0.312 * i), 0.01) for k in SIDES]) for i in range(4)], detail=1.1, sharp=50)
 part("weight_rods", "metal_zinc", [cyl(0.030, 0.10, "z", (0.95 * k, 4.38, 2.98), 14) for k in SIDES], [box(0.14, 0.14, 0.02, (0.95 * k, 4.38, 2.974)) for k in SIDES], [cyl(0.045, 0.05, "z", (0.95 * k, 4.38, 3.01), 6) for k in SIDES])
 part("weight_mark", "stripe_red_white", box(1.60, 0.006, 0.17, (0, 4.902, 2.505)))
 part("weight_words", "paint_decal", [move(rot(letters("60 T", 0.15), z=180), 0, 4.9015, 2.19)])
@@ -255,8 +257,7 @@ part("hook", "metal_worn", outwards(loft([[(0.045 * f * cos(t), q[1] + 0.045 * f
 px, pz = by(0.10, 33.6), bz(0.10, 33.6)
 carried_by("top")
 part("lamp_post", "metal_zinc", cyl(0.022, 1.05, "z", (0, px, pz + 0.48), 12))
-part("red_foot", "plastic_black", cyl(0.075, 0.05, "z", (0, px, pz + 1.02), 22, 0.008))
-part("red", "lamp_red", turned([(0.045, 0), (0.045, 0.085), (0.08, 0.090), (0.18, 0.085), (0.225, 0.062), (0.235, 0)], 24, "z", (0, px, pz + 1.0)))
+beacons([(0, px, pz + 1.005)], "ribs", 1.25, "red", "_red")
 wave = lambda u, v: (0.10 * u ** 0.8 * math.sin(6.2 * u + 1.1 * v), px + 0.022 + 0.96 * u, pz + 0.17 + 0.72 * v - 0.06 * u * u)  # noqa: E731
 flags = flag(wave, 4, 3)
 FINISHES["fabric_orange"], FINISHES["fabric_white"] = dict(color=(0.98, 0.36, 0.04), rough=0.8), dict(color=(0.90, 0.90, 0.88), rough=0.85)

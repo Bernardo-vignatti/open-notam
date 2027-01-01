@@ -1,6 +1,6 @@
 # texture: 2048
 # Light tower for night works, on a trailer: canopy, telescopic mast and four LED heads. Metres, Z up, lights face -Y.
-# joined: soot exhaust, mast collars, outriggers tips, lead canopy, coil lead, ropes winch
+# joined: beacon *, soot exhaust, mast collars, outriggers tips, lead canopy, coil lead, ropes winch
 # --- Chassis
 base = black(box(1.36,2.30,0.10,at=(0,0.05,0.52)) | bevel(vertical,0.03))
 bund = yellow(extrude2d(rect2d(1.44,2.10,r=0.10,segs=4), 0.57, 0.70) | move(0,0.05,0))
@@ -63,8 +63,9 @@ _fins = [box(0.012,0.075,0.32,at=(-0.32+i*0.04,0.075,0)) for i in range(17)]
 floods = black([_place(add(_box,_fins),k,h) for (k,h) in _hs])
 yokes = galv([_place(union([box(0.012,0.17,0.05,at=(0.384*j,0.075,0)) for j in [-1,1]] + [box(0.78,0.012,0.05,at=(0,0.155,0))]),k,h) for (k,h) in _hs])
 leds = [_place(union([box(0.095,0.010,0.080,at=(-0.265+0.106*i,-0.030,-0.09+0.09*j)) for i in range(6) for j in range(3)]),k,h) for (k,h) in _hs] | mat("lamp_led", color=(0.97,0.98,1), emissive=(0.93,0.97,1), roughness=0.1)
-beacon_foot = plastic(cyl(0.055,0.04,segs=24,at=(0,_my,7.66)))
-beacon = redlamp(revolve([(0,7.68),(0.045,7.68),(0.048,7.72),(0.044,7.78),(0.030,7.81),(0,7.815)], segs=24) | move(0,_my,0))
+beacon_foot = plastic([cyl(0.062,0.050,segs=24,at=(0,_my,7.665)), cyl(0.046,0.012,segs=16,at=(0,_my,7.694))])
+beacon = redlamp(cyl(0.020,0.075,segs=10,at=(0,_my,7.735)))
+beacon_lens = redglass(revolve([(0,7.688),(0.055,7.688),(0.057,7.694),(0.051,7.700),(0.049,7.770),(0.043,7.790),(0.026,7.800),(0,7.802)], segs=24) | move(0,_my,0))
 wind = plastic(box(0.10,0.06,0.10,at=(0,_my+0.07,7.70)))
 # --- Rear board and lights
 board = box(1.30,0.02,0.15,at=(0,-1.11,0.52)) | mat("stripe_red_white", color=(0.80,0.03,0.02), roughness=0.3)

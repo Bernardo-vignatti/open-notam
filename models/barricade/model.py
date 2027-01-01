@@ -1,6 +1,6 @@
 # texture: 2048
 # Low striped barricade for airports: 46 cm up to the boards, so that a wing, an engine or a propeller goes over it. Two red battery lamps on top, sandbags on its feet. Metres, Z up.
-# joined: frame frame, bolts boards, bolts frame, bolts sheeting, lamp_body lamp_body, lamp_rim lamp_body, lamp_bolt lamp_body, lamp_bolt frame, sacks_* frame, tie_* sacks_*, tie_* neck_*, neck_* sacks_*, red lamp_rim
+# joined: frame frame, bolts boards, bolts frame, bolts sheeting, flasher* *, red* *, lamp_bolt *, sacks_* frame, tie_* sacks_*, tie_* neck_*, neck_* sacks_*
 from kit import *
 
 FINISHES["stripe_orange_white"] = dict(color=(0.93, 0.27, 0.03), rough=0.3)
@@ -46,21 +46,9 @@ nail = lambda s, x, t: move(rot(cyl(0.011, 0.012, "y", (0, 0, 0), 12, 0.003), -s
 part("bolts", "metal_zinc", [nail(s, FEET * k + 0, t) for s in SIDES for k in SIDES for t in (0.225, 0.350)])
 
 # --- Lamps: a battery box, and a round head that shines both ways
-bodies, rims, lenses, screws = [], [], [], []
 for k in SIDES:
-    x = LAMPS * k
-    bodies += [bevel(box(0.150, 0.086, 0.110, (x, 0, 0.513)), (lambda p, d: True, 0.012), segs=3), bevel(box(0.156, 0.092, 0.020, (x, 0, 0.545)), (lambda p, d: True, 0.005), segs=2), bevel(prism([(x - 0.050, 0.560), (x + 0.050, 0.560), (x + 0.032, 0.592), (x - 0.032, 0.592)], "y", -0.026, 0.026), (lambda p, d: True, 0.005), segs=1)]
-    rims.append(turned([(-0.030, 0.0), (-0.030, 0.090), (-0.034, 0.094), (-0.030, 0.100), (0.030, 0.100), (0.034, 0.094), (0.030, 0.090), (0.030, 0.0)], 34, "y", (x, 0, 0.668)))
-    for s in SIDES:
-        lens = [(0.029, 0), (0.029, 0.088), (0.036, 0.086), (0.046, 0.070), (0.052, 0.045), (0.055, 0)]
-        lenses.append(outwards(turned([(s * a, r) for a, r in lens], 30, "y", (x, 0, 0.668))))
-        lenses += [outwards(turned([(s * a, r) for a, r in ((0.050, r0 - 0.005), (0.050 + lift, r0), (0.044, r0 + 0.006), (0.040, r0))], 30, "y", (x, 0, 0.668))) for r0, lift in ((0.030, 0.008), (0.054, 0.003))]
-    screws += [cyl(0.011, 0.012, "x", (x + 0.080, 0, 0.500), 10, 0.003), cyl(0.008, 0.050, "z", (x, 0, 0.452), 8)]
-part("lamp_body", "plastic_yellow", bodies, detail=1.2)
-part("lamp_rim", "plastic_yellow", rims)
-part("red", "lamp_red", lenses)
-part("lamp_bolt", "metal_zinc", screws, detail=0.6)
-part("lamp_eye", "plastic_black", [cyl(0.008, 0.006, "z", (LAMPS * k + 0.045, 0, 0.5695), 12) for k in SIDES])
+    flasher(LAMPS * k, 0, APEX + 0.0315, "red", tag="_r" if k > 0 else "_l")
+part("lamp_bolt", "metal_zinc", [cyl(0.008, 0.050, "z", (LAMPS * k + 0.048 * i, 0, APEX + 0.022), 8) for k in SIDES for i in SIDES], detail=0.6)
 
 
 def sack(seed):

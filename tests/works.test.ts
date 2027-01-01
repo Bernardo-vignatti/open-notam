@@ -109,6 +109,21 @@ describe('a work site', () => {
     expect([1, 2, 3, 4].map((n) => workSite('resurfacing', 'medium', 45, 'days', n as Stage).front.filter((p) => p.kind === 'fresh-asphalt').length)).toEqual([0, 2, 5, 6])
     expect([1, 2, 3, 4].map((n) => kinds('general', n as Stage).has('excavator'))).toEqual([false, true, false, false])
   })
+  it('has the small machines where the work is small, and where it ends', () => {
+    const kinds = (job: Job, stage: Stage, size: 'small' | 'medium' | 'large') => { const s = workSite(job, size, 23, 'days', stage); return [...s.front, ...s.stock, ...s.support].map((p) => p.kind) }
+    expect(kinds('general', 2, 'small')).toEqual(expect.arrayContaining(['mini-excavator', 'pothole', 'skid-steer', 'soil-heap', 'dump-truck']))
+    expect(kinds('general', 2, 'small')).not.toContain('excavator')
+    expect(kinds('general', 2, 'medium')).not.toContain('mini-excavator')
+    expect(kinds('general', 4, 'small')).toEqual(expect.arrayContaining(['skid-steer', 'utility-cart']))
+    // Lamp after lamp: by hand, with the mini excavator, by hand, with the hoe of a loader.
+    expect(kinds('lights', 2, 'large').filter((k) => ['mini-excavator', 'backhoe-loader'].includes(k))).toEqual(['mini-excavator', 'backhoe-loader'])
+    expect(kinds('repair', 2, 'large').filter((k) => k === 'utility-cart')).toHaveLength(1)
+    // The skid steer stops short of its heap, and its bucket, 5.7 m ahead of it at most, tips over it.
+    const { front } = workSite('general', 'small', 45, 'days', 2), at = (kind: string) => front.find((p) => p.kind === kind)!, [skid, heap] = [at('skid-steer'), at('soil-heap')]
+    const apart = Math.hypot(heap.ahead - skid.ahead, heap.right - skid.right)
+    expect(apart - 3.4).toBeGreaterThan(3.8)
+    expect(apart - 3.4).toBeLessThan(5)
+  })
   it('resurfaces in the order of a real one: new asphalt, rollers, paver, lorry, milled surface, milling machine, lorry', () => {
     const line = (stage: Stage) => workSite('resurfacing', 'medium', 45, 'days', stage).front.filter((p) => Math.abs(p.right) < 1.1), where = (stage: Stage, kind: string) => line(stage).filter((p) => p.kind === kind).map((p) => p.ahead)
     const [fresh, milled, [paver], [mill], lorries, rollers] = ['fresh-asphalt', 'milled-strip', 'paver', 'milling-machine', 'dump-truck', 'roller'].map((kind) => where(2, kind)), [tipping] = where(2, 'tipping-truck'), joint = Math.max(...fresh) + 3
@@ -295,7 +310,7 @@ describe('a crane', () => {
 
 it('works with a position and nothing closed get a site beside the pavement', () => {
   const kinds = kindsOf(plan(`OBRAS PSN ${written(offset(origin, -600, 400))}`).objects)
-  expect(kinds).toEqual(expect.arrayContaining(['excavator', 'dump-truck', 'workers', 'cone']))
+  expect(kinds).toEqual(expect.arrayContaining(['mini-excavator', 'dump-truck', 'workers', 'cone']))
   expect(kinds.filter((k) => FLAT.includes(k))).toEqual([]) // there is no pavement to break
   expect(readSites('ILS RWY 09 U/S DUE MAINT')).toEqual([])
 })

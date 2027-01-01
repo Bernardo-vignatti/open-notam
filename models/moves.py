@@ -189,13 +189,51 @@ def measured(seconds, joints, pose):
     return made
 
 
+moved = [False]
+
+
 def moving(seconds, joints, pose, spins=(), under=(), bends=False):
     """joints: name -> (the joint that carries it, or None, and the point it turns about). pose(second) -> where each one has taken its parts,
     as a matrix for the whole model, or nothing for one that just goes along. spins: those that turn all the way round, whose paint must
     not keep the shadow of what is next to them now. under: those that go into the ground, and are not seen there.
     bends: the joints are bones, and what is drawn is one skin over all of them: each point follows up to four (see people.py)."""
+    moved[0] = True
     with open(os.path.splitext(sys.argv[1])[0] + ".moves.json", "w") as f:
         json.dump(dict(seconds=seconds, spins=list(spins), under=list(under), bends=bends, joints=measured(seconds, joints, pose)), f)
+
+
+SPINNERS = []           # what turns all the time and by itself, such as the mirror of a beacon
+ROUND, ALONE = 0.8, 12  # seconds a turn: 75 flashes a minute, as airports ask. And how long the movement is when nothing else moves
+
+
+def spinner(parent, at, steps=0, ahead=0.0):
+    """A joint that turns round the vertical through a point, and its name. steps: it jumps that many times a turn, as LEDs that light up one after the other. ahead: degrees it starts with."""
+    SPINNERS.append(dict(name=f"spin_{len(SPINNERS)}", parent=parent, at=at, steps=steps, ahead=ahead))
+    return SPINNERS[-1]["name"]
+
+
+def spun(path):
+    """Puts the spinners with what `moving` wrote, if it did."""
+    file = os.path.splitext(path)[0] + ".moves.json"
+    if not SPINNERS:
+        return
+    plan = json.load(open(file)) if moved[0] else dict(seconds=ALONE, spins=[], under=[], bends=False, joints=[])
+    for i, one in enumerate(SPINNERS):
+        # Whole turns, for it to start again where it ended. Two on a machine are never quite together.
+        turns = max(1, round(plan["seconds"] / ROUND)) + i
+        every = plan["seconds"] / turns / (one["steps"] or 4)
+        times, angles = [], []
+        for k in range(turns * (one["steps"] or 4) + 1):
+            angle = one["ahead"] + 360 / (one["steps"] or 4) * k
+            if one["steps"] and k:
+                times.append(every * k - 0.004)
+                angles.append(angle - 360 / one["steps"])
+            times.append(every * k)
+            angles.append(angle)
+        half = [math.radians(a) / 2 for a in angles]
+        plan["joints"].append(dict(name=one["name"], parent=one["parent"], at=list(WAY @ Vector(one["at"])), turn=dict(times=[round(t, 4) for t in times], values=[round(v, 6) for h in half for v in (0.0, math.sin(h), 0.0, math.cos(h))])))
+    with open(file, "w") as f:
+        json.dump(plan, f)
 
 
 class Moves:

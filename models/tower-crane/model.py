@@ -1,6 +1,6 @@
 # texture: 4096
 # Tower crane of the 175 tm class on a ballasted base: 40 m under the hook, 50 m of jib, its end in the red and white of obstacles, red lights on top. Metres, Z up, the jib to -Y; the operator's cab is on +X.
-# joined: frame frame, mast mast, mast rungs, rungs rungs, jib_y jib_y, jib_w jib_w, jib_r jib_r, jib_y jib_w, jib_w jib_r, tip tip, tip jib_w, pivot pivot, head head, head pivot, deck deck, rails rails, bars plates, bars lugs, bars crown, basket basket, brackets collar, brackets mast, crown_pins crown, head crown, hinge_pins deck, rails_back rails_back, lug_pins lugs, lug_pins bars, sheave_pins sheaves, trolley_pins sheaves, trolley_pins trolley, drum drum, drum winch_frame, power floors, hinge_pins hinges, hinges jib_y, hinges pivot, hook_pin hook_block, hook_pin hook_sheave, joints jib_*, joints tip, lamp_post lamp_post, lugs lugs, mast_pins mast, ropes sheaves, sheave_pins sheave_plates
+# joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, frame frame, mast mast, mast rungs, rungs rungs, jib_y jib_y, jib_w jib_w, jib_r jib_r, jib_y jib_w, jib_w jib_r, tip tip, tip jib_w, pivot pivot, head head, head pivot, deck deck, rails rails, bars plates, bars lugs, bars crown, basket basket, brackets collar, brackets mast, crown_pins crown, head crown, hinge_pins deck, rails_back rails_back, lug_pins lugs, lug_pins bars, sheave_pins sheaves, trolley_pins sheaves, trolley_pins trolley, drum drum, drum winch_frame, power floors, hinge_pins hinges, hinges jib_y, hinges pivot, hook_pin hook_block, hook_pin hook_sheave, joints jib_*, joints tip, lamp_post lamp_post, lugs lugs, mast_pins mast, ropes sheaves, sheave_pins sheave_plates
 from kit import *
 from moves import about, moving, slid, smoothly
 
@@ -195,10 +195,8 @@ a, b = leg(0, 1, 40.95), leg(0, 1, 46.4)
 out = 0.16
 part("head_ladder", "metal_galvanised", [bar((0.17 * k, a[1] + out, a[2]), (0.17 * k, b[1] + out, b[2]), 0.020, 6) for k in SIDES], [bar((-0.17, a[1] + (b[1] - a[1]) * t + out, a[2] + (b[2] - a[2]) * t), (0.17, a[1] + (b[1] - a[1]) * t + out, a[2] + (b[2] - a[2]) * t), 0.012, 6) for t in np.linspace(0.03, 0.97, 18)], [box(0.03, 0.18, 0.03, (0.17 * k, leg(0, 1, z)[1] + 0.085, z)) for k in SIDES for z in levels[1:4]], detail=0.5)
 part("lamp_post", "metal_zinc", cyl(0.024, 1.28, "z", (0, 0, PEAK + 0.76), 12), [box(0.50, 0.04, 0.04, (0, 0, PEAK + 0.98))], [cyl(0.018, 0.40, "z", (0.23, 0, PEAK + 1.18), 10)])
-red = turned([(0.045, 0), (0.045, 0.085), (0.08, 0.090), (0.18, 0.085), (0.225, 0.062), (0.235, 0)], 20, "z")
 tops = [(0, 0, PEAK + 1.37), (0, TIP - 0.02, J + 0.55), (0, END + 0.02, J + 1.32)]
-part("red_feet", "plastic_black", [cyl(0.075, 0.06, "z", (x, y, z + 0.02), 18, 0.008) for x, y, z in tops])
-part("red", "lamp_red", [move(copy(red), *p) for p in tops])
+beacons([(x, y, z + 0.005) for x, y, z in tops], "ribs", 1.25, "red")
 part("wind", "plastic_black", cyl(0.030, 0.06, "z", (0.23, 0, PEAK + 1.40), 12), [move(rot(ball(0.032, (0.095, 0, 0), 8), z=120 * n), 0.23, 0, PEAK + 1.40) for n in range(3)], [move(rot(box(0.08, 0.008, 0.008, (0.045, 0, 0)), z=120 * n), 0.23, 0, PEAK + 1.40) for n in range(3)], detail=0.5)
 
 # --- Jib: three chords and the lattice between them, in pieces of 5 m
