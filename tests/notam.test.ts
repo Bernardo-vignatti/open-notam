@@ -51,6 +51,24 @@ describe('official Brazilian notices', () => {
 
 describe('closure texts', () => {
   it.each([
+    // Lists without commas, and from one to another.
+    ['TWY L1 L2 L3 CLSD', ['taxiway | L1', 'taxiway | L2', 'taxiway | L3']],
+    ['TWY A1 THRU A3 CLSD', ['taxiway | A1', 'taxiway | A2', 'taxiway | A3']],
+    ['TWY A1-A3 AND B CLSD', ['taxiway | A1', 'taxiway | A2', 'taxiway | A3', 'taxiway | B']],
+    ['TWY B2 A B4 FECHADAS', ['taxiway | B2', 'taxiway | B3', 'taxiway | B4']],
+    ['TWY A THRU C CLSD', ['taxiway | A | apron ? to apron ?']],
+    ['TWY C1, C2 AND TWY D CLSD', ['taxiway | C1', 'taxiway | C2', 'taxiway | D']],
+    // Only a stretch: never the whole runway.
+    ['FIRST 400M OF RWY 27 CLSD', ['runway | 27 | first 400']],
+    ['LAST 1000FT OF RWY 05 CLSD DUE WIP', ['runway | 05 | last 305']],
+    ['RWY 09/27 LAST 500 M CLSD', ['runway | 09/27 | apron ? to apron ?']],
+    ['RWY 05/23 NORTH 1000FT CLSD', ['runway | 05/23 | apron ? to apron ?']],
+    ['INTERSECTION TWY A AND TWY C CLSD', ['taxiway | C | apron ? to apron ?']],
+    ['CRANE 45M HGT NEAR RWY 10/28. RWY 10/28 CLSD', ['runway | 10/28']],
+    // Words of Brazil.
+    ['RAMPA 2 FECHADA', ['apron | 2']], ['TWY E IMPRATICAVEL', ['taxiway | E']], ['AD IMPRATICAVEL DEVIDO CHUVAS', ['aerodrome']],
+    // It says so when it does not know what is closed.
+    ['ALL TWY CLSD EXC TWY A', ['taxiway | ? | apron ? to apron ?']], ['TWY LINK 23 CLSD', ['taxiway | ? | apron ? to apron ?']],
     ['RWY 10R/28L CLSD', ['runway | 10R/28L']],
     ['RWY 10R/28L CLSD DUE WIP', ['runway | 10R/28L']],
     ['RWY 11/29 E RWY 15/33 CLSD DEVIDO SER MAINT', ['runway | 11/29', 'runway | 15/33']],

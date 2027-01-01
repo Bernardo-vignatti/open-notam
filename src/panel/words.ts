@@ -103,7 +103,7 @@ export function countsOf(placed: NotamView['placed']): { paint: Paint; text: str
 const why = ({ what, name }: Problem): string => ({
   'no-runway': () => t('This scenery has no runway {name}.', { name: name || '?' }),
   'no-taxiway': () => t('This scenery has no taxiway {name}.', { name }),
-  'unknown-stretch': () => (name && name !== '?' ? t('Only a part of {name} is closed, and it is not clear which.', { name }) : t('Only a part is closed, and it is not clear which.')),
+  'unknown-stretch': () => (name && name !== '?' ? t('Only a part of {name} is closed, and it is not clear which.', { name }) : t('Something is closed, but it is not clear what, so nothing was placed.')),
   'open-runway': () => t('Some objects were left out to keep runway {name} free.', { name }),
   'no-stand': () => t('This scenery has no stand {name}.', { name }),
   'which-apron': () => t('The simulator does not say which apron is which, so nothing was placed.'),

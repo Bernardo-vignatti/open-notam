@@ -20,16 +20,20 @@ export function normalize(text: string): string {
   return ` ${text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/X-RAY/g, 'XRAY')} `
     .replace(/\b(PISTAS?|FAIXAS?) DE (TAXI|TAXIAMENTO|ROLAMENTO)\b|\bTAXI ?(?:WAY|LANE)S?\b|\bTWYS\b|\bTXL\b/g, 'TWY')
     .replace(/\bRUNWAYS?\b|\bPISTAS?\b|\bRWYS\b/g, 'RWY')
-    .replace(/\bPATIOS?\b|\bAPRONS?\b/g, 'APN')
+    .replace(/\b(?:PATIOS?|APRONS?|RAMPAS?|RAMPS?)\b/g, 'APN')
     .replace(/\b(?:(?:ACFT |PRKG |PARKING )?STANDS?|(?:PRKG|PARKING) (?:PSN|POSITIONS?|SPOTS?)|(?:POSICAO|POSICOES)(?: DE (?:ESTACIONAMENTO|PARADA))?|GATES?|BOX(?:ES)?)\b(?: (?:NR|N|NUMEROS?|NUMBERS?)\b)?/g, 'STAND')
     .replace(/\b(AERODROMO|AERODROME|AEROPORTO|AIRPORT|AP)\b/g, 'AD')
     .replace(/\b(CABECEIRAS?|THRESHOLDS?)\b/g, 'THR')
-    .replace(/\b(FECHAD[AO]S?|INTERDITAD[AO]S?|CLOSED)\b/g, 'CLSD')
+    .replace(/\b(FECHAD[AO]S?|INTERDITAD[AO]S?|IMPRATICAVE(?:L|IS)|CLOSED)\b/g, 'CLSD')
+    .replace(/\b(INTERSECTIONS?|INTERSEC?CAO|INTERSEC?COES)\b/g, 'INT')
     .replace(/\b(ENTRE|BETWEEN)\b/g, 'BTN')
     .replace(/\b(DEVIDO|DUE TO|DUE)\b/g, 'DUE')
     .replace(/\b(EXCETO|EXCEPT|EXCP)\b/g, 'EXC')
     .replace(/\b(PRIMEIROS|FIRST)\b/g, 'FST').replace(/\b(ULTIMOS)\b/g, 'LAST')
-    .replace(/\b(\d+) ?(METROS|METRES|METERS|MTS)\b/g, '$1M')
+    .replace(/\b(\d+) ?(METROS|METRES|METERS|MTS)\b/g, '$1M').replace(/\b(FST|LAST) (\d+) M\b/g, '$1 $2M')
+    .replace(/\b(\d+) ?(?:FT|FEET|PES)\b/g, (_, feet: string) => `${Math.round(Number(feet) * 0.3048)}M`)
+    // "First 400 m of RWY 27" is "RWY 27 first 400 m".
+    .replace(/\b(FST|LAST) (\d+M) (?:OF|FM|D[AEO]|N[AO]) (?:THE )?RWY (\d{2}[LRC]?)(?![\w/])/g, 'RWY $3 $1 $2')
     .replace(new RegExp(`\\b(${Object.keys(LETTERS).join('|')})\\b(?: (\\d{1,2})\\b)?`, 'g'), (_, word: string, n?: string) => LETTERS[word] + (n ?? ''))
     // "E" is "and" in Portuguese, but also a taxiway: only between two things that can be joined.
     .replace(/([\w)]) (?:E|&) (?=(?:A |AS |O |OS )?(?:RWY|TWY|APN|STAND|THR|AD|TKOF|LDG|DECOLAGEM|POUSO|\d|[A-Z]\d{0,2}\b))/g, '$1 AND ')
@@ -75,6 +79,37 @@ function standNames(text: string): string[] {
   })
 }
 
+const NOWHERE: Closure['between'] = [{ kind: 'apron', name: '?' }, { kind: 'apron', name: '?' }]
+
+/** 'TWY A1 THRU A3' and 'TWY L1 L2 L3' as lists with commas. Some lists cannot be told: 'TWY A THRU C', or 'TWY A N', which is its north side. */
+function lanes(text: string): { text: string; unclear: boolean } {
+  let unclear = false
+  const isName = (w?: string): w is string => /^[A-Z]{1,2}\d{0,2}$/.test(w ?? ''), numbered = (w?: string) => /^[A-Z]{1,2}\d{1,2}$/.test(w ?? ''), parts = (w: string) => [w.replace(/\d/g, ''), Number(w.replace(/\D/g, ''))] as const
+  const out = text.replace(/ TWY ([^.;]*)/g, (all, tail: string) => {
+    const words = tail.split(/ TWY /)[0].match(/[A-Z0-9/]+|[^A-Z0-9/\s]/g) ?? []
+    if (!isName(words[0])) return all
+    const names = [words[0]]
+    let i = 1
+    for (; i < words.length;) {
+      const word = words[i], next = words[i + 1], last = names[names.length - 1]
+      if (/^(?:-|TO|THRU|THROUGH|ATE|A)$/.test(word) && numbered(last) && (numbered(next) || /^\d{1,2}$/.test(next ?? ''))) {
+        const [letter, first] = parts(last), [other, end] = parts(next)
+        if ((other && other !== letter) || end <= first || end - first > 20) unclear = true
+        else for (let n = first + 1; n <= end; n++) names.push(letter + n)
+        i += 2
+      } else if (/^(?:-|TO|THRU|THROUGH|ATE)$/.test(word) && isName(next)) { unclear = true; i += 2 }
+      else if (/^(?:,|AND)$/.test(word) && isName(next) && !/^(?:AD|AT|ON|IN|OF|TO|BY|IS)$/.test(next)) { names.push(next); i += 2 }
+      else if (word === ',' && next === 'AND' && isName(words[i + 2])) { names.push(words[i + 2]); i += 3 }
+      else if (numbered(word) || /^[A-DF-MO-RT-VX-Z]$/.test(word)) { names.push(word); i++ }
+      else break
+    }
+    if (i === words.length - 1 && /^[NSEW]$/.test(words[i])) { unclear = true; i++ }
+    const more = tail.indexOf(' TWY ')
+    return ` TWY ${names.join(', ')} ${words.slice(i).join(' ')}${more < 0 ? '' : lanes(tail.slice(more)).text}`
+  })
+  return { text: out.replace(/ , /g, ', ').replace(/ *$/, ''), unclear }
+}
+
 /** What tells one apron from another: '2', 'NORTE', 'MAIN'. Empty when the notice just says the apron. */
 function apronName(before: string): string {
   const [, ahead, behind] = /(?:^|[ ,])([A-Z]*) ?APN(.*)$/.exec(before.trim()) ?? []
@@ -92,6 +127,7 @@ export function readClosures(text: string): Closure[] {
     for (let i = 0; i < pieces.length - 1; i++) {
       let before = pieces[i], after = pieces[i + 1]
       if (/\b(NOT|NAO|NO LONGER)$/.test(before)) continue
+      const already = found.length
       // A reason given earlier has nothing to close: "OBST REMOVED, RWY 10/28 CLSD".
       if (i > 0) before = before.replace(/^.*?(?= (?:RWY|TWY|APN|AD|STAND) )/, '')
       let between: Closure['between']
@@ -101,7 +137,7 @@ export function readClosures(text: string): Closure[] {
         if (!m) return s
         const a = reference(m[1]), b = reference(m[2])
         // Not understood: say so by leaving the closure without a place, never by closing all of it.
-        between = a && b ? [a, b] : [{ kind: 'apron', name: '?' }, { kind: 'apron', name: '?' }]
+        between = a && b ? [a, b] : NOWHERE
         return s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)
       }
       before = cut(before)
@@ -109,14 +145,18 @@ export function readClosures(text: string): Closure[] {
       const away = / (?:(?:TO THE )?(?:N|S|E|W|NE|NW|SE|SW|NORTH|SOUTH|EAST|WEST|NORTE|SUL|LESTE|OESTE|ABM|ABEAM|ADJ|NEAR|PROX|PROXIMO|BEYOND|BEFORE|AFTER|APOS|ANTES)(?: SIDE)? (?:OF|TO|DAS?|DOS?|DE|AS?|AO)|ABM|ABEAM|ADJ|NEAR|BEYOND|BEFORE|AFTER|APOS|INT(?: OF| WITH)?|AT|EXC) (?:RWY|TWY|APN|THR) ?[A-Z0-9/]*/g
       // "West of RWY 04/22" says where, and does not close that runway. Which stretch it is, we cannot tell.
       const partly = (s: string) => new RegExp(away.source).test(s) || / (?:PART OF|PARTIALLY|PARTLY|PARTE D[AEO]|PARCIALMENTE|PARCIAL|PORTION OF|SECTION OF|SEGMENT|TRECHO D[AEO]|(?:N|S|E|W|NORTH|SOUTH|EAST|WEST)(?:ERN)? (?:PART|SIDE|HALF|END))\b/.test(s)
-      if (!between && (partly(before) || partly(after.split(' DUE ')[0].replace(/ EXC .*/, '')))) between = [{ kind: 'apron', name: '?' }, { kind: 'apron', name: '?' }]
+      if (!between && (partly(before) || partly(after.split(' DUE ')[0].replace(/ EXC .*/, '')))) between = NOWHERE
       before = before.replace(away, ' ')
+      const lane = lanes(before)
+      before = lane.text
+      // A length of it, and not the whole of it: "RWY 09/27 LAST 500M CLSD" does not say from which end.
+      const parts = [...before.matchAll(/RWY (\d{2}[LRC]?) (FST|LAST) (\d+)M\b/g)]
+      if (!between && (lane.unclear || (!parts.length && (/ (?:RWY|TWY) [A-Z0-9/]+ (?:[A-Z]+ ){0,2}\d{2,4}M\b/.test(before) || /^(?: (?:ON|IN|AT|THE|N[AO]S?))* (?:FST|LAST) \d/.test(after))))) between = NOWHERE
       const extra = { ...(between && { between }), ...restriction(after) }
       const add = (kind: Closure['kind'], names: string) => {
         for (const name of names.match(/[A-Z0-9/]+/g)?.filter((n) => n !== 'AND') ?? ['']) found.push({ kind, name, ...extra })
       }
 
-      const parts = [...before.matchAll(/RWY (\d{2}[LRC]?) (FST|LAST) (\d+)M\b/g)]
       if (parts.length) {
         for (const [, direction, which, metres] of parts) found.push({ kind: 'runway', name: direction, part: { direction, which: which === 'FST' ? 'first' : 'last', metres: Number(metres) }, ...extra })
         continue
@@ -124,10 +164,12 @@ export function readClosures(text: string): Closure[] {
       const rest = before.replace(new RegExp(` RWY (${list(DESIGNATOR).source})(?= |,|$)`, 'g'), (_, names: string) => { add('runway', names); return ' ' })
         .replace(new RegExp(` TWY (${list(TAXI_NAME).source})(?= |,|$)`, 'g'), (_, names: string) => { add('taxiway', names); return ' ' })
       const stand = new RegExp(` STAND (${STANDS})(?= |,|$)`).exec(rest)
-      if (stand) for (const name of standNames(stand[1])) found.push({ kind: 'stand', name, ...(name === '?' && { between: [{ kind: 'apron', name: '?' }, { kind: 'apron', name: '?' }] as Closure['between'] }), ...extra })
+      if (stand) for (const name of standNames(stand[1])) found.push({ kind: 'stand', name, ...(name === '?' && { between: NOWHERE }), ...extra })
       else if (/ APN(?: |$)/.test(rest)) found.push({ kind: 'apron', name: apronName(rest), ...extra })
       if (/ RWY *$/.test(rest)) found.push({ kind: 'runway', name: '', ...extra })
       if (/ AD(?: [A-Z]{4})? *$/.test(rest)) found.push({ kind: 'aerodrome', name: '', ...extra })
+      // Something is closed and we do not know what: better to say so than to stay quiet.
+      if (found.length === already && / (?:TWY|STAND|RWY)(?: |$)/.test(before)) found.push({ kind: 'taxiway', name: '?', between: NOWHERE })
     }
   }
   return found

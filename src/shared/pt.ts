@@ -113,7 +113,7 @@ export const pt: Record<string, string> = {
   'This scenery has no taxiway {name}.': 'Este cenário não tem a taxiway {name}.',
   'This scenery has no stand {name}.': 'Este cenário não tem a posição {name}.',
   'Only a part of {name} is closed, and it is not clear which.': 'Só uma parte de {name} está fechada, e não dá para saber qual.',
-  'Only a part is closed, and it is not clear which.': 'Só uma parte está fechada, e não dá para saber qual.',
+  'Something is closed, but it is not clear what, so nothing was placed.': 'Alguma coisa está fechada, mas não deu para saber o quê, então nada foi colocado.',
   'Some objects were left out to keep runway {name} free.': 'Alguns objetos ficaram de fora para deixar a pista {name} livre.',
   'The simulator does not say which apron is which, so nothing was placed.': 'O simulador não diz qual pátio é qual, então nada foi colocado.',
   'Something is reported on the pavement, but it is still in use, so nothing was placed.': 'Há algo no piso, mas ele continua em uso, então nada foi colocado.',
