@@ -36,6 +36,16 @@ The second argument is which stands the airport has (51 to 53 along a taxiway, 6
 
 The panel keeps models apart by the sizes in `src/shared/notam/works.ts`. The build fails when a model is larger than that. People get a little more room, because clothes fall differently on each computer.
 
-The last step, packing them for the Community folder, needs the MSFS SDK and the simulator on the same PC. It is not here yet.
+`npm run objects` then gives each one the files MSFS expects and puts it in the package (see [CONTRIBUTING.md](../CONTRIBUTING.md#building-the-add-on-for-the-simulator)). The simulator shows a simpler version as an object gets smaller on the screen, and hides one with too many vertices for its size, so it makes the ones in between:
+
+| Height on the screen | Version |
+|---|---|
+| from about 50% | `lod0`, up to 90,000 vertices |
+| from about 35% | `lod1`, half of that |
+| 18% and 9% | Fewer triangles, with the same paint at a quarter of the size |
+| 4% and 2% | `lod2`, in plain colours as dusty as the real paint |
+| less than that | `lod3`, at most 150 vertices |
+
+There are several ways to take triangles out. `scripts/looks.ts` looks at each result from nine sides and keeps the one most like the original.
 
 Everything is drawn here, with one exception: the bare body and the bones of the people come from MakeHuman, which gave them to the public domain. Faces, builds, poses, clothes and gear are set here. Never bring in models or textures taken from the simulator or from other add-ons.

@@ -35,6 +35,7 @@ npm test           # notices, hours, placement, panel, SimConnect protocol and t
 npm run test:module # builds the module and runs it next to a make-believe MSFS
 npm run test:panel # uses the panel as the game would (needs Playwright)
 npm run models     # 3D models, see models/README.md
+npm run objects    # puts the finished models in the package in .package\, after npm run panel
 ```
 
 There is also a Windows window with the same panel, to talk to a simulator from outside it. It is only for development and will not be released.
@@ -45,7 +46,7 @@ npm run dev        # opens the window; set OPEN_NOTAM_SIM=5010 to use the fake M
 npm run test:e2e   # drives the window next to the fake MSFS (needs Playwright)
 ```
 
-The panel is in `src/panel/`. The browser inside MSFS 2020 is from 2016, so `npm run typecheck` and `npm run panel` refuse anything newer than it knows, and CSS has no grid and no gap. `package/` is the project for the package tool of the MSFS SDK.
+The panel is in `src/panel/`. The browser inside MSFS 2020 is from 2016, so `npm run typecheck` and `npm run panel` refuse anything newer than it knows, and CSS has no grid and no gap. `package/` is the project for the package tool of the MSFS SDK, see below.
 
 The module is in `src/module/`, in C++. It reads the airport from the scenery, creates the objects and removes them, and the panel decides everything else. How they talk is at the top of `src/panel/module.ts`. It builds without the MSFS SDK, as `msfs.h` has the little it uses, written from the public documentation. Never copy files from the SDK into this repository. On Ubuntu 24.04 it needs:
 
@@ -54,5 +55,16 @@ sudo apt install clang lld wasi-libc libc++-dev-wasm32 libclang-rt-dev-wasm32
 ```
 
 On Windows, take `module` from the files of the latest [test run](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml) and put it in `.module\`. Without it the panel still builds, with a stand-in for the module.
+
+### Building the add-on for the simulator
+
+This part needs Windows, MSFS 2020 and its SDK. To get the SDK, turn on Developer Mode in the options of the simulator, and in the menu that appears choose Help, SDK Installer. Visual Studio is not needed.
+
+1. Take `package` from the files of the latest [test run](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml) and unzip it. It has the panel, the module and all the models. Or make it: `npm run module`, `npm run models`, `npm run panel` and `npm run objects`, which leave it in `.package\`.
+2. Close the simulator and double-click `build.cmd`. It runs the package tool of the SDK, checks that nothing is missing and puts `open-notam` in your Community folder.
+
+If it does not find something, tell it where that is: `build.cmd -Sdk "D:\MSFS SDK" -Community "D:\Packages\Community"`.
+
+`scripts/build-objects.mjs` gives each object its folder. MSFS hides a model with too many vertices for its size on the screen, so each one gets up to seven versions, and the script keeps the ones that look most like the original. `src/sim/tool.mjs` is a make-believe package tool, which is strict about what the documentation says. The tests use it, as the real one needs the simulator.
 
 The link from outside the simulator lives in `src/main/msfs/`, the fake simulator in `src/sim/` and what both sides share in `src/shared/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.

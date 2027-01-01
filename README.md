@@ -37,7 +37,7 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 ## Progress
 
 <p align="center">
-  <a href="ROADMAP.md"><img src="docs/progress.png" width="860" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs, scenes and models. In progress: panel. Then: testing and beta."></a>
+  <a href="ROADMAP.md"><img src="docs/progress.png" width="860" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs, scenes, models and panel. In progress: testing. Then: beta."></a>
 </p>
 
 More on the **[roadmap](ROADMAP.md)**. To know when the beta is out, use **Watch → Custom → Releases** at the top of this page.

@@ -1,0 +1,159 @@
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import sharp from 'sharp'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { mostDraws, mostVertices, readModel, simplify, smallestSize, verticesOf, writeModel, type Model } from '../scripts/lods.ts'
+import { fill, shrink, used } from '../scripts/pictures.ts'
+import { TITLES } from '../src/shared/engine.ts'
+
+/** A hill of `side` by `side` squares, 4 m wide, next to a small pane of glass. In plain colours, all in one picture, or painted. */
+function hill(side: number, title: string, plain = false): Model {
+  const n = side + 1, positions: number[] = [], normals: number[] = [], uvs: number[] = [], indices: number[] = []
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    positions.push((x / side) * 4 - 2, Math.sin((x / side) * 3) * Math.sin((y / side) * 3), (y / side) * 4 - 2); normals.push(0, 1, 0); uvs.push(x / side, y / side)
+    if (x < side && y < side) indices.push(y * n + x, y * n + n + x, y * n + x + 1, y * n + x + 1, y * n + n + x, y * n + n + x + 1)
+  }
+  const pane = { POSITION: Float32Array.from([0, 0, 3, 1, 0, 3, 0, 1, 3]), NORMAL: Float32Array.from([0, 0, 1, 0, 0, 1, 0, 0, 1]), TEXCOORD_0: Float32Array.from([0, 0, 1, 0, 0, 1]) }
+  const images = (plain ? ['FAR_ALBEDO'] : ['ALBEDO', 'COMP', 'GLASS_ALBEDO']).map((kind) => ({ uri: `${title}_${kind}.png` })), colours = (index: number) => ({ baseColorTexture: { index } })
+  const materials = plain ? [{ pbrMetallicRoughness: colours(0) }, { pbrMetallicRoughness: colours(0) }] : [{ pbrMetallicRoughness: { ...colours(0), metallicRoughnessTexture: { index: 1 } } }, { pbrMetallicRoughness: colours(2) }]
+  return {
+    gltf: { nodes: [{ mesh: 0 }, { mesh: 1 }], meshes: [{ primitives: [] }, { primitives: [] }], accessors: [], bufferViews: [], buffers: [], scenes: [{ nodes: [0, 1] }], images, textures: images.map((_, source) => ({ source })), materials },
+    pieces: [
+      { node: 0, material: 0, indices: Uint32Array.from(indices), attributes: { POSITION: Float32Array.from(positions), NORMAL: Float32Array.from(normals), TEXCOORD_0: Float32Array.from(uvs) } },
+      { node: 1, material: 1, indices: Uint32Array.from([0, 1, 2]), attributes: pane },
+    ],
+  }
+}
+
+const dir = mkdtempSync(join(tmpdir(), 'open-notam-'))
+afterAll(() => rmSync(dir, { recursive: true, force: true }))
+const save = (model: Model, name: string, to = dir) => { for (const [file, content] of Object.entries(writeModel(model, name))) writeFileSync(join(to, file), content) }
+
+describe('how much detail MSFS accepts', () => {
+  it('gives the numbers of the documentation', () => {
+    for (const [size, vertices] of [[0.01, 300], [0.02, 460], [0.03, 785], [0.045, 1488], [0.05, 1771], [1, 250_000]]) expect(Math.floor(mostVertices(size))).toBe(vertices)
+    expect([0.005, 0.01, 0.02, 0.03, 0.045, 0.05, 1].map(mostDraws)).toEqual([2, 2, 2, 3, 4, 5, 500])
+  })
+
+  it('finds the size for a number of vertices', () => {
+    for (const vertices of [301, 1000, 20_000, 90_000]) expect(mostVertices(smallestSize(vertices))).toBeCloseTo(vertices, 3)
+    expect(smallestSize(150)).toBe(0)
+    expect(smallestSize(151)).toBe(0.01)
+  })
+})
+
+describe('simpler versions', () => {
+  it('survive being written and read', () => {
+    const model = hill(20, 'X')
+    save(model, 'X')
+    const again = readModel(join(dir, 'X.gltf'))
+    expect(again.pieces).toEqual(model.pieces)
+    expect(again.gltf.accessors[0]).toMatchObject({ count: 441, type: 'VEC3', min: [-2, expect.any(Number), -2], max: [2, expect.any(Number), 2] })
+  })
+
+  it('have no more vertices than asked, and keep the shape', async () => {
+    const model = hill(100, 'X'), less = await simplify(model, 500)
+    expect(verticesOf(less)).toBeLessThanOrEqual(500)
+    expect(verticesOf(less)).toBeGreaterThan(100)
+    const { POSITION, NORMAL, TEXCOORD_0 } = less.pieces[0].attributes, heights = [...POSITION].filter((_, i) => i % 3 === 1)
+    expect(Math.max(...heights)).toBeGreaterThan(0.95)
+    expect([POSITION.length / 3, NORMAL.length / 3]).toEqual([TEXCOORD_0.length / 2, TEXCOORD_0.length / 2])
+    expect(Math.max(...less.pieces[0].indices)).toBe(POSITION.length / 3 - 1)
+  })
+
+  it('leave no reference to a piece that is gone', () => {
+    const model = hill(4, 'X'), files = writeModel({ ...model, pieces: model.pieces.slice(0, 1) }, 'Y'), gltf = JSON.parse(files['Y.gltf'] as string)
+    expect(gltf.meshes).toHaveLength(1)
+    expect(gltf.scenes[0].nodes).toEqual([0])
+    expect(gltf.nodes[1].mesh).toBeUndefined()
+    expect(gltf.buffers[0].byteLength).toBe((files['Y.bin'] as Buffer).length)
+  })
+
+  it('refuse to become nothing', async () => { await expect(simplify(hill(10, 'X'), 2)).rejects.toThrow('Nothing is left') })
+})
+
+describe('pictures', () => {
+  it('have the colour of the nearest thing seen under what is transparent', () => {
+    // 4 by 4: red on the left, half seen blue in one corner, and nothing else.
+    const rgba = new Uint8Array(64)
+    for (let y = 0; y < 4; y++) rgba.set([200, 0, 0, 255], y * 16)
+    rgba.set([0, 0, 90, 128], 12)
+    const filled = fill(rgba, 4), at = (x: number, y: number) => [...filled.subarray((y * 4 + x) * 4, (y * 4 + x) * 4 + 4)]
+    expect([at(0, 0), at(3, 0)]).toEqual([[200, 0, 0, 255], [0, 0, 90, 128]])
+    expect([at(1, 0), at(1, 3), at(2, 0), at(3, 1)]).toEqual([[200, 0, 0, 0], [200, 0, 0, 0], [0, 0, 90, 0], [0, 0, 90, 0]])
+    expect(at(3, 3)[0]).toBeGreaterThan(150)
+    expect(fill(new Uint8Array(16), 2)).toEqual(new Uint8Array(16))
+  })
+
+  it('have no black from between the pieces of the paint when they are made smaller', () => {
+    // The pane covers the corner of its picture, which is black elsewhere.
+    const mask = used(hill(4, 'X'), 1, 64), data = new Uint8Array(64 * 64 * 3)
+    expect([mask[0], mask[62 * 64], mask[63 * 64 + 63]]).toEqual([255, 255, 0])
+    mask.forEach((m, i) => { if (m) data.set([10, 200, 30], i * 3) })
+    const small = shrink({ data, width: 64, channels: 3 }, 16, mask)
+    expect(small).toEqual({ data: Uint8Array.from(Array(256).fill([10, 200, 30]).flat()), width: 16, channels: 3 })
+  })
+})
+
+describe('the package', () => {
+  const models = join(dir, 'models'), out = join(dir, 'package'), project = join(out, 'PackageDefinitions/open-notam.xml'), objects = join(out, 'PackageSources/SimObjects/Misc')
+  const run = (...kinds: string[]) => execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', 'scripts/build-objects.mjs', ...kinds], { encoding: 'utf8', env: { ...process.env, MODELS: models, PACKAGE: out } })
+
+  beforeAll(async () => {
+    mkdirSync(models); mkdirSync(join(out, 'PackageDefinitions'), { recursive: true })
+    writeFileSync(project, readFileSync('package/PackageDefinitions/open-notam.xml'))
+    for (const title of ['OpenNOTAM_Cone', 'OpenNOTAM_Van']) {
+      for (const [lod, side] of [200, 120, 20, 8].entries()) save(hill(side, title, lod > 1), `${title}_LOD${lod}`, models)
+      const picture = (size: number) => sharp({ create: { width: size, height: size, channels: 3, background: 'orange' } }).png()
+      // Seen on the left half, and black under the rest.
+      const glass = sharp(Buffer.from(Array.from({ length: 1024 * 1024 }, (_, i) => (i % 1024 < 512 ? [200, 100, 50, 255] : [0, 0, 0, 0])).flat()), { raw: { width: 1024, height: 1024, channels: 4 } }).png()
+      await Promise.all([picture(2048).toFile(join(models, `${title}_ALBEDO.png`)), picture(4096).toFile(join(models, `${title}_COMP.png`)), glass.toFile(join(models, `${title}_GLASS_ALBEDO.png`)), picture(32).toFile(join(models, `${title}_FAR_ALBEDO.png`))])
+    }
+    run('cone', 'van')
+  }, 60_000)
+
+  it('has a folder for each object, with what MSFS expects and nothing else', () => {
+    expect(readdirSync(objects).sort()).toEqual(['OpenNOTAM_Cone', 'OpenNOTAM_Van'])
+    const cone = join(objects, 'OpenNOTAM_Cone')
+    expect(readdirSync(cone).sort()).toEqual(['model', 'sim.cfg', 'texture'])
+    expect(readFileSync(join(cone, 'sim.cfg'), 'utf8')).toMatch(/\[fltsim\.0\]\r\ntitle=OpenNOTAM_Cone\r\n[\s\S]*\[General\]\r\ncategory=StaticObject\r\n/)
+    expect(readFileSync(join(cone, 'model/model.cfg'), 'utf8')).toBe('[models]\r\nnormal=OpenNOTAM_Cone.xml\r\n')
+  })
+
+  it('lists the versions from the most detailed to the simplest, each within the limit', () => {
+    const model = join(objects, 'OpenNOTAM_Van/model'), xml = readFileSync(join(model, 'OpenNOTAM_Van.xml'), 'utf8')
+    const versions = [...xml.matchAll(/<LOD minSize="([\d.]+)" ModelFile="(.+?)"\/>/g)].map(([, size, file]) => ({ size: Number(size) / 100, vertices: verticesOf(readModel(join(model, file))) }))
+    expect(versions.length).toBeGreaterThan(4)
+    versions.forEach(({ size, vertices }, i) => {
+      expect(vertices).toBeLessThanOrEqual(mostVertices(size))
+      if (i) { expect(size).toBeLessThan(versions[i - 1].size); expect(vertices).toBeLessThan(versions[i - 1].vertices) }
+    })
+    expect(versions.at(-1)!.size).toBe(0)
+    expect(readdirSync(model)).toHaveLength(versions.length * 2 + 2)
+  })
+
+  it('has every picture the models ask for, and no other', async () => {
+    const van = join(objects, 'OpenNOTAM_Van'), asked = new Set(readdirSync(join(van, 'model')).filter((f) => f.endsWith('.gltf')).flatMap((f) => readModel(join(van, 'model', f)).gltf.images!.map((i) => i.uri)))
+    for (const uri of asked) expect(existsSync(join(van, 'model', uri)), uri).toBe(true)
+    expect(readdirSync(join(van, 'texture')).sort()).toEqual([...asked].map((uri) => uri.replace('../texture/', '')).sort())
+    const width = async (name: string) => (await sharp(join(van, 'texture', name)).metadata()).width
+    expect(await Promise.all(['OpenNOTAM_Van_ALBEDO.png', 'OpenNOTAM_Van_COMP.png', 'OpenNOTAM_Van_SMALL_ALBEDO.png', 'OpenNOTAM_Van_SMALL_GLASS_ALBEDO.png', 'OpenNOTAM_Van_FAR_ALBEDO.png'].map(width))).toEqual([2048, 2048, 512, 256, 32])
+    // What is transparent keeps its colour, or a dark line would show around it.
+    const glass = await sharp(join(van, 'texture/OpenNOTAM_Van_SMALL_GLASS_ALBEDO.png')).raw().toBuffer()
+    expect([...glass.subarray(0, 4), ...glass.subarray(255 * 4, 256 * 4)]).toEqual([200, 100, 50, 255, 200, 100, 50, 0])
+  })
+
+  it('tells the package tool about each object once, however often it runs', () => {
+    run('cone')
+    const groups = [...readFileSync(project, 'utf8').matchAll(/<AssetGroup Name="(.+?)">/g)].map((m) => m[1])
+    expect(groups).toEqual(['Panel', 'Module', 'Pages', 'OpenNOTAM_Cone'])
+    expect(readdirSync(objects)).toEqual(['OpenNOTAM_Cone'])
+  })
+
+  it('has a model for every kind of object', () => {
+    const folders = readdirSync('models', { withFileTypes: true }).filter((d) => d.isDirectory() && (existsSync(join('models', d.name, 'model.py')) || existsSync(join('models', d.name, 'lod0.sculta')))).map((d) => d.name)
+    expect(Object.keys(TITLES).sort()).toEqual(folders.sort())
+  })
+})

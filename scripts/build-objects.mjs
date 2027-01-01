@@ -1,0 +1,126 @@
+// Puts the finished 3D models in the package project, each as an object the simulator knows by name.
+// Usage: npm run objects [-- <folder> ...], after npm run panel and npm run models.
+import { createHash } from 'node:crypto'
+import { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
+import { join } from 'node:path'
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
+import sharp from 'sharp'
+import { TITLES } from '../src/shared/engine.ts'
+import { mostDraws, mostVertices, readModel, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
+import { ballOf, difference, look, weather } from './looks.ts'
+import { open, save, shrink, used } from './pictures.ts'
+
+const { MODELS = '.models/msfs', PACKAGE = '.package' } = process.env
+const OBJECTS = join(PACKAGE, 'PackageSources/SimObjects/Misc'), PROJECT = join(PACKAGE, 'PackageDefinitions/open-notam.xml')
+if (!existsSync(PROJECT)) throw new Error('There is no package yet: run npm run panel before')
+const wanted = process.argv.slice(2), titles = Object.entries(TITLES).filter(([kind]) => !wanted.length || wanted.includes(kind)).map(([, title]) => title)
+const lines = (...all) => `${all.join('\r\n')}\r\n`
+
+// The simulator changes version by size on the screen, and hides one with too much detail for its size.
+// From the largest to the smallest: the real paint with fewer and fewer triangles, then a few plain colours, and in the end a box.
+const SIZES = [0.18, 0.09, 0.04, 0.02], ROOM = 0.92
+/** The material that uses each picture. */
+const usesOf = ({ materials = [], textures = [], images = [] }) => new Map(materials.flatMap((m, i) => [m.pbrMetallicRoughness?.baseColorTexture, m.pbrMetallicRoughness?.metallicRoughnessTexture, m.normalTexture, m.occlusionTexture, m.emissiveTexture].filter(Boolean).map((t) => [images[textures[t.index].source].uri, i])))
+const albedoOf = ({ textures, images }, material) => images?.[textures?.[material.pbrMetallicRoughness?.baseColorTexture?.index]?.source]?.uri
+const isPlain = (uri) => uri.includes('_FAR_')
+
+async function versionsOf(title) {
+  const [whole, near, far, last] = [0, 1, 2, 3].map((lod) => readModel(join(MODELS, `${title}_LOD${lod}.gltf`))), ball = ballOf(near)
+  // Smaller pictures for everything but the two largest versions. The plain colours are tiny already.
+  const small = new Map(), masks = new Map()
+  for (const [uri, material] of new Map([...usesOf(whole.gltf), ...usesOf(far.gltf), ...usesOf(last.gltf)])) {
+    const picture = await open(join(MODELS, uri)), { width, channels } = picture
+    if (isPlain(uri)) { small.set(uri, picture); continue }
+    const mask = channels < 4 && usesOf(whole.gltf).has(uri) ? masks.get(`${material} ${width}`) ?? used(whole, material, width) : undefined
+    if (mask) masks.set(`${material} ${width}`, mask)
+    small.set(uri, shrink(picture, Math.max(256, width / 4), mask))
+  }
+  const paints = new Map([near, far].map((model) => [model, (model.gltf.materials ?? []).map((m) => small.get(albedoOf(model.gltf, m)))])), real = look(near, paints.get(near), ball)
+  const plain = far.gltf.materials?.findIndex((m) => isPlain(albedoOf(far.gltf, m) ?? '')) ?? -1, palette = paints.get(far)[plain]
+  if (palette) palette.data = weather(look(far, paints.get(far), ball), real, plain, palette)
+  /** Of several ways to take triangles out, the one that looks most like the original. */
+  const best = async (sources, room) => {
+    const tries = []
+    for (const from of sources) {
+      const models = verticesOf(from) <= room ? [from] : await Promise.all([2, 20].flatMap((paint) => [0.3, 0.1, 0.05].map((bent) => simplify(from, room, paint, bent))))
+      for (const model of models) tries.push({ model, off: difference(look(model, paints.get(from), ball), real) })
+    }
+    return tries.reduce((a, b) => (b.off < a.off ? b : a)).model
+  }
+
+  const all = [{ model: whole, paint: 'full' }, { model: near, paint: 'full' }], count = () => verticesOf(all.at(-1).model), many = verticesOf(far)
+  for (const size of SIZES) {
+    const room = Math.floor(ROOM * mostVertices(size))
+    // The real paint smears when there are too few triangles for it, and then a simple version drawn by hand may look better.
+    const sources = size > 0.1 ? [near] : size > 0.05 ? [near, far] : many >= room / 2 ? [far] : size > 0.03 ? [near, far] : []
+    if (sources.length && count() > room * (size > 0.05 ? 1.5 : 1.8)) all.push({ model: await best(sources, room), paint: 'small' })
+  }
+  for (const model of [far, last]) if (verticesOf(model) < count() * 0.7) all.push({ model, paint: 'small' })
+  return { small, versions: all.map((v, i) => ({ ...v, size: i === all.length - 1 ? 0 : Math.max(0.01, smallestSize(verticesOf(v.model) / ROOM)) })) }
+}
+
+const same = (from, to) => { try { linkSync(from, to) } catch { copyFileSync(from, to) } }
+
+async function build(title) {
+  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title), pictures = new Map()
+  rmSync(dir, { recursive: true, force: true })
+  for (const part of ['model', 'texture']) mkdirSync(join(dir, part), { recursive: true })
+  for (const [i, { model, paint }] of versions.entries()) {
+    const files = writeModel(model, `${title}_LOD${i}`, (uri) => {
+      const name = paint === 'small' && !isPlain(uri) ? uri.replace(`${title}_`, `${title}_SMALL_`) : uri
+      pictures.set(name, { uri, ready: (paint === 'small' || isPlain(uri)) && small.get(uri) })
+      return `../texture/${name}`
+    })
+    for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, 'model', name), content)
+  }
+  let texels = 0
+  await Promise.all([...pictures].map(async ([name, { uri, ready }]) => {
+    const from = join(MODELS, uri), to = join(dir, 'texture', name)
+    if (ready) { texels += ready.width ** 2; return save(ready, to) }
+    const { width, channels } = await sharp(from).metadata()
+    // How shiny or dark something is changes slowly, so half the size is enough for the largest ones.
+    const size = width > 2048 && uri.endsWith('_COMP.png') ? width / 2 : width
+    texels += size ** 2
+    if (channels === 4) await save(shrink(await open(from), size), to)
+    else if (size < width) await sharp(from).resize(size).png().toFile(to)
+    else same(from, to)
+  }))
+  const h = createHash('md5').update(title).digest('hex')
+  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
+  writeFileSync(join(dir, 'model/model.cfg'), lines('[models]', `normal=${title}.xml`))
+  writeFileSync(join(dir, `model/${title}.xml`), lines('<?xml version="1.0" encoding="utf-8"?>', `<ModelInfo version="1.0" guid="{${[h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-')}}">`, '\t<LODS>',
+    ...versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${title}_LOD${i}.gltf"/>`), '\t</LODS>', '</ModelInfo>'))
+  for (const [i, { model, size }] of versions.entries()) {
+    const vertices = verticesOf(model), draws = model.pieces.length
+    if (vertices > mostVertices(size) || draws > mostDraws(size)) throw new Error(`${title} LOD${i}: ${vertices} vertices in ${draws} draws are too many at ${(size * 100).toFixed(1)}% of the screen`)
+  }
+  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
+}
+
+// Each object in a thread of its own, as choosing its versions is a lot of work.
+if (isMainThread) await main()
+else parentPort.postMessage(await build(workerData))
+
+async function main() {
+  rmSync(OBJECTS, { recursive: true, force: true })
+  const queue = [...titles], table = []
+  await Promise.all(Array.from({ length: availableParallelism() }, async () => {
+    for (let title = queue.shift(); title; title = queue.shift()) table.push(await new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: title }).once('message', done).once('error', fail)))
+  }))
+  console.table(table.sort((a, b) => a.name.localeCompare(b.name)))
+
+  // One group for each object, as the package tool wants.
+  const groups = titles.map((title) => `		<AssetGroup Name="${title}">
+			<Type>SimObject</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\\SimObjects\\Misc\\${title}\\</AssetDir>
+			<OutputDir>SimObjects\\Misc\\${title}\\</OutputDir>
+		</AssetGroup>
+`).join('')
+  const project = readFileSync(PROJECT, 'utf8').replace(/\t\t<AssetGroup Name="OpenNOTAM_[\s\S]*?<\/AssetGroup>\n/g, '')
+  writeFileSync(PROJECT, project.replace('\t</AssetGroups>', () => `${groups}\t</AssetGroups>`))
+  console.log(`${titles.length} objects in the package, with ${Math.round(table.reduce((sum, t) => sum + t['MB of pictures'], 0))} MB of pictures once the package tool converts them`)
+}

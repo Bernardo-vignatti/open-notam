@@ -37,7 +37,7 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 ## Progresso
 
 <p align="center">
-  <a href="ROADMAP.pt-BR.md"><img src="docs/progress.pt-BR.png" width="860" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs, cenas e modelos. Em andamento: painel. Depois: testes e beta."></a>
+  <a href="ROADMAP.pt-BR.md"><img src="docs/progress.pt-BR.png" width="860" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs, cenas, modelos e painel. Em andamento: testes. Depois: beta."></a>
 </p>
 
 Mais na página de **[progresso](ROADMAP.pt-BR.md)**. Para saber quando o beta sair, use **Watch → Custom → Releases** no topo desta página.

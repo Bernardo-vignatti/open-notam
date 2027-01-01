@@ -2,7 +2,7 @@
 
 [README](README.pt-BR.md) · **Progresso** · [English](ROADMAP.md)
 
-<img src="docs/progress.pt-BR.png" width="900" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs, cenas e modelos. Em andamento: painel. Depois: testes e beta.">
+<img src="docs/progress.pt-BR.png" width="900" alt="Beta em janeiro de 2027, previsão para a segunda quinzena. Prontos: NOTAMs, cenas, modelos e painel. Em andamento: testes. Depois: beta.">
 
 </div>
 

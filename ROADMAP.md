@@ -2,7 +2,7 @@
 
 [README](README.md) · **Roadmap** · [Português](ROADMAP.pt-BR.md)
 
-<img src="docs/progress.png" width="900" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs, scenes and models. In progress: panel. Then: testing and beta.">
+<img src="docs/progress.png" width="900" alt="Beta in January 2027, expected in the second half of the month. Done: NOTAMs, scenes, models and panel. In progress: testing. Then: beta.">
 
 </div>
 

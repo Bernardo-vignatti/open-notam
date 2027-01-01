@@ -135,9 +135,40 @@ jobs:
           path: .models/msfs
           if-no-files-found: ignore
 
+  # Everything together, for build.cmd to finish on a computer with the MSFS SDK.
+  package:
+    needs: [tests, models]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: panel
+          path: .package
+      - uses: actions/download-artifact@v4
+        with:
+          name: models
+          path: .models/msfs
+      - run: npm run objects
+      - name: Check it with a make-believe package tool
+        run: node src/sim/tool.mjs .package/open-notam.xml && rm -r .package/Packages
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: .package
+          include-hidden-files: true
+          compression-level: 1
+          retention-days: 30
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [tests, models]
+    needs: [tests, package]
     runs-on: ubuntu-latest
     permissions:
       contents: write
