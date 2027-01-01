@@ -24,7 +24,7 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="A lighted X in front of the threshold of a closed runway"><br><b>Closed runways</b><br>The lighted X at each end, as in real life.</td>
-<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A paver, tippers and a milling machine resurface a runway, behind a line of cones"><br><b>Works, at work</b><br>Machines dig, load and pave. The scene follows what the notice says.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A paver, tippers and a milling machine resurface a runway, behind a line of cones"><br><b>Works, at work</b><br>Machines dig, pave, sweep and paint. The scene follows what the notice says.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="A stand under repair beside the terminal: a fence, a backhoe loader, a van, a generator and workers, with an airliner at the next gate"><br><b>Closed stands and taxiways</b><br>Fences, barriers or cones, depending on how long it lasts.</td>
@@ -76,7 +76,7 @@ NOTAMs ──> reader ──> planner ──> module ──> objects in MSFS
 
 The reader and the planner run in the panel. The module, also inside the simulator, reads the scenery, creates the objects and removes them. The layout is the one of the scenery you have loaded, so objects follow the runways you see.
 
-The 49 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
+The 54 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 </details>
 

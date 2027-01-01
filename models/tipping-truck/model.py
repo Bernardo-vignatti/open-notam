@@ -78,7 +78,7 @@ random.seed(12)
 for k in range(RUNS):
     wide = 0.66 + 0.05 * k
     ridge = mound(lambda x, y: 0.15 * max(0.0, 1 - (abs(x) / wide) ** 2.4) * max(0.0, 1 - ((y + 0.16) / 0.22) ** 2) ** 0.7 + 0.5 * rough(x, y, 20 + k) + 0.004, np.linspace(-wide, wide, 20), np.linspace(-0.38, 0.06, 8), 0.0)  # noqa: B023
-    lumps = [move(ball(random.uniform(0.02, 0.05), segs=7), random.uniform(-wide, wide), random.uniform(-0.40, 0.10), random.uniform(0.02, 0.15)) for _ in range(16)]
+    lumps = [move(ball(random.uniform(0.02, 0.05), segs=6), random.uniform(-wide, wide), random.uniform(-0.40, 0.10), random.uniform(0.02, 0.15)) for _ in range(13)]
     place = lambda *many: [move(m, 0, LIP[1], LIP[2]) for m in each(many)]  # noqa: E731
     part(f"runs{k}", "earth_mix", place(outwards(ridge)), sharp=70, moves=f"run{k}", detail=0.5)
     part(f"run_lumps{k}", "earth_mix", place(*lumps), sharp=20, moves=f"run{k}", detail=0.4)

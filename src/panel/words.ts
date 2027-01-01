@@ -17,7 +17,7 @@ export function signsOf({ closures, sites }: NotamView): Sign[] {
 const listed = (names: string[]) => (names.length < 2 ? names.join('') : t('{some} and {last}', { some: names.slice(0, -1).join(', '), last: names[names.length - 1] }))
 
 const WORK: Record<Job, () => string> = {
-  resurfacing: () => t('resurfacing'), slab: () => t('new concrete slabs'), repair: () => t('pavement repair'), trench: () => t('trench'), lights: () => t('lights and cables'), general: () => t('works'),
+  resurfacing: () => t('resurfacing'), slab: () => t('new concrete slabs'), repair: () => t('pavement repair'), trench: () => t('trench'), lights: () => t('lights and cables'), painting: () => t('new markings'), cleaning: () => t('cleaning'), general: () => t('works'),
 }
 
 /** 'Runway 10R/28L closed · resurfacing'. Empty when the notice is not about anything the panel knows. */
@@ -80,7 +80,7 @@ export type Paint = 'x' | 'block' | 'crane' | 'machine' | 'crew' | 'dug'
 const PAINTS: [Exclude<Paint, 'machine'>, ObjectKind[]][] = [
   ['x', ['runway-x']], ['block', ['barrier', 'barricade', 'concrete-barrier', 'fence', 'cone', 'traffic-drum']], ['crane', ['crane', 'tower-crane']],
   ['crew', ['workers', 'workers-survey', 'workers-kneel', 'workers-rake', 'workers-guide', 'workers-talk', 'workers-walk']],
-  ['dug', ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'new-slab', 'trench', 'cable-cut']],
+  ['dug', ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'new-slab', 'trench', 'cable-cut', 'white-line', 'yellow-line']],
 ]
 /** What is in no other group is a machine, or its material. */
 export const paintOf = (kind: ObjectKind): Paint => PAINTS.find(([, kinds]) => kinds.includes(kind))?.[0] ?? 'machine'

@@ -53,7 +53,7 @@ const LOW = ['cone', 'barrier', 'concrete-barrier', 'fence', 'traffic-drum']
 const hit = (props: Prop[]) => props.flatMap((m) => swept(m).flatMap((box) => props.filter((o) => o !== m && !FLAT.includes(o.kind) && !UNDER[m.kind]?.includes(o.kind) && (m.kind === 'roller' || m.kind === 'wheel-loader' || !LOW.includes(o.kind))
   && [{ ...o, ...SIZE[o.kind] }, ...swept(o)].some((b) => overlap(box, b))).map((o) => `${m.kind} ${m.ahead.toFixed(1)} at ${box.heading} and ${o.kind} ${o.ahead.toFixed(1)}`)))
 const clashes = (props: Prop[]) => props.flatMap((a, i) => props.slice(i + 1).filter((b) => touch(a, b)).map((b) => `${a.kind} ${a.ahead.toFixed(1)} and ${b.kind} ${b.ahead.toFixed(1)}`))
-const JOBS: Job[] = ['general', 'repair', 'slab', 'trench', 'lights', 'resurfacing']
+const JOBS: Job[] = ['general', 'repair', 'slab', 'trench', 'lights', 'resurfacing', 'painting', 'cleaning']
 
 describe('a work site', () => {
   it.each(JOBS)('for %s has nothing inside anything else, and stays within its size and the pavement', (job) => {
@@ -67,7 +67,7 @@ describe('a work site', () => {
     }
   }, 20_000)
   it('has its lights turned to who is working', () => {
-    const MACHINES = ['excavator', 'backhoe-loader', 'roller', 'paver', 'milling-machine', 'concrete-mixer'], PEOPLE = ['workers', 'workers-kneel', 'workers-rake', 'workers-survey', 'workers-guide']
+    const MACHINES = ['excavator', 'backhoe-loader', 'roller', 'paver', 'milling-machine', 'concrete-mixer', 'paint-truck', 'sweeper'], PEOPLE = ['workers', 'workers-kneel', 'workers-rake', 'workers-survey', 'workers-guide']
     const scenes = JOBS.flatMap((job) => [23, 45].flatMap((width) => ([1, 2, 3, 4] as const).flatMap((stage) => ['B', 'C', 'D'].map((name) => workSite(job, 'large', width, 'days', stage, name).front))))
     for (const props of [...scenes, standWork(24), standWork(24, 'days', 'slab')]) for (const light of props.filter((p) => p.kind === 'light-tower')) {
       // The nearest machine at work, or with none the nearest people. The lamps look ahead.
@@ -111,7 +111,7 @@ describe('a work site', () => {
   })
   it('has the small machines where the work is small, and where it ends', () => {
     const kinds = (job: Job, stage: Stage, size: 'small' | 'medium' | 'large') => { const s = workSite(job, size, 23, 'days', stage); return [...s.front, ...s.stock, ...s.support].map((p) => p.kind) }
-    expect(kinds('general', 2, 'small')).toEqual(expect.arrayContaining(['mini-excavator', 'pothole', 'skid-steer', 'soil-heap', 'dump-truck']))
+    expect(kinds('general', 2, 'small')).toEqual(expect.arrayContaining(['mini-excavator', 'pothole', 'skid-steer', 'soil-heap', 'hood-truck']))
     expect(kinds('general', 2, 'small')).not.toContain('excavator')
     expect(kinds('general', 2, 'medium')).not.toContain('mini-excavator')
     expect(kinds('general', 4, 'small')).toEqual(expect.arrayContaining(['skid-steer', 'utility-cart']))
@@ -139,14 +139,35 @@ describe('a work site', () => {
     // By then everything is milled.
     expect([1, 3, 4].map((n) => [where(n as Stage, 'paver').length, where(n as Stage, 'milling-machine').length])).toEqual([[0, 0], [1, 0], [1, 0]])
   })
+  it('paints a line behind the lorry that does it, yellow on a taxiway and white on a runway, and the brooms come before', () => {
+    const front = (stage: Stage, width = 45, size: 'small' | 'medium' | 'large' = 'medium') => workSite('painting', size, width, 'hours', stage).front, where = (props: Prop[], kind: string) => props.filter((p) => p.kind === kind)
+    for (const [width, line, other] of [[45, 'white-line', 'yellow-line'], [23, 'yellow-line', 'white-line']] as const) for (const size of ['small', 'medium', 'large'] as const) {
+      const props = front(2, width, size), [truck] = where(props, 'paint-truck'), lines = where(props, line).sort((a, b) => b.ahead - a.ahead)
+      expect(lines.length).toBeGreaterThan(1)
+      expect(where(props, other)).toEqual([])
+      // Each piece begins where the one before it ends, and the last one where the guns are: 4.4 m behind the middle of the lorry, 1.4 m to its right.
+      expect(truck.ahead - lines[0].ahead - 3).toBeCloseTo(4.5)
+      for (const [i, l] of lines.entries()) { expect(lines[0].ahead - l.ahead).toBeCloseTo(6 * i); expect(l.right - truck.right).toBeCloseTo(1.4); expect(l.heading).toBe(0) }
+      // Nobody stands on what is wet.
+      for (const p of props.filter((p) => !FLAT.includes(p.kind) && p.kind !== 'paint-truck')) expect(Math.abs(p.right - lines[0].right) - SIZE[p.kind].side > 0.3 || p.ahead > lines[0].ahead + 3, p.kind).toBe(true)
+    }
+    expect([1, 2, 3, 4].map((n) => (['sweeper', 'paint-truck', 'white-line'] as const).map((k) => where(front(n as Stage), k).length > 0))).toEqual([[true, false, false], [true, true, true], [false, true, true], [false, false, true]])
+  })
+  it('is swept: when that is all there is to do, and when the machines are gone', () => {
+    const sweepers = (job: Job, stage: Stage, size: 'small' | 'medium' | 'large' = 'medium') => workSite(job, size, 45, 'days', stage).front.filter((p) => p.kind === 'sweeper').length
+    expect((['small', 'medium', 'large'] as const).map((size) => sweepers('cleaning', 2, size))).toEqual([1, 2, 3])
+    for (const job of ['general', 'repair', 'slab', 'trench'] as const) expect([1, 2, 3, 4].map((n) => sweepers(job, n as Stage)), job).toEqual([0, 0, 0, 1])
+    // What the milling machine left, before the new asphalt.
+    expect(sweepers('resurfacing', 2, 'large')).toBe(1)
+  })
   it('is alive, whatever is being built: machines at work, and people who do something', () => {
     const moves = readdirSync('models').filter((kind) => existsSync(`models/${kind}/model.py`) && /^ *(moving|alive)\(/m.test(readFileSync(`models/${kind}/model.py`, 'utf8')))
     expect(moves).toEqual(expect.arrayContaining(Object.keys(SWEPT)))
     for (const job of JOBS) for (const size of ['small', 'medium', 'large'] as const) for (const stage of [1, 2, 3, 4] as const) {
       const { front, stock } = workSite(job, size, 45, 'days', stage), alive = [...front, ...stock].filter((p) => moves.includes(p.kind))
       expect(alive.filter((p) => p.kind.startsWith('workers')).length, `${job} ${size} ${stage}`).toBeGreaterThan(0)
-      // A few lamps are changed by hand.
-      if ((stage === 2 || stage === 3) && !(job === 'lights' && size === 'small')) expect(alive.filter((p) => !p.kind.startsWith('workers')).length, `${job} ${size} ${stage}`).toBeGreaterThan(0)
+      // A few lamps are changed by hand, and the lorry that paints only has its lamps going.
+      if ((stage === 2 || stage === 3) && job !== 'painting' && !(job === 'lights' && size === 'small')) expect(alive.filter((p) => !p.kind.startsWith('workers')).length, `${job} ${size} ${stage}`).toBeGreaterThan(0)
     }
   })
   it('pours concrete in the order of a real one: the hoe opens it, the mixer backs up to the boards, and people level it', () => {
@@ -167,9 +188,13 @@ describe('a work site', () => {
       ['TWY A CLSD DUE WIP DRAINAGE', 'trench'], ['TWY A CLSD DUE SLAB REPLACEMENT', 'slab'], ['STAND 52 CLSD DUE CONCRETE REPAIRS', 'slab'], ['TWY A FECHADA DEVIDO SUBSTITUICAO DE PLACAS DE CONCRETO', 'slab'],
       ['TWY A CLSD DUE WIP. CONCRETE BARRIERS IN PLACE', 'general'], ['TWY A FECHADA DEVIDO OBRAS E TROCA DE PLACAS DE SINALIZACAO', 'general'], ['TWY A FECHADA DEVIDO OBRAS DE DRENAGEM', 'trench'], ['RWY 09/27 CLSD DUE RWY EDGE LGT MAINT', 'lights'], ['RWY 09/27 CLSD DUE REPLACEMENT OF THE RWY CENTRELINE LIGHTS WIP', 'lights'],
       ['PISTA 09/27 FECHADA DEVIDO MANUTENCAO DO BALIZAMENTO', 'lights'], ['TWY A CLSD DUE WIP. AREA MARKED AND LGTD', 'general'], ['TWY A CLSD DUE WIP', 'general'],
+      ['RWY 09/27 CLSD DUE PAINTING', 'painting'], ['RWY 16/34 CLSD, PAINT WIP', 'painting'], ['TWY A CLSD DUE TO REMARKING WIP', 'painting'], ['RWY 02/20 CLSD DUE WIP (REPAIR OF PAVEMENT MARKINGS AND DE-RUBBERIZING)', 'painting'], ['PISTA 09/27 FECHADA DEVIDO SERVICO DE PINTURA', 'painting'], ['PISTA 09/27 FECHADA DEVIDO OBRAS DE SINALIZACAO HORIZONTAL', 'painting'],
+      ['RWY 09/27 CLSD DUE SWEEPING IN PROGRESS', 'cleaning'], ['RWY 07L/25R CLSD DUE TO RUBBER DEPOSIT REMOVAL', 'cleaning'], ['TWY D CLSD DUE TO FOD', 'cleaning'], ['PISTA 09/27 FECHADA DEVIDO REMOCAO DE BORRACHA', 'cleaning'], ['PISTA 10/28 CERRADA DEBIDO LIMPIEZA', 'cleaning'],
+      // What needs more than a brush says what it is.
+      ['RWY 09/27 CLSD DUE RESURFACING AND PAINTING', 'resurfacing'], ['TWY A CLSD DUE JOINT FILLING AND CLEANING WIP', 'cleaning'], ['TWY A CLSD DUE WIP. DAY AND NIGHT MARKING', 'general'],
     ]
     for (const [text, job] of jobs) expect(worksIn(text), text).toBe(job)
-    for (const text of ['RWY 09/27 CLSD', 'RWY 09/27 CLSD DUE POTHOLE', 'RWY 09/27 CLSD. RWY EDGE LGT U/S', 'WIP COMPLETED']) expect(worksIn(text), text).toBeNull()
+    for (const text of ['RWY 09/27 CLSD', 'RWY 09/27 CLSD DUE POTHOLE', 'RWY 09/27 CLSD. RWY EDGE LGT U/S', 'WIP COMPLETED', 'RWY 09/27 CLSD. DAY MARKING PROVIDED', 'RWY 09/27 CLSD. WHITE CROSSES PAINTED AT THR', 'TWY A PAINTED YELLOW']) expect(worksIn(text), text).toBeNull()
   })
   it('stands on the closed runway, away from the taxiways and the other runway in use', () => {
     const { objects, problems } = plan('RWY 09/27 CLSD DUE WIP', { ...airport, runways: [airport.runways[0], { ...airport.runways[1], ...offset(origin, 700, 900) }] })
@@ -222,7 +247,7 @@ describe('works on a closed stand', () => {
     const a = stand(24), { objects } = plan('STAND 52 CLSD DUE WIP', a), inside = objects.filter((o) => !['cone', 'barrier', 'barricade'].includes(o.kind))
     expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers-kneel', 'workers-rake', 'backhoe-loader', 'fence']))
     for (const o of inside) expect(distance(o, a.stands[1])).toBeLessThan(24)
-    for (const radius of [10, 14, 24]) for (const job of ['general', 'slab'] as const) {
+    for (const radius of [10, 14, 24]) for (const job of ['general', 'slab', 'painting', 'cleaning'] as const) {
       for (const words of ['', '51', '52', 'A3']) {
         const props = standWork(radius, 'days', job, words)
         expect(clashes(props)).toEqual([])

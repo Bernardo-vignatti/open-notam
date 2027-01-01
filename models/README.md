@@ -13,11 +13,12 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `cab.py` | The inside of the cabs: steering wheel, instruments, seats, pedals, levers, radio. |
 | `moves.py` | How a machine moves: its joints, what each one does at every moment, hydraulic rams that follow the arm, and earth that fills a bucket and falls out of it. |
 | `lorry.py`, `tipper.py` | The lorry under the tippers, the concrete mixer and the one with the crane: cab, chassis, wheels, rear. And the body of the two tippers, the one that is loaded and the one that tips. |
+| `hood.py` | The other kind of lorry, with its engine under a hood in front of the cab, common in North America. |
 | `figure.py` | Shapes that melt into one another, creases, and small parts of people. |
 | `people.py` | People at work: a body with its own face and build, a pose (where the feet are and what each hand holds), clothes that fall over it, and the gear. Each arm takes the most comfortable way to hold the thing, and the build fails when a wrist would have to do what nobody can. `ARMS=1` prints the angles, and `FAST=1` skips the fall of the cloth. |
 | `acts.py` | What people do: poses at some moments, how one becomes the next, what the hands hold on the way, breathing, and how somebody walks. |
 | `human/` | The body they all start from, `base.npz`: a selection of [MakeHuman](https://github.com/makehumancommunity/makehuman)'s free human (CC0), packed by `pack.py`. |
-| `ground.py` | Damage to a pavement. It is carved as a relief, and the relief becomes the picture on a thin sheet over the simulator's ground, with real stones and earth on top. |
+| `ground.py` | Damage to a pavement, repairs, and lines just painted. Each is carved as a relief, and the relief becomes the picture on a thin sheet over the simulator's ground, with real stones and earth on top. |
 | `lib.sculta` | Finishes and parts the Sculta ones share: paints, tyres, bolts, lamps. |
 | `check.py`, `pieces.py` | Fails when a piece goes through another, is hidden inside it, or floats without touching anything. What moves is checked at 24 moments of its movement, and people three times a second. |
 | `bake.py` | UVs, painted textures (wear, dents, dust, mud, rust, dirty glass) and glTF for MSFS 2020. |
@@ -25,7 +26,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 49 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
+`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 54 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
 
 `npm run tools` installs what it needs in `.tools/`, as long as there is a Python 3.11: [Blender as a library](https://pypi.org/project/bpy/) 4.5.18 and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2. To use your own, set `PYTHON` and `MSFS_EXPORTER`, which is its `addons` folder. They are painted on the graphics card when Blender can use it. `GPU=0` keeps them on the processor.
 
@@ -60,7 +61,7 @@ The lights are put in at the same time. `npm run models` notes where each lamp i
 | Lorries and the mobile crane | Amber. A mirror turns round the bulb 75 times a minute, and its beam sweeps the ground. |
 | Skid steer and mini excavator | Amber. Columns of LEDs light up one after the other, as if they turned. |
 | Other machines | Amber, a flash tube: two very fast flashes and a pause, 60 to 75 times a minute |
-| Light bars of the pickup, van and airport cart | Amber LEDs: one half of the bar flashes twice, and then the other |
+| Light bars of the pickup, van, airport cart and line-marking truck | Amber LEDs: one half of the bar flashes twice, and then the other |
 | Lamps on cones, drums and fences | Amber, one flash 60 to 75 times a minute |
 | Barricades | Red, one flash at the same pace. The two lamps take turns. |
 | The X of a closed runway | 2.5 s on and 2.5 s off, all lamps at once, as the FAA asks (L-893). They take a quarter of a second to come on and to go off. |
@@ -73,7 +74,7 @@ The simulator makes them flash by itself (`ASOBO_macro_light` in the glTF). What
 
 ## Movement
 
-Thirteen machines work by themselves, over and over: the excavators, large and small, the backhoe loader, the wheel loader and the skid steer dig and empty their buckets, the roller goes back and forth, the tipper feeds the paver, whose auger turns, the milling machine fills a lorry, the drum of the mixer turns, the two cranes turn slowly, and the pipe on the crane lorry sways. So do all the people.
+Fourteen machines work by themselves, over and over: the excavators, large and small, the backhoe loader, the wheel loader and the skid steer dig and empty their buckets, the roller goes back and forth, the tipper feeds the paver, whose auger turns, the milling machine fills a lorry, the drum of the mixer turns, so do the brooms of the sweeper, the two cranes turn slowly, and the pipe on the crane lorry sways. So do all the people.
 
 A `model.py` gives each part its joint (`part(..., moves="boom")`, or `carried_by("boom")` for all that follow), and `moving(seconds, joints, pose)` says where each joint is at each second. It starts again where it ended. Only turns, slides and changes of size in all directions at once: MSFS gets a stretch in one direction wrong. The result goes to a small `.moves.json` next to the model, with as few moments as it takes to stay within a millimetre.
 

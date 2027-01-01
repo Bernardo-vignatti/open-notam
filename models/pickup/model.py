@@ -200,7 +200,7 @@ part("hitch", "metal_zinc", [box(0.06, 0.42, 0.05, (0, 2.57, 0.440), 0.006), cyl
 part("chevron", "stripe_yellow_black", bend(prism(fillet([(-0.59, 0.795, 0.02), (0.59, 0.795, 0.02), (0.59, 0.975, 0.02), (-0.59, 0.975, 0.02)]), "y", 2.527, 2.531)))
 
 # --- Sides: arches, steps, handles, mirrors, livery
-part("lips", "carpaint_yellow", bend([bevel(band(w, 0.016, -0.004, 0.474 if w == WF else 0.504, 0.885 * k, 0.9245 * k), (lambda p, d: abs(p.x) > 0.92 and abs(d.x) < 0.5, 0.004), segs=1, above=40) for w in (WF, WR) for k in SIDES], fine=False), sharp=50)
+part("lips", "carpaint_yellow", bend([bevel(band(w, 0.016, -0.004, 0.474 if w == WF else 0.504, 0.885 * k, 0.9245 * k), (lambda p, d: abs(p.x) > 0.92 and abs(d.x) < 0.5, 0.004), segs=1, above=40) for w in (WF, WR) for k in SIDES], sharp=70, fine=False))
 part("liners", "plastic_black", [band(w, -0.001, -0.010, 0.43, 0.641 * k, 0.914 * k) for w in (WF, WR) for k in SIDES] + [common(box(0.010, 0.93, 0.44, (0.646 * k, w, 0.65)), prism(arch(w, -0.011), "x", -1, 1)) for w in (WF, WR) for k in SIDES], detail=0.4, sharp=50)
 part("steps", "trim_black", bend([bevel(box(0.16, 1.80, 0.050, (0.880 * k, -0.065, 0.385)), (lambda p, d: True, 0.020), segs=3) for k in SIDES]))
 part("step_pads", "metal_aluminium", bend([box(0.095, 0.46, 0.006, (0.890 * k, y, 0.4125)) for k in SIDES for y in (-0.55, 0.38)]))
@@ -277,7 +277,7 @@ hoop = curve(first, 5)
 second = curve([(0.805, 1.520, 1.262), (0.768, 1.270, 1.510), (0.715, 1.080, 1.660), (0.690, 0.955, 1.715)], 5)
 links = [((0.785, 1.020, 1.400), (0.786, 1.385, 1.400)), ((0.752, 0.990, 1.540), (0.757, 1.225, 1.550))]
 part("sport_bar", "carpaint_black", tube([*hoop, *[(-x, y, z) for x, y, z in hoop[::-1]]], 0.038, 9), [tube([(x * k, y, z) for x, y, z in second], 0.036, 9) for k in SIDES], [tube([(x * k, y, z) for x, y, z in line], 0.026, 7) for line in links for k in SIDES], [bevel(box(0.090, 0.62, 0.018, (0.808 * k, 1.290, 1.268)), (lambda p, d: True, 0.005), segs=1) for k in SIDES], detail=1.0, sharp=50)
-part("bar_bolts", "metal_zinc", [cyl(0.009, 0.012, "z", (0.808 * k + 0.030 * i, 1.290 + 0.120 * j, 1.281), 6) for k in SIDES for i in SIDES for j in SIDES], detail=0.4)
+part("bar_bolts", "metal_zinc", [cyl(0.009, 0.012, "z", (0.808 * k, 1.290 + 0.120 * j, 1.281), 6) for k in SIDES for j in SIDES], detail=0.4)
 part("toolbox", "metal_aluminium", [bevel(box(1.17, 0.40, 0.392, (0, 1.32, 0.996)), (lambda p, d: True, 0.012), segs=2), bevel(box(1.21, 0.44, 0.045, (0, 1.32, 1.214)), (lambda p, d: True, 0.012), segs=2)])
 part("latch", "metal_black", [box(0.06, 0.014, 0.09, (0.42 * k, 1.527, 1.160), 0.004) for k in SIDES])
 where = [(-0.42, 2.12), (-0.04, 2.12), (0.34, 2.12)]

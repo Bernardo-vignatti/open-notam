@@ -165,19 +165,21 @@ def cab(look="carpaint_white", fine=True):
         door_side(1.125 * k, -2.640, 1.560, k, 0.360)
 
 
-def chassis(tank=(-1.45, -0.10), fine=True):
-    """Rails, springs, axles and the fuel tank, which goes from the first y to the second."""
+def chassis(tank=(-1.45, -0.10), fine=True, front=AXLES[0], nose=-3.45):
+    """Rails, springs, axles and the fuel tank, which goes from the first y to the second. front: where the front axle is. nose: where the rails begin."""
     # --- Chassis: channel rails, cross members, springs, axles
-    channel = lambda k: prism([(k * 0.39, 0.76), (k * 0.47, 0.76), (k * 0.47, 0.768), (k * 0.398, 0.768), (k * 0.398, 1.022), (k * 0.47, 1.022), (k * 0.47, 1.03), (k * 0.39, 1.03)], "y", -3.45, 4.02)  # noqa: E731
-    frame_ = [channel(-k) for k in SIDES] + [box(0.79, 0.12, 0.20, (0, y, 0.895)) for y in (-3.2, -1.45, -0.2, 0.75, 2.03, 3.55)] + [box(0.79, 0.02, 0.27, (0, 4.01, 0.895))]
+    channel = lambda k: prism([(k * 0.39, 0.76), (k * 0.47, 0.76), (k * 0.47, 0.768), (k * 0.398, 0.768), (k * 0.398, 1.022), (k * 0.47, 1.022), (k * 0.47, 1.03), (k * 0.39, 1.03)], "y", nose, 4.02)  # noqa: E731
+    frame_ = [channel(-k) for k in SIDES] + [box(0.79, 0.12, 0.20, (0, y, 0.895)) for y in (nose + 0.25, -1.45, -0.2, 0.75, 2.03, 3.55)] + [box(0.79, 0.02, 0.27, (0, 4.01, 0.895))]
     frame_ += [box(0.72, 0.90, 0.46, (0, -2.75, 0.88), 0.05), box(0.40, 0.75, 0.34, (0, -1.95, 0.82), 0.06), tube([(0, -1.60, 0.82), (0, 1.12, 0.64)], 0.055, 14)]
-    frame_ += [cyl(0.075, 1.72, "x", (0, y, R), 16) for y in AXLES[1:]] + [ball(0.23, (0, y, R), 20, (0.9, 1.0, 1)) for y in AXLES[1:]] + [box(1.86, 0.11, 0.12, (0, AXLES[0], R - 0.02), 0.02), tube([(0, 1.50, 0.62), (0, 2.55, 0.60)], 0.045, 12)]
+    frame_ += [cyl(0.075, 1.72, "x", (0, y, R), 16) for y in AXLES[1:]] + [ball(0.23, (0, y, R), 20, (0.9, 1.0, 1)) for y in AXLES[1:]] + [box(1.86, 0.11, 0.12, (0, front, R - 0.02), 0.02), tube([(0, 1.50, 0.62), (0, 2.55, 0.60)], 0.045, 12)]
     frame_ += [box(0.26, 0.30, 0.05, (0.60 * k, -1.62, 0.98)) for k in SIDES] + [box(0.24, 0.10, 0.10, (0.50 * k, y, 1.06)) for k in SIDES for y in (-3.1, -1.85)]
     part("frame", "metal_black", frame_, detail=0.4)
-    part("springs", "metal_black", [outwards(loft([[(k * 0.52 + u * 0.045, y, z0 + 0.0135 * v + 0.10 * ((y - c) / h) ** 2 + 0.027 * i) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y in np.linspace(c - h * (0.55 + 0.45 * (i + 1) / n), c + h * (0.55 + 0.45 * (i + 1) / n), 7 if fine else 5)])) for k in SIDES for c, h, n, z0 in ((AXLES[0], 0.78, 4, R + 0.055), (2.035, 0.66, 5, 0.60)) for i in range(n)],
-         [box(0.13, 0.16, 0.24, (0.50 * k, 2.035, 0.80)) for k in SIDES], [box(0.13, 0.08, 0.20, (0.51 * k, AXLES[0] + 0.76 * j, 0.83)) for k in SIDES for j in SIDES], [box(0.11, 0.15, 0.10, (0.52 * k, 2.035 + 0.66 * j, R + 0.115)) for k in SIDES for j in SIDES], [box(0.13, 0.20, 0.10, (0.52 * k, AXLES[0], R + 0.02)) for k in SIDES], detail=0.4)
+    part("springs", "metal_black", [outwards(loft([[(k * 0.52 + u * 0.045, y, z0 + 0.0135 * v + 0.10 * ((y - c) / h) ** 2 + 0.027 * i) for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y in np.linspace(c - h * (0.55 + 0.45 * (i + 1) / n), c + h * (0.55 + 0.45 * (i + 1) / n), 7 if fine else 5)])) for k in SIDES for c, h, n, z0 in ((front, 0.78, 4, R + 0.055), (2.035, 0.66, 5, 0.60)) for i in range(n)],
+         [box(0.13, 0.16, 0.24, (0.50 * k, 2.035, 0.80)) for k in SIDES], [box(0.13, 0.08, 0.20, (0.51 * k, front + 0.76 * j, 0.83)) for k in SIDES for j in SIDES], [box(0.11, 0.15, 0.10, (0.52 * k, 2.035 + 0.66 * j, R + 0.115)) for k in SIDES for j in SIDES], [box(0.13, 0.20, 0.10, (0.52 * k, front, R + 0.02)) for k in SIDES], detail=0.4)
     if fine:
         part("frame_bolts", "metal_zinc", [cyl(0.014, 0.02, "x", (0.406 * k, y, z), 6) for k in SIDES for y in (-1.45, -0.2, 0.75, 3.55) for z in (0.83, 0.96)], detail=0.6)
+    if not tank:
+        return
     tank_side = rect(0.62, 0.60, (0.93, 0.74), 0.14, 6)
     straps = (tank[0] + 0.30, tank[1] - 0.32)
     part("tank", "metal_aluminium", pillow(tank_side, "y", *tank, 0.025, 3))
@@ -221,29 +223,30 @@ def rear():
     part("chevron", "stripe_red_white", [box(0.80, 0.004, 0.105, (0.74 * k, 4.081, 0.56)) for k in SIDES])
 
 
-def wheels(fine=True):
+def wheels(fine=True, axles=AXLES):
     """Singles in front and pairs behind."""
     # --- Wheels: steel discs with hand holes, singles in front and pairs behind
     half = [(0, 0.520), (0.026, 0.520), (0.028, 0.508), (0.038, 0.508), (0.040, 0.520), (0.092, 0.517), (0.132, 0.508), (0.148, 0.490), (0.154, 0.450), (0.154, 0.395), (0.140, 0.330), (0.126, 0.300), (0.118, 0.288)]
+    half = half if fine else [p for i, p in enumerate(half) if i not in (1, 2, 3, 6, 11)]  # without the groove in the middle
     tyre = turned([(-x, r) for x, r in half[:0:-1]] + half, 32 if fine else 28)
-    n = 20 if fine else 16
+    n, round_ = (20, 28) if fine else (14, 24)
     lugs = [rot(outwards(loft([[(k * x, v * 0.94 / n * s + (0.014 if x > 0.1 else -0.014) * k, r) for x, r, v in ((x0, r0, -1), (x1, r1, -1), (x1, r1, 1), (x0, r0, 1))] for x0, r0, x1, r1, s in ((0.050, 0.510, 0.140, 0.480, 1), (0.052, 0.534, 0.148, 0.505, 0.92))])), x=360 * (i + (0.5 if k > 0 else 0)) / n) for i in range(n) for k in SIDES]
-    barrel = turned([(-0.115, 0.292), (0.118, 0.292), (0.131, 0.302), (0.131, 0.283), (0.03, 0.262), (-0.115, 0.270)], 28)
-    front_face = turned([(0.02, 0), (0.105, 0), (0.105, 0.150), (0.088, 0.168), (0.040, 0.205), (0.030, 0.235), (0.040, 0.268), (0.015, 0.268), (0.012, 0.235), (0.02, 0.195), (0.065, 0.155), (0.02, 0.10)], 28)
-    rear_face = turned([(-0.115, 0), (-0.075, 0), (-0.075, 0.175), (-0.060, 0.195), (-0.020, 0.235), (0.030, 0.268), (0.012, 0.268), (-0.040, 0.235), (-0.082, 0.200), (-0.10, 0.10)], 28)
+    barrel = turned([(-0.115, 0.292), (0.118, 0.292), (0.131, 0.302), (0.131, 0.283), (0.03, 0.262), (-0.115, 0.270)], round_)
+    front_face = turned([(0.02, 0), (0.105, 0), (0.105, 0.150), (0.088, 0.168), (0.040, 0.205), (0.030, 0.235), (0.040, 0.268), (0.015, 0.268), (0.012, 0.235), (0.02, 0.195), (0.065, 0.155), (0.02, 0.10)], round_)
+    rear_face = turned([(-0.115, 0), (-0.075, 0), (-0.075, 0.175), (-0.060, 0.195), (-0.020, 0.235), (0.030, 0.268), (0.012, 0.268), (-0.040, 0.235), (-0.082, 0.200), (-0.10, 0.10)], round_)
     hand = lambda r: [cyl(0.026, 0.6, "x", (0, r * cos(a), r * sin(a)), 8 if fine else 6) for a in range(18, 378, 36)]  # noqa: E731
-    ringed = lambda x, r, n=10: [cyl(0.0165, 0.040, "x", (x, r * cos(360 * i / n), r * sin(360 * i / n)), 6) for i in range(n)]  # noqa: E731
-    at = lambda x, axles: [Matrix.Translation((k * x, w, R)) @ Matrix.Rotation(0 if k > 0 else math.pi, 4, "Z") for k in SIDES for w in axles]  # noqa: E731
-    outer, inner = at(1.065, AXLES), at(0.725, AXLES[1:])
+    ringed = lambda x, r, n=10: [cyl(0.0165, 0.040, "x", (x, r * cos(360 * i / n), r * sin(360 * i / n)), 6 if fine else 5) for i in range(n)]  # noqa: E731
+    at = lambda x, ys: [Matrix.Translation((k * x, w, R)) @ Matrix.Rotation(0 if k > 0 else math.pi, 4, "Z") for k in SIDES for w in ys]  # noqa: E731
+    outer, inner = at(1.065, axles), at(0.725, axles[1:])
     part("tyre", "rubber_tyre", tyre, at=outer, sharp=45)
     part("tread", "rubber_tyre", lugs, at=outer, detail=0.6)
-    part("tyre_in", "rubber_tyre", turned([(-0.118, 0.288), (-0.154, 0.395), (-0.150, 0.485), (-0.125, 0.530), (0.125, 0.530), (0.150, 0.485), (0.154, 0.395), (0.118, 0.288)], 28), at=inner, sharp=45, detail=0.4)
-    part("rim_f", "metal_rim", cut(front_face, hand(0.232)), copy(barrel), at=at(1.065, AXLES[:1]))
-    part("rim_r", "metal_rim", cut(rear_face, hand(0.232)), copy(barrel), at=at(1.065, AXLES[1:]))
+    part("tyre_in", "rubber_tyre", turned([(-0.118, 0.288), (-0.154, 0.395), (-0.150, 0.485), (-0.125, 0.530), (0.125, 0.530), (0.150, 0.485), (0.154, 0.395), (0.118, 0.288)], round_), at=inner, sharp=45, detail=0.4)
+    part("rim_f", "metal_rim", cut(front_face, hand(0.232)), copy(barrel), at=at(1.065, axles[:1]))
+    part("rim_r", "metal_rim", cut(rear_face, hand(0.232)), copy(barrel), at=at(1.065, axles[1:]))
     part("rim_in", "metal_rim", cyl(0.290, 0.20, "x", (0.0, 0, 0), 20), at=inner, detail=0.4)
-    part("hub_f", "metal_black", cyl(0.085, 0.05, "x", (0.125, 0, 0), 26, 0.012), at=at(1.065, AXLES[:1]))
-    part("hub_r", "metal_black", cyl(0.118, 0.16, "x", (0.0, 0, 0), 28, 0.018), cyl(0.060, 0.03, "x", (0.090, 0, 0), 20, 0.008), at=at(1.065, AXLES[1:]))
-    part("nut_f", "metal_zinc", ringed(0.118, 0.122), at=at(1.065, AXLES[:1]))
-    part("nut_r", "metal_zinc", ringed(-0.062, 0.148), at=at(1.065, AXLES[1:]))
-    part("drum", "metal_black", cyl(0.205, 0.17, "x", (-0.065, 0, 0), 24), at=at(1.065, AXLES[:1]), detail=0.4)
+    part("hub_f", "metal_black", cyl(0.085, 0.05, "x", (0.125, 0, 0), 26, 0.012), at=at(1.065, axles[:1]))
+    part("hub_r", "metal_black", cyl(0.118, 0.16, "x", (0.0, 0, 0), 28, 0.018), cyl(0.060, 0.03, "x", (0.090, 0, 0), 20, 0.008), at=at(1.065, axles[1:]))
+    part("nut_f", "metal_zinc", ringed(0.118, 0.122), at=at(1.065, axles[:1]))
+    part("nut_r", "metal_zinc", ringed(-0.062, 0.148), at=at(1.065, axles[1:]))
+    part("drum", "metal_black", cyl(0.205, 0.17, "x", (-0.065, 0, 0), 24), at=at(1.065, axles[:1]), detail=0.4)
     part("drum_r", "metal_black", cyl(0.205, 0.16, "x", (-0.12, 0, 0), 24), cyl(0.17, 0.17, "x", (0.155, 0, 0), 20), at=inner, detail=0.4)

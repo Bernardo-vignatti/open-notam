@@ -23,6 +23,9 @@ const plain = (text: string) => text.toUpperCase().normalize('NFD').replace(/[\u
 
 const has = (...words: string[]) => new RegExp(`\\b(?:${words.join('|')})\\b`)
 const LAMPS = '(?:LGTS?|LIGHTS?|LIGHTING|AGL|BALIZAMENTO|LUZES|LUMINARIAS)', DOING = '(?:WORKS?|WIP|MAINT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|REPLACEMENT|INSTALLATION|INSTALACAO|UPGRADE|SUBSTITUICAO|TROCA|OBRAS?)'
+/** Somebody paints it, or cleans it. Not that it is marked, painted or dirty. */
+const PAINTS = has('(?:RE-?)?PAINTING', 'RE-?MARKING', '(?:RE)?PINTURA', 'DEMARCACAO', 'REPINTADO')
+const CLEANS = has('SWEEP(?:ING)?', 'CLEANING', 'CLEAN ?-?UP', 'RUBBER (?:DEPOSITS? )?REMOVAL', 'REMOVAL OF (?:THE )?RUBBER', 'DE-?RUBBERI[SZ](?:ING|ATION)', 'FOD', 'VARREDURA', 'VARRICAO', 'LIMPEZA', 'DESEMBORRACHAMENTO', '(?:REMOCAO|RETIRADA) D[EA] BORRACHA', 'BARRIDO', 'LIMPIEZA', '(?:REMOCION|ELIMINACION) DE(?:L)? CAUCHO')
 const JOBS: [Job, RegExp][] = [
   // Not the barriers and blocks of concrete around it.
   ['slab', has('SLABS?', 'PCC', 'RIGID PAVEMENT', 'CONCRETING', 'CONCRETE (?:PAVEMENT|PAVING|REPAIRS?|REPLACEMENT|REHABILITATION|WORKS?|POUR(?:ING)?)', 'CONCRETAGEM', 'PAVIMENTO (?:RIGIDO|DE CONCRETO)', 'PLACAS? DE CONCRETO', '(?:SUBSTITUICAO|TROCA|RECUPERACAO|REPAROS?) (?:DE|DAS|NAS) PLACAS?(?! DE SINALIZACAO)')],
@@ -31,11 +34,14 @@ const JOBS: [Job, RegExp][] = [
   // Not "marked and lighted": the lamps have to be what people work on.
   ['lights', new RegExp(`\\b(?:${LAMPS} (?:SYSTEM )?${DOING}|${DOING}(?: (?:OF|ON|TO|DE|DO|DA|DAS|DOS|NO|NAS|THE|RWY|TWY|EDGE|CENTRE ?LINE|CENTERLINE|CL|TDZ|APCH|SISTEMA))* ${LAMPS})\\b`)],
   ['repair', has('POT ?HOLES?', 'HOLES?', 'PATCHING', 'CRACKS?', '(?:PAVEMENT|SURFACE) REPAIRS?', 'BURACOS?', 'TAPA[- ]BURACOS?', 'REMENDOS?', 'TRINCAS?', 'REPAROS? (?:NO|DO|DE) (?:PAVIMENTO|PISO)')],
+  // These come last: whatever else is done there needs more than a brush.
+  ['painting', new RegExp(`${PAINTS.source}|${has('(?:RE)?PAINT(?:ED|S)?', 'MARKINGS? (?:WORKS?|WIP|MAINT|MAINTENANCE|REPAIRS?|RENEWAL|REFRESH(?:MENT|ING)?)', '(?:MAINTENANCE|REPAIRS?|RENEWAL|REFRESH(?:MENT|ING)?|APPLICATION) OF (?:THE )?(?:\\w+ ){0,2}MARKINGS?', 'SINALIZACAO HORIZONTAL', 'SENALIZACION HORIZONTAL').source}`)],
+  ['cleaning', CLEANS],
 ]
 /** What people are doing there. */
 const jobIn = (text: string): Job => JOBS.find(([, words]) => words.test(text))?.[0] ?? 'general'
 
-export const hasWorks = (text: string) => { const t = plain(text); return (WORKS.test(t) || REPAIRS.test(t)) && !GONE.test(t) }
+export const hasWorks = (text: string) => { const t = plain(text); return (WORKS.test(t) || REPAIRS.test(t) || PAINTS.test(t) || CLEANS.test(t)) && !GONE.test(t) }
 export const worksIn = (text: string): Job | null => (hasWorks(text) ? jobIn(plain(text)) : null)
 
 /** Positions to the second: 232614S0462830W, 23 26 14.5S 046 28 30W, S232614 W0462830. To the minute is a kilometre off, and is left out. */
@@ -118,9 +124,9 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 }, generator: { front: 2.15, back: 2.95, side: 0.95 }, barricade: { front: 0.33, back: 0.33, side: 1.2 },
-  cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 },
+  cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 }, 'white-line': { front: 3, back: 3, side: 0.6 }, 'yellow-line': { front: 3, back: 3, side: 0.45 },
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
-  'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 },
+  'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 }, 'hood-truck': { front: 5, back: 4.3, side: 1.6 }, sweeper: { front: 3.9, back: 4.3, side: 1.6 }, 'paint-truck': { front: 7.2, back: 4.9, side: 1.9 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
 }
 
@@ -153,7 +159,7 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
 export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'trench'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench'], 'wheel-loader': ['gravel-heap'], 'skid-steer': ['soil-heap', 'gravel-heap'], 'mini-excavator': ['trench'], 'tipping-truck': ['paver'], workers: ['trench'], 'workers-guide': ['new-slab', 'trench'] }
 
 /** Pictures on the ground: a machine may stand on them. */
-export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut']
+export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut', 'white-line', 'yellow-line']
 
 /** Something in a work site: metres ahead of its centre, metres to the right, and where it points. */
 export interface Prop { kind: ObjectKind; ahead: number; right: number; heading: number }

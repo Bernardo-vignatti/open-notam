@@ -37,7 +37,7 @@ def light_bar(style, at, ground=None):
         add(bright, box(0.008, pitch * n + 0.004, 2 * r + 0.006, (-0.004, 0, r + 0.0015)))
         for i in range(n):
             o = (0, pitch * (i - (n - 1) / 2), r + 0.0020)
-            for m, marks in ((turned([(0.0004, 0), (0.0004, r * 0.97), (0.0070, r), (0.0016, r * 0.50), (0.0016, 0)], 10 if clear else 16, "x", o), 20), (cyl(r * 0.42, 0.0040, "x", (0.0026, *o[1:]), 6 if clear else 9), LIT)):
+            for m, marks in ((turned([(0.0004, 0), (0.0004, r * 0.97), (0.0070, r), (0.0016, r * 0.50), (0.0016, 0)], 9 if clear else 16, "x", o), 20), (cyl(r * 0.42, 0.0040, "x", (0.0026, *o[1:]), 6 if clear else 9), LIT)):
                 m.transform(spot)
                 mine.append(facing(m, spot @ Vector(o), way, marks))
 
@@ -89,7 +89,7 @@ def light_bar(style, at, ground=None):
             m = prism(side, "x", -0.040, 0.040)
             if top > 0.050:
                 m = cut(m, prism([(-0.074, 0.022), (0.074, 0.022), (0.054, top - 0.012), (-0.054, top - 0.012)], "x", -0.1, 0.1))
-            m = bevel(m, (lambda p, d: True, 0.0035), segs=1)
+            m = bevel(m, (lambda p, d: abs(d.x) < 0.5 and abs(p.y) > 0.10, 0.0035), segs=1)
             for v in m.vertices:  # the pads follow the roof
                 share = 1 - min(1, max(0, v.co.z) / 0.030)
                 v.co.z += low - 0.002 + share * (ground(x0 + x + v.co.x, y0 + v.co.y) - low)

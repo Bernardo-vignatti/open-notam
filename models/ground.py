@@ -123,6 +123,33 @@ def sheet(relief):
     scene.collection.objects.link(o)
 
 
+def fresh_line(wide, color, border=0.0, seed=70):
+    """A line just painted, along Y: the sheet it lies on. border: metres of black beside it. What is left of the old one still shows along it."""
+    g = Relief(wide + 2 * border + 0.30, 6.0, seed=seed)
+    x = g.x
+    fine, tone, dome = g.cells(0.0105)
+    broad, cloudy = g.cloud(0.8, 1.0, 4), g.cloud(0.10, 1.5)
+    edge = 0.0035 * g.line(0.06, 1.4)
+    inside = lambda w, at=0.0: w / 2 - np.abs(x - at - edge * 0.6) + 0.0015 * (cloudy - 0.5)  # noqa: E731
+    # The brooms left the pavement clean and a little lighter, and the old line worn through.
+    old = smooth(inside(wide * 0.94, 0.045), -0.004, 0.004) * smooth(0.55 * cloudy + 0.45 * dome * tone, 0.42, 0.62)
+    g.lay(0.55 * old, tuple(0.42 * c + 0.10 for c in color), 0.92)
+    if border:
+        g.lay(smooth(inside(wide + 2 * border), -0.003, 0.003) * (0.90 + 0.10 * dome), ((0.010, 0.010, 0.010), (0.022, 0.0215, 0.021), broad), 0.55)
+    # What the air carried past the edge: fine drops, fewer and fewer.
+    spots, own, near = g.cells(0.006)
+    mist = (own > 0.80 - 0.45 * smooth(inside(wide), -0.055, 0.0)) * smooth(near, 0.55, 0.75) * smooth(inside(wide), -0.070, -0.004)
+    g.lay(0.75 * mist, color, 0.6)
+    # The paint lies on the stones and runs thin between them. Glass beads make it shine.
+    wet = smooth(inside(wide), -0.0025, 0.0025)
+    g.lay(wet * (0.90 + 0.10 * smooth(dome, 0.15, 0.45)), (tuple(0.86 * c for c in color), color, 0.35 + 0.4 * broad + 0.35 * dome), 0.38)
+    _, bead, top = g.cells(0.0032)
+    g.rough = np.where((wet > 0.5) & (bead > 0.72), 0.12, g.rough)
+    g.tint(1 - 0.16 * wet * (1 - smooth(dome, 0.05, 0.35)))
+    g.height += 0.0016 * dome * tone + 0.0009 * wet + 0.0006 * wet * (bead > 0.72) * top
+    sheet(g)
+
+
 taken = []  # x, y and radius of what already lies on the pavement
 
 

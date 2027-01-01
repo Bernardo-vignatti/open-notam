@@ -20,7 +20,7 @@
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo"><br><b>Luzes</b><br>Os sinalizadores funcionam como os de verdade: espelho que gira, estrobo, LEDs que se revezam. Os faróis acendem à noite.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio: caminhonete, van, guindaste, caminhão, rolo, X iluminado, pá carregadeira, escavadeira, torre de iluminação e pessoas trabalhando"><br><b>49 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio: caminhonete, van, guindaste, caminhão, rolo, X iluminado, pá carregadeira, escavadeira, torre de iluminação e pessoas trabalhando"><br><b>54 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
 </tr>
 </table>
 

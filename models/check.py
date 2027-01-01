@@ -116,7 +116,7 @@ for who in people[1].split(", ") if people else []:
     worn = [i for i, p in enumerate(pieces) if p.name in [who + part for part in ("head", "shirt", "vest", "legs", "boots", "arms", "hands", "gloves")]]
     for i in worn[1:]:
         group[root(i)] = root(worn[0])
-ground = max(0.0, min(p.low.z for p in pieces)) + 0.01  # tools may dig into it
+ground = max(0.0, min((p.low.z for p in pieces), default=0.0)) + 0.01  # tools may dig into it
 standing = {root(i) for i, p in enumerate(pieces) if p.low.z <= ground}
 apart = re.search(r"^# standing apart: (\d+|any)", open(source).read(), re.M)
 groups = len(standing) if apart and apart[1] == "any" else int(apart[1]) if apart else 1

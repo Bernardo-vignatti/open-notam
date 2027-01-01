@@ -92,6 +92,8 @@ export const pt: Record<string, string> = {
   'pavement repair': 'reparo no piso',
   'trench': 'vala',
   'lights and cables': 'luzes e cabos',
+  'new markings': 'pintura de faixas',
+  'cleaning': 'limpeza',
   'works': 'obras',
 
   // What each notice put there

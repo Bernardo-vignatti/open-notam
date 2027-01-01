@@ -226,10 +226,10 @@ joints = [(HALF * k, 0, J) for k in SIDES]
 part("joints", "metal_zinc", [cyl(0.020, 0.22, "x", (HALF * k, START + 0.13 * j - 5, J + 0.01), 6) for k in SIDES for j in SIDES], [cyl(0.020, 0.16, "x", (0, top_node(4) + 0.10 * j, J + H), 8) for j in SIDES], at=along_(*range(PARTS)), detail=0.4)
 part("hinges", "paint_yellow", [prism(hull((-0.80, J), (START - 0.02, J), 0.105, 0.085), "x", HALF * k + s * 0.085 - 0.014, HALF * k + s * 0.085 + 0.014) for k in SIDES for s in SIDES], [prism(hull((0.80, J - 0.05), (BACK + 0.12, J - 0.05), 0.105, 0.085), "x", 0.75 * k + s * 0.085 - 0.014, 0.75 * k + s * 0.085 + 0.014) for k in SIDES for s in SIDES])
 part("hinge_pins", "metal_zinc", [cyl(0.036, 0.24, "x", (HALF * k, START - 0.02, J), 14) for k in SIDES], [cyl(0.036, 0.24, "x", (0.75 * k, BACK + 0.12, J - 0.05), 14) for k in SIDES])
-marks = (10, 20, 30, 40, 50)
+marks = (10, 20, 30, 40)
 part("marks", "plastic_plate", [box(0.006, 0.50, 0.36, (0, -y, J + H + 0.26), 0.002) for y in marks])
 part("mark_feet", "metal_zinc", [box(0.014, 0.03, 0.09, (0, -y + 0.16 * s, J + H + 0.08)) for y in marks for s in SIDES])
-part("mark_words", "paint_decal", [move(rot(letters(str(y), 0.24), z=90 * k), 0.0042 * k, -y, J + H + 0.27) for y in marks for k in SIDES])
+part("mark_words", "paint_decal", [move(rot(letters(str(y), 0.24), z=90 * k), 0.0042 * k, -y, J + H + 0.27) for y in marks for k in SIDES], sharp=100)
 
 # --- The bars that hold both arms from the head
 ear = lambda y, z, x: prism([(y - 0.16, z), (y + 0.16, z), (y + 0.07, z + 0.24), (y - 0.07, z + 0.24)], "x", x - 0.013, x + 0.013)  # noqa: E731
@@ -251,7 +251,7 @@ part("rails_back", "metal_galvanised", [rail((0.80 * k, yards[0], J + 0.095), (0
 W, WZ = 8.30, J + 0.62
 part("winch_frame", "paint_dark", [beam("x", -0.66, 0.66, (W + s * 0.55, J + 0.13), 0.10, 0.12, 0.012) for s in SIDES], [prism(fillet([(W - 0.62, J + 0.25), (W + 0.62, J + 0.25), (W + 0.30, WZ + 0.24), (W - 0.30, WZ + 0.24)], 0.05, 3), "x", 0.42 * k - 0.018, 0.42 * k + 0.018) for k in SIDES])
 part("drum", "metal_worn", cyl(0.232, 0.79, "x", (0, W, WZ), 26), [cyl(0.335, 0.022, "x", (0.375 * k, W, WZ), 30) for k in SIDES], cyl(0.05, 0.98, "x", (0, W, WZ), 14), detail=0.6)
-part("wraps", "metal_zinc", outwards(turned([(-0.355 + 0.71 * i / 24, 0.235 + (0.022 if i % 2 else 0.006)) for i in range(25)] + [(0.355, 0.230), (-0.355, 0.230)], 16, "x", (0, W, WZ))), detail=0.5)
+part("wraps", "metal_zinc", outwards(turned([(-0.355 + 0.71 * i / 24, 0.235 + (0.022 if i % 2 else 0.006)) for i in range(25)] + [(0.355, 0.230), (-0.355, 0.230)], 12, "x", (0, W, WZ))), detail=0.5)
 part("winch", "paint_grey", bevel(box(0.17, 0.46, 0.50, (0.53, W + 0.02, WZ - 0.03)), (lambda p, d: True, 0.03), segs=2), turned([(0, 0), (0, 0.15), (0.06, 0.16), (0.46, 0.16), (0.48, 0.14), (0.60, 0.14), (0.61, 0)], 24, "y", (0.53, W + 0.25, WZ - 0.03)), box(0.14, 0.18, 0.10, (0.53, W + 0.52, WZ + 0.17), 0.01), [box(0.20, 0.06, 0.24, (0.53, W + 0.25 + d, WZ - 0.25)) for d in (0.14, 0.40)])
 part("electrics", "paint_grey", cut(bevel(box(0.46, 1.50, 1.62, (-0.47, 3.85, J + 0.936)), (lambda p, d: True, 0.014), segs=2), [ring(rect(0.70, 1.50, (3.85 + 0.36 * s, J + 0.96), 0.02), 0.006, "x", -0.246, -0.1) for s in SIDES]), bevel(box(0.54, 1.58, 0.03, (-0.47, 3.85, J + 1.760)), (lambda p, d: True, 0.008), segs=1))
 part("electrics_bits", "plastic_black", [box(0.022, 0.045, 0.16, (-0.229, 3.85 + 0.08 * s, J + 0.95), 0.006) for s in SIDES], [box(0.012, 0.34, 0.016, (-0.236, 3.85 + 0.36 * s, J + 0.42 + 0.034 * i)) for s in SIDES for i in range(6)])

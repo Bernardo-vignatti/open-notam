@@ -24,7 +24,7 @@ NOTAMs reais como objetos 3D no Microsoft Flight Simulator 2020. Gratuito e de c
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="Um X iluminado na frente da cabeceira de uma pista fechada"><br><b>Pistas fechadas</b><br>O X iluminado em cada ponta, como na vida real.</td>
-<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="Uma vibroacabadora, basculantes e uma fresadora recapeiam uma pista, atrás de uma linha de cones"><br><b>Obras trabalhando</b><br>As máquinas cavam, carregam e asfaltam. A cena segue o que o aviso diz.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="Uma vibroacabadora, basculantes e uma fresadora recapeiam uma pista, atrás de uma linha de cones"><br><b>Obras trabalhando</b><br>As máquinas cavam, asfaltam, varrem e pintam. A cena segue o que o aviso diz.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="Uma posição em reparo ao lado do terminal: tapume, retroescavadeira, van, gerador e trabalhadores, com um avião no portão vizinho"><br><b>Posições e taxiways fechadas</b><br>Tapumes, barreiras ou cones, conforme a duração.</td>
@@ -76,7 +76,7 @@ NOTAMs ──> leitor ──> planejador ──> módulo ──> objetos no MSFS
 
 O leitor e o planejador rodam no painel. O módulo, também dentro do simulador, lê o cenário, cria os objetos e os remove. O desenho é o do cenário que você tem carregado, então os objetos seguem as pistas que você vê.
 
-Os 49 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
+Os 54 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
 
 </details>
 
