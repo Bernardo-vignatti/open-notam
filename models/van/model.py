@@ -1,6 +1,7 @@
 # texture: 4096
 # Airport maintenance van: long panel van with a high roof, amber lights, a roof rack with a ladder, checked sides and a chevron back. Metres, Z up, it drives to -Y.
 # joined: bar_* bar_*, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, liners body, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, cowl wipers, mirrors mirrors, hinges body, disc disc, frame disc, rack rack, bumper body, bumper_r body, words body, checks_white body, checks_orange body, strips body, flares body, frame body, handles body, wheel dash, latch latch, words_r body, chevron body, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
+from bar import *
 from cab import *
 
 W, WF, WR, R = 1.0, -1.86, 1.72, 0.352   # half width of the straight drawing, axles, wheel
@@ -181,11 +182,7 @@ part("words_r", "plastic_gloss", bend(m, fine=False), detail=0.6)
 # --- Roof: light bar, second beacon, rack, ladder, pipe
 top = lambda x, y: bend.point(x, y, float(np.interp(y, [p[0] for p in roof], [p[1] for p in roof])))[2]  # noqa: E731
 h = top(0, -0.55)
-oval = lambda w, d, z: [(x, -0.55 + y, z) for x, y in rect(2 * w, 2 * d, r=0.10, segs=5)]  # noqa: E731
-part("bar_base", "plastic_black", [loft([oval(0.60, 0.130, h + 0.045), oval(0.615, 0.142, h + 0.055), oval(0.615, 0.142, h + 0.075)])], [box(0.05, 0.16, h + 0.05 - top(0.50, -0.55), (0.50 * k, -0.55, (h + 0.05 + top(0.50, -0.55)) / 2 - 0.002), 0.008) for k in SIDES], [box(0.012, 0.276, 0.062, (-0.45 + 0.15 * i, -0.55, h + 0.105)) for i in range(7) if i != 3], [box(0.16, 0.278, 0.064, (0, -0.55, h + 0.105), 0.01)])
-dome = loft([oval(0.608, 0.136, h + 0.074), oval(0.608, 0.136, h + 0.110), oval(0.600, 0.128, h + 0.127), oval(0.582, 0.108, h + 0.134)])
-part("bar_lens", "glass_amber", [common(copy(dome), box(0.138, 0.4, 0.3, (-0.525 + 0.15 * i, -0.55, h + 0.1))) for i in range(8) if i not in (3, 4)] + [common(copy(dome), box(0.064, 0.4, 0.3, (0.112 * k, -0.55, h + 0.1))) for k in SIDES])
-light_bar([(-0.525 + 0.15 * i, -0.55 + 0.095 * k, h + 0.098, k) for i in range(8) if i not in (3, 4) for k in SIDES], (0.122, 0.040))
+light_bar("plate", (0, -0.55, h + 0.045), top)
 feet, bars_ = [], []
 high = h + 0.125
 for y in (-0.10, 0.75, 1.60, 2.42):

@@ -1,6 +1,7 @@
 # texture: 4096
-# Airfield operations pickup, double cab: yellow with large black checks, three amber beacons, a sports bar, and a winch behind its bull bar. Metres, Z up, it drives to -Y.
+# Airfield operations pickup, double cab: yellow with large black checks, an amber light bar, a sports bar, and a winch behind its bull bar. Metres, Z up, it drives to -Y.
 # joined: checks cab, bull cab, bumper_low cab, hooks cab, skid cab, slashes bumper, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tray cab, bar_bolts sport_bar, tread tyre, liners bed, liners cab, words bed, bumper cab, frame cab, cowl wipers, disc disc, frame frame, gate_latch gate_latch, lamp_cover lamp_box, lamp_back lamp_box, mirrors mirrors, sport_bar sport_bar, slashes cab, wheel wheel, frame disc, bull bumper, bull bumper_low, bull winch, bull bull, winch winch, winch cable, bull intake, skid bumper_low, bull skid, bull frame, hooks bumper_low, bull plate_f, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
+from bar import *
 from cab import *
 
 W = 0.92              # half width of the straight drawing
@@ -71,7 +72,7 @@ if LOD:
         part("body", "carpaint_yellow", rough([prism([(-2.45, 0.45), (-2.40, 1.07), (-1.21, 1.25), (2.62, 1.25), (2.62, 0.48)], "x", -W, W)]))
         part("cab", "glass_far", rough(prism([(-1.21, 1.25), (-0.45, 1.77), (0.78, 1.77), (0.95, 1.25)], "x", -W, W)))
         part("tyres", "tyre_road", [box(1.80, 0.70, 0.45, (0, w, 0.225)) for w in (WF, WR)])
-    part("beacon", "lamp_beacon", [cyl(0.095, 0.10, "z", (x, -0.16, 1.95), 6) for x in (-0.46, 0.215, 0.46)] if near else box(1.0, 0.16, 0.10, (0, -0.16, 1.94)))
+    part("beacon", "lamp_beacon", [box(0.60, 0.26, 0.07, (0.305 * k, -0.13, 1.935)) for k in SIDES] if near else box(1.2, 0.26, 0.08, (0, -0.13, 1.93)))
     save()
 
 # --- Cab and nose, in one side profile
@@ -224,14 +225,14 @@ under = prism([(-1.30, 0.3), (1.0, 0.3), (1.0, 1.2632), (-1.30, 1.2152)], "x", -
 checks = [box(0.0100, LONG - 0.0006, TALL - 0.0006, (k * 0.9187, -1.150 + LONG * (i + 0.5), LOW + TALL * (j + 0.5))) for k in SIDES for i in range(10) for j in range(5) if (i + j) % 2]
 doors_ = [prism(offset(fillet(d), -0.0010), "x", k * 0.90, k * 0.97) for d in (front_door, rear_door) for k in SIDES]
 checks = common(cut(merged(checks), clear, [box(0.1, w - 0.004, h - 0.004, (k * 0.92, y, z)) for k in SIDES for y, z, w, h in (SIGN, NUMBER)], [prism(offset(fillet(g), 0.0003), "x", k * 0.8, k * 1.0) for g in (front_glass, rear_glass) for k in SIDES]), merged(doors_), under)
-part("checks", "carpaint_black", bend(checks), detail=1.3)
+part("checks", "carpaint_black", bend(checks, sharp=100), detail=1.3)
 part("signs", "plastic_plate", bend([prism(rect(w, h, (y, z), 0.012), "x", k * 0.920, k * 0.9235) for k in SIDES for y, z, w, h in (SIGN, NUMBER)]), detail=1.2)
-part("sign_rims", "plastic_gloss", bend([ring(rect(w - 0.012, h - 0.012, (y, z), 0.008), 0.005, "x", k * 0.9230, k * 0.9243) for k in SIDES for y, z, w, h in (SIGN, NUMBER)]), detail=0.5, sharp=50)
+part("sign_rims", "plastic_gloss", bend([ring(rect(w - 0.012, h - 0.012, (y, z), 0.008), 0.005, "x", k * 0.9230, k * 0.9243) for k in SIDES for y, z, w, h in (SIGN, NUMBER)], sharp=100), detail=0.5)
 words = []
 for k in SIDES:
     for text, tall, y, z in (("AIRPORT", 0.066, SIGN[0], 0.810), ("OPERATIONS", 0.044, SIGN[0], 0.725), ("OP 07", 0.108, NUMBER[0], NUMBER[1])):
         words.append(move(rot(letters(text, tall, 0.002), z=90 * k), k * 0.9245, y, z))
-part("words", "plastic_gloss", bend(words, fine=False), detail=0.6)
+part("words", "plastic_gloss", bend(words, sharp=100, fine=False), detail=0.6)
 # The mark of a closed runway, which is what this pickup looks after.
 X_ = (SIGN[0], 0.955)
 part("mark", "carpaint_orange", bend([common(move(rot(box(0.0020, 0.24, 0.036), 45), k * 0.9245, *X_), box(1, 0.140, 0.140, (k * 0.92, *X_))) for k in SIDES] + [cut(common(move(rot(box(0.0020, 0.24, 0.036), -45), k * 0.9245, *X_), box(1, 0.140, 0.140, (k * 0.92, *X_))), move(rot(box(0.1, 0.5, 0.0365), 45), k * 0.9245, *X_)) for k in SIDES], fine=False))
@@ -286,20 +287,9 @@ part("cone_feet", "rubber_seal", [bevel(box(0.34, 0.34, 0.032, (x, y, C + 0.0165
 slim = lambda a, d: (C + a, 0.128 - 0.1832 * (a - 0.030) + d)  # noqa: E731
 part("cone_tape", "reflect_white", [turned([slim(a, -0.004), slim(a, 0.0025), slim(b, 0.0025), slim(b, -0.004)], 14, "z", (x, y, 0)) for x, y in where for a, b in ((0.185, 0.285), (0.355, 0.445))], detail=0.6)
 
-# --- Roof: three beacons on a tray close to it, a siren, an aerial
-Y = -0.160
-roof_z = lambda x: bend.point(x, Y, float(np.interp(Y, [p[0] for p in roof], [p[1] for p in roof])))[2]  # noqa: E731
-top = roof_z(0) + 0.052
-wing = [[(x, Y + v * (0.158 - 0.050 * (abs(x) / 0.66) ** 2.2), top + h) for v, h in ((-1, 0.004), (-0.86, 0.013), (0.86, 0.013), (1, 0.006), (0.86, -0.009), (-0.86, -0.009))] for x in np.linspace(-0.66, 0.66, 13)]
-legs = []
-for k in SIDES:
-    for j in SIDES:
-        x, z = 0.600, roof_z(0.600 / 0.78)
-        legs += [bevel(box(0.045, 0.050, top - z + 0.004, (x * k, Y + 0.085 * j, (top + z) / 2 - 0.004)), (lambda p, d: True, 0.006), segs=1), bevel(box(0.085, 0.070, 0.016, (x * k, Y + 0.085 * j, z + 0.002)), (lambda p, d: True, 0.005), segs=1)]
-part("tray", "trim_black", outwards(loft(wing)), legs, sharp=50)
-beacons([(x, Y, top + 0.010) for x in (-0.460, 0.215, 0.460)], "low", 0.85)
-part("siren", "plastic_white", bevel(box(0.34, 0.165, 0.052, (-0.100, Y + 0.005, top + 0.036)), (lambda p, d: True, 0.014), segs=2))
-part("siren_mouth", "plastic_black", [box(0.27, 0.005, 0.005, (-0.100, Y - 0.077, top + 0.025 + 0.0110 * i)) for i in range(3)], detail=0.5)
+# --- Roof: a light bar and an aerial
+over = lambda x, y: bend.point(x / 0.78, y, float(np.interp(y, [p[0] for p in roof], [p[1] for p in roof])))[2]  # noqa: E731
+light_bar("clear", (0, -0.130, over(0, -0.130) + 0.062), over)
 x, y, z = bend.point(-0.52, 0.56, 1.787)
 part("aerial", "plastic_black", [turned([(-0.010, 0), (-0.010, 0.026), (0.012, 0.020), (0.030, 0.008), (0.030, 0)], 14, "z", (x, y, z)), tube([(x, y, z + 0.02), (x, y + 0.05, z + 0.22), (x, y + 0.14, z + 0.48)], 0.004, 5)], detail=0.4)
 

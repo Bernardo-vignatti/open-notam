@@ -91,14 +91,6 @@ def work_lamp(x, y, z, flip=1, tilt=12):
     return body, facing(lens, turn_ @ Vector((0, -0.028, 0)), turn_.to_3x3() @ Vector((0, -1, 0)), 2024)
 
 
-def light_bar(modules, size, colour="amber", tag=""):
-    """What shines inside a light bar: blocks of LEDs in a mirrored frame. modules: (x, y, z, which way it looks: -1 or 1 along Y). size: wide, high."""
-    w, h = size
-    for name, side in (("bar_a", -1), ("bar_b", 1)):  # one half flashes, and then the other
-        part(name + tag, "lamp_beacon" if colour == "amber" else "lamp_red", [facing(box(w - 0.010, 0.010, h - 0.010, (x, y + 0.004 * k, z)), (x, y, z), (0, k, 0), 2011) for x, y, z, k in modules if x * side > 0], detail=1.4)
-    part("bar_mirrors" + tag, "chrome_mirror", [box(w, 0.012, h, (x, y, z)) for x, y, z, _ in modules], detail=0.8)
-
-
 def beacons(spots, style="ribs", s=1.0, colour="amber", tag=""):
     """Warning lamps with a clear lens, each standing on one of the spots: a foot, a coloured lens, and what shines inside it. s: how big, 1 is 0.13 m wide and 0.17 m high.
     ribs: an upright ribbed lens over a flash tube, its foot screwed down by two ears. It flashes twice, very fast, and waits. dome: a fluted dome in a clamp, over a bulb with a mirror that turns round it.

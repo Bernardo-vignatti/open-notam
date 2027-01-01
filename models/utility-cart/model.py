@@ -1,6 +1,7 @@
 # texture: 4096
 # Electric service cart of airport operations, with the looks of a golf cart: yellow with black checks, its number on the sides, the back and the roof, a light bar and a chequered flag. Two seats, an open cab with a windscreen and a moulded roof, a short hood, a bull bar, and a cargo box with cones, tools and a bin for what lies about. Metres, Z up, it drives towards -Y.
 # joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, bearers bearers, hood *, grille* *, lamp_* *, bull bull, chassis *, tread tyre, rim *, hub rim, nut rim, flares *, floor *, seat* seat*, rests *, posts *, roof *, glass *, screen_rim *, wheel wheel, wheel dash, box box, box *, trim *, side_* *, steps steps, steps chassis, mirrors mirrors, belts *, cones cones, cone_feet cones, cone_feet cone_feet, cone_tape cones, tools *, beacon_foot roof, words *, bulkhead *, body *, axles *, roof *, seat_base *, buckle_stems *, buckles *, radio* *, gauges* *, dials* *, needles* *, glove_box *, switches *, key *, cup_rings *, paper* *, pedals *, gear* *, gutter *, bar_* *, aerial *, roof_* *, wiper *, grips *, mirror_in *, pane_* *, box_skin *, checks *, signs *, sign_rims *, tail_signs *, side_marks *, hood_checks *, latches_h *, markers *, bin *, bin_lid *, broom* *, bristles *, bottle* *, staff* *, flag_* *, springs *, motor *, flaps *, hitch *, spots *, seat_box *, kick *, apron *, apron_lines *, bumper *, beam *, liners_f *, hood_words *, post* *, rail_clips *, tread_plates *, plate_f *, fender_screws *, shackles *
+from bar import *
 from cab import *
 
 R, FA, RA, TRACK = 0.292, -1.120, 1.230, 0.585                # wheels, front and rear axle, half the track
@@ -186,12 +187,9 @@ part("roof_words", "plastic_gloss", flat(letters("14", 0.520, 0.0030), 0.030, 2.
 part("roof_screws", "metal_zinc", [cyl(0.0110, 0.007, "z", (x * k, y, 2.0240), 8) for k in SIDES for x, y in ((0.555, -0.20), (0.555, 0.34), (0.555, 0.610), (0.300, -0.860), (0.300, 0.680))], detail=0.5)
 part("roof_lining", "plastic_lining", sheet([(1.9600, -0.420), (1.9625, -0.300), (1.9760, -0.140), (1.9890, -0.030)]), detail=1.2)
 part("roof_ribs", "plastic_lining", [bevel(box(0.050, 1.240, 0.014, (x, -0.130, 1.9570)), (lambda p, d: True, 0.005), segs=1) for x in (-0.300, 0, 0.300)], detail=0.5)
-BY, BZ = -0.780, 2.0060
-part("bar_base", "plastic_black", move(pillow(rect(0.960, 0.170, (0, 0), 0.035, 5), "z", 0.018, 0.046, 0.008, 2), 0, BY, BZ), [bevel(box(0.050, 0.110, 0.060, (0.300 * k, BY, BZ + 0.000)), (lambda p, d: True, 0.008), segs=1) for k in SIDES], detail=0.7)
-part("bar_middle", "plastic_white", move(pillow(rect(0.360, 0.145, (0, 0), 0.020, 4), "z", 0.044, 0.096, 0.010, 2), 0, BY, BZ), detail=0.7)
-part("bar_words", "plastic_gloss", [move(rot(letters("OPS", 0.034), z=z), 0, BY + 0.0730 * k, BZ + 0.070) for k, z in ((-1, 0), (1, 180))], detail=0.7)
-part("bar_lens", "glass_amber", [move(pillow(rect(0.285, 0.145, (0.327 * k, 0), 0.045, 6), "z", 0.044, 0.108, 0.018, 3), 0, BY, BZ) for k in SIDES], detail=1.2)
-light_bar([((0.327 + 0.062 * i) * k, BY + 0.045 * j, BZ + 0.071, j) for k in SIDES for i in SIDES for j in SIDES], (0.112, 0.044))
+BY, BZ = -0.780, 2.0240
+light_bar("short", (0, BY, BZ))
+part("bar_feet", "plastic_black", [bevel(box(0.050, 0.110, 0.040, (0.150 * k, BY, BZ - 0.0185)), (lambda p, d: True, 0.008), segs=1) for k in SIDES], detail=0.5)
 ax, ay, az = 0.300, 0.480, 2.0240
 part("aerial", "plastic_black", turned([(-0.010, 0), (-0.010, 0.026), (0.012, 0.020), (0.034, 0.008), (0.034, 0)], 14, "z", (ax, ay, az)), tube([(ax, ay, az + 0.02), (ax, ay + 0.04, az + 0.30), (ax, ay + 0.13, az + 0.62)], 0.0038, 6), detail=0.4)
 part("roof_lamp", "plastic_plate", box(0.120, 0.220, 0.018, (0.150, 0.250, 1.9560), 0.004), detail=0.5)

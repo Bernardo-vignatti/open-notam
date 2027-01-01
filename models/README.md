@@ -9,6 +9,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `<object>/model.py` | The newer ones instead: written in Python, with every version in one file. |
 | `shape.py` | What those use: outlines, solids, cuts, finishes, and `Bend`, which gives a straight drawing the curves of real bodywork. |
 | `kit.py` | Parts that several share: cabs, roofs, hydraulics, tyres, crawler tracks, lamps, heaps, stones. |
+| `bar.py` | Light bars for the roofs of cars. |
 | `cab.py` | The inside of the cabs: steering wheel, instruments, seats, pedals, levers, radio. |
 | `moves.py` | How a machine moves: its joints, what each one does at every moment, hydraulic rams that follow the arm, and earth that fills a bucket and falls out of it. |
 | `lorry.py`, `tipper.py` | The lorry under the tippers, the concrete mixer and the one with the crane: cab, chassis, wheels, rear. And the body of the two tippers, the one that is loaded and the one that tips. |
@@ -50,7 +51,7 @@ The panel keeps models apart by the sizes in `src/shared/notam/works.ts`. The bu
 
 There are several ways to take triangles out. `scripts/looks.ts` looks at each result from nine sides and keeps the one most like the original.
 
-Lamps have a clear coloured lens (`glass_amber`, `glass_red`) over what shines. `beacons` in `kit.py` makes those of vehicles, in four kinds, `flasher` the ones of barriers, and `facing` in `shape.py` says which way a lamp looks. The ribs, the rings and the LEDs are painted from that, as light and as relief, so they cost no triangles. All the glass of a model is one piece with one material.
+Lamps have a clear coloured lens (`glass_amber`, `glass_red`) over what shines. `beacons` in `kit.py` makes those of vehicles, in four kinds, `light_bar` in `bar.py` the long ones on roofs, in three kinds, `flasher` the ones of barriers, and `facing` in `shape.py` says which way a lamp looks. The ribs, the rings and the LEDs are painted from that, as light and as relief, so they cost no triangles. All the glass of a model is one piece with one material.
 
 The lights are put in at the same time. `npm run models` notes where each lamp is (`scripts/lamps.ts`), by the parts with a finish called `lamp_`, and `scripts/lights.ts` says what each one gives:
 
@@ -59,7 +60,7 @@ The lights are put in at the same time. `npm run models` notes where each lamp i
 | Lorries and the mobile crane | Amber. A mirror turns round the bulb 75 times a minute, and its beam sweeps the ground. |
 | Skid steer and mini excavator | Amber. Columns of LEDs light up one after the other, as if they turned. |
 | Other machines | Amber, a flash tube: two very fast flashes and a pause, 60 to 75 times a minute |
-| Pickup, van and airport cart | Amber LEDs: one half flashes twice, and then the other |
+| Light bars of the pickup, van and airport cart | Amber LEDs: one half of the bar flashes twice, and then the other |
 | Lamps on cones, drums and fences | Amber, one flash 60 to 75 times a minute |
 | Barricades | Red, one flash at the same pace. The two lamps take turns. |
 | The X of a closed runway | 2.5 s on and 2.5 s off, all lamps at once, as the FAA asks (L-893). They take a quarter of a second to come on and to go off. |
