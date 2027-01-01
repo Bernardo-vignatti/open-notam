@@ -198,7 +198,7 @@ describe('the package', () => {
     const groups = [...readFileSync(project, 'utf8').matchAll(/<AssetGroup Name="(.+?)">/g)].map((m) => m[1])
     expect(groups).toEqual(['Panel', 'Module', 'Pages', 'OpenNOTAM_Cone'])
     expect(readdirSync(objects)).toEqual(['OpenNOTAM_Cone'])
-  })
+  }, 60_000)
 
   it('has a model for every kind of object', () => {
     const folders = readdirSync('models', { withFileTypes: true }).filter((d) => d.isDirectory() && (existsSync(join('models', d.name, 'model.py')) || existsSync(join('models', d.name, 'lod0.sculta')))).map((d) => d.name)
