@@ -87,5 +87,5 @@ for k in range(RUNS):
 carried_by(None)
 rear()
 part("side_marks", "lamp_amber", [box(0.022, 0.10, 0.040, (1.213, y, 0.88), 0.008) for y in (0.10, 0.70)])
-wheels()
+wheels(fine=False)
 save()
