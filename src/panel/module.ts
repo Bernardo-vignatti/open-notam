@@ -1,8 +1,9 @@
-// The conversation with the module inside the game, which is who reads the scenery, places and removes.
+// The conversation with the module inside the game (src/module/), which is who reads the scenery, places and removes.
 // Messages are JSON, on the Communication API of the MSFS 2020 SDK:
-//   OpenNOTAM.Ask     panel to module   {"id":7,"ask":"airport","icao":"SBGR"}
-//   OpenNOTAM.Answer  module to panel   {"id":7,"airport":{"RUNWAY":[[...],...],...}}
-// The asks: hello, airport, place (title, lat, lon, heading), remove (object) and clear. An error comes as {"id":7,"error":"..."}.
+//   OpenNOTAM.Ask     panel to module   [{"id":7,"ask":"airport","icao":"SBGR"},...]
+//   OpenNOTAM.Answer  module to panel   [{"id":7,"airport":{"RUNWAY":[[...],...],...}},...]
+// The asks: hello, airport, place (title, lat, lon, heading), remove (object) and clear. An error comes as {"id":7,"error":"..."}, with id 0 when it is of nobody in particular.
+// Always lists, with everything there is to say at the moment: of several messages in a row, some get lost in the game.
 import { buildAirport, rowsFrom, type BlockName } from '../shared/facility.ts'
 import type { Airport, Link, LinkState, Placement } from '../shared/types.ts'
 
@@ -32,6 +33,7 @@ export class ModuleLink implements Link {
   private flight: number | undefined
   private missed = 0
   private clock?: ReturnType<typeof setInterval>
+  private out: Record<string, unknown>[] = []
 
   constructor(bus: Bus, { beatMs = 4_000, patienceMs = 15_000 } = {}) {
     this.bus = bus
@@ -49,14 +51,30 @@ export class ModuleLink implements Link {
 
   stop() {
     clearInterval(this.clock)
-    if (this.state === 'connected') this.send({ id: this.next++, ask: 'clear' })
+    if (this.state !== 'connected') return
+    this.send({ id: this.next++, ask: 'clear' })
+    this.flush() // the page may be closing
   }
 
-  private send(message: Record<string, unknown>) { this.bus.call(ASK, JSON.stringify(message)) }
+  /** About a frame later, together with what else comes up until then. */
+  private send(message: Record<string, unknown>) {
+    if (this.out.push(message) === 1) setTimeout(() => this.flush(), 20)
+  }
+
+  private flush() {
+    const all = this.out
+    this.out = []
+    if (all.length) this.bus.call(ASK, JSON.stringify(all))
+  }
 
   private hear(text: string) {
-    let answer: Answer
-    try { answer = JSON.parse(text) as Answer } catch { return }
+    let answers: Answer[]
+    try { answers = JSON.parse(text.replace(/\0+$/, '')) as Answer[] } catch { return console.warn('Open-NOTAM: unreadable answer', text.slice(0, 200)) }
+    for (const answer of answers) this.take(answer)
+  }
+
+  private take(answer: Answer) {
+    if (answer.id === 0) return console.warn('Open-NOTAM: the module says', answer.error)
     const w = this.waiting.get(answer.id)
     if (!w) return
     this.waiting.delete(answer.id)

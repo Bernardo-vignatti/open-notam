@@ -29,8 +29,10 @@ Needs Node.js 22.12 or newer. You do not need the simulator.
 
 ```powershell
 npm install
+npm run module     # the module that runs inside MSFS, in .module\; needs clang, see below
 npm run panel      # the panel, in .package\; .package\demo.html opens in any browser, with a make-believe simulator
 npm test           # notices, hours, placement, panel, SimConnect protocol and translations
+npm run test:module # builds the module and runs it next to a make-believe MSFS
 npm run test:panel # uses the panel as the game would (needs Playwright)
 npm run models     # 3D models, see models/README.md
 ```
@@ -43,6 +45,14 @@ npm run dev        # opens the window; set OPEN_NOTAM_SIM=5010 to use the fake M
 npm run test:e2e   # drives the window next to the fake MSFS (needs Playwright)
 ```
 
-The panel is in `src/panel/`. The browser inside MSFS 2020 is from 2016, so `npm run typecheck` and `npm run panel` refuse anything newer than it knows, and CSS has no grid and no gap. `package/` is the project for the package tool of the MSFS SDK. How the panel talks to the module in the game is at the top of `src/panel/module.ts`.
+The panel is in `src/panel/`. The browser inside MSFS 2020 is from 2016, so `npm run typecheck` and `npm run panel` refuse anything newer than it knows, and CSS has no grid and no gap. `package/` is the project for the package tool of the MSFS SDK.
+
+The module is in `src/module/`, in C++. It reads the airport from the scenery, creates the objects and removes them, and the panel decides everything else. How they talk is at the top of `src/panel/module.ts`. It builds without the MSFS SDK, as `msfs.h` has the little it uses, written from the public documentation. Never copy files from the SDK into this repository. On Ubuntu 24.04 it needs:
+
+```bash
+sudo apt install clang lld wasi-libc libc++-dev-wasm32 libclang-rt-dev-wasm32
+```
+
+On Windows, take `module` from the files of the latest [test run](https://github.com/Bernardo-vignatti/open-notam/actions/workflows/tests.yml) and put it in `.module\`. Without it the panel still builds, with a stand-in for the module.
 
 The link from outside the simulator lives in `src/main/msfs/`, the fake simulator in `src/sim/` and what both sides share in `src/shared/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.

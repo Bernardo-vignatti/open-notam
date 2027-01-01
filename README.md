@@ -71,12 +71,12 @@ It opens from the toolbar of the simulator. Each notice becomes the sign of what
 ## How it works
 
 ```
-NOTAMs ──> reader ──> planner ──> SimConnect ──> objects in MSFS
+NOTAMs ──> reader ──> planner ──> module ──> objects in MSFS
                          ▲
           airport layout, read from the simulator
 ```
 
-The layout comes from the scenery you have loaded, so objects follow the runways you see.
+The reader and the planner run in the panel. The module, also inside the simulator, reads the scenery, creates the objects and removes them. The layout is the one of the scenery you have loaded, so objects follow the runways you see.
 
 ## Known limitations
 

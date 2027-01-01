@@ -19,6 +19,14 @@
 			<AssetDir>PackageSources\InGamePanels\</AssetDir>
 			<OutputDir>InGamePanels\</OutputDir>
 		</AssetGroup>
+		<AssetGroup Name="Module">
+			<Type>Copy</Type>
+			<Flags>
+				<FSXCompatibility>false</FSXCompatibility>
+			</Flags>
+			<AssetDir>PackageSources\modules\</AssetDir>
+			<OutputDir>modules\</OutputDir>
+		</AssetGroup>
 		<AssetGroup Name="Pages">
 			<Type>Copy</Type>
 			<Flags>

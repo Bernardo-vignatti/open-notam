@@ -2,33 +2,59 @@
 import './old.ts'
 import { BLOCKS, type BlockName } from '../shared/facility.ts'
 import { TITLES } from '../shared/engine.ts'
+import { ModuleHost } from '../sim/host.ts'
 import { world, type Row } from '../sim/world.ts'
 import { ANSWER, ASK } from './module.ts'
 
+/** The compiled module in base 64, when it was built before the panel. */
+declare const MODULE: string
 interface Asked { id: number; ask: string; icao?: string; title?: string; object?: number }
+/** What stands in for the simulator: the real module next to a make-believe MSFS, or one that only answers. */
+interface Simulator { ask(text: string): void; titles(): string[]; newFlight(): void }
 
-const ears: Record<string, ((text: string) => void)[]> = {}, objects = new Map<number, string>()
-const pretend = { objects, calls: [] as unknown[][], flight: 1, away: false, models: true, next: 1000 }
-export type Pretend = typeof pretend
+const ears: Record<string, ((text: string) => void)[]> = {}, hear = (event: string, text: string) => (ears[event] ?? []).forEach((ear) => ear(text))
 
-const lists = (rows: Record<string, Row[]>) => {
-  const out: Record<string, (number | string)[][]> = {}
-  for (const name of Object.keys(rows)) out[name] = rows[name].map((row) => Object.keys(BLOCKS[name as BlockName]).map((field) => row[field]))
-  return out
+async function compiled(): Promise<Simulator> {
+  const host = await new ModuleHost({ titles: Object.values(TITLES), hear }).load(Uint8Array.from(atob(MODULE), (c) => c.charCodeAt(0)))
+  setInterval(() => host.frame(), 16)
+  setInterval(() => host.happen('1sec'), 1000)
+  return { ask: (text) => host.call(ASK, text), titles: () => Array.from(host.objects.values(), (o) => o.title), newFlight: () => host.newFlight() }
 }
 
-function answer({ id, ask, icao = '', title = '', object = 0 }: Asked): Record<string, unknown> | null {
-  if (ask === 'hello') return { id, flight: pretend.flight }
-  if (ask === 'airport') return { id, airport: world[icao] ? lists(world[icao]) : null }
-  if (ask === 'place') {
-    if (!pretend.models || !Object.values(TITLES).includes(title)) return { id, error: 'CREATE_OBJECT_FAILED' }
-    objects.set(++pretend.next, title)
-    return { id, object: pretend.next }
+function simple(): Simulator {
+  const objects = new Map<number, string>()
+  let flight = 1, next = 1000
+  const lists = (rows: Record<string, Row[]>) => {
+    const out: Record<string, (number | string)[][]> = {}
+    for (const name of Object.keys(rows)) out[name] = rows[name].map((row) => Object.keys(BLOCKS[name as BlockName]).map((field) => row[field]))
+    return out
   }
-  if (ask === 'remove') objects.delete(object)
-  if (ask === 'clear') objects.clear()
-  return null
+  const answer = ({ id, ask, icao = '', title = '', object = 0 }: Asked): Record<string, unknown> | null => {
+    if (ask === 'hello') return { id, flight }
+    if (ask === 'airport') return { id, airport: world[icao] ? lists(world[icao]) : null }
+    if (ask === 'place') {
+      if (Object.values(TITLES).indexOf(title) < 0) return { id, error: 'CREATE_OBJECT_FAILED' }
+      objects.set(++next, title)
+      return { id, object: next }
+    }
+    if (ask === 'remove') objects.delete(object)
+    if (ask === 'clear') objects.clear()
+    return null
+  }
+  return {
+    ask: (text) => { const all = (JSON.parse(text) as Asked[]).map(answer).filter(Boolean); if (all.length) setTimeout(() => hear(ANSWER, JSON.stringify(all)), 3) },
+    titles: () => Array.from(objects.values()), newFlight: () => { objects.clear(); flight++ },
+  }
 }
+
+// Not every browser lets a page run a module.
+let simulator: Simulator | null = null
+const early: string[] = []
+const ready = (s: Simulator, isReal: boolean) => { simulator = s; pretend.real = isReal; early.splice(0).forEach((text) => s.ask(text)) }
+const pretend = { calls: [] as unknown[][], real: false, titles: () => simulator?.titles() ?? [], newFlight: () => simulator?.newFlight() }
+export type Pretend = typeof pretend
+if (MODULE) compiled().then((s) => ready(s, true), () => ready(simple(), false))
+else ready(simple(), false)
 
 // The demonstration starts with a plan already loaded, and the tests with nothing.
 const fresh = location.hash === '#empty', memory: Record<string, string> = fresh ? {} : { OPEN_NOTAM: '{"user":"pilot"}' }
@@ -38,9 +64,9 @@ Object.assign(window, {
   Coherent: {
     trigger: (...given: unknown[]) => { pretend.calls.push(given) },
     call: (event: string, name: string, text: string) => {
-      if (event !== 'COMM_BUS_WASM_CALLBACK' || name !== ASK || pretend.away) return
-      const reply = answer(JSON.parse(text) as Asked)
-      if (reply) setTimeout(() => (ears[ANSWER] ?? []).forEach((hear) => hear(JSON.stringify(reply))), 3)
+      if (event !== 'COMM_BUS_WASM_CALLBACK' || name !== ASK) return
+      if (simulator) simulator.ask(text)
+      else early.push(text)
     },
   },
   RegisterViewListener: () => ({ on: (event: string, hear: (text: string) => void) => { (ears[event] = ears[event] ?? []).push(hear) } }),

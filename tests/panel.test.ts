@@ -15,17 +15,17 @@ function module() {
   const told: Record<string, unknown>[] = []
   let hear = (_: string) => {}
   const m = {
-    told, flight: 1, silent: false,
+    told, flight: 1, silent: false, messages: 0,
     bus: {
       on: (event: string, ear: (text: string) => void) => { if (event === ANSWER) hear = ear },
       call: (event: string, text: string) => {
         expect(event).toBe(ASK)
-        const asked = JSON.parse(text) as { id: number; ask: string; icao?: string; title?: string }
-        told.push(asked)
+        const all = JSON.parse(text) as { id: number; ask: string; icao?: string; title?: string }[]
+        told.push(...all)
+        m.messages++
         if (m.silent) return
-        const { id, ask } = asked
-        const answer = ask === 'hello' ? { id, flight: m.flight } : ask === 'airport' ? { id, airport: asked.icao === 'SBGR' ? lists('SBGR') : null } : ask === 'place' ? (asked.title === 'Nothing' ? { id, error: 'CREATE_OBJECT_FAILED' } : { id, object: 500 + id }) : null
-        if (answer) queueMicrotask(() => hear(JSON.stringify(answer)))
+        const answers = all.map((asked) => { const { id, ask } = asked; return ask === 'hello' ? { id, flight: m.flight } : ask === 'airport' ? { id, airport: asked.icao === 'SBGR' ? lists('SBGR') : null } : ask === 'place' ? (asked.title === 'Nothing' ? { id, error: 'CREATE_OBJECT_FAILED' } : { id, object: 500 + id }) : null }).filter(Boolean)
+        if (answers.length) queueMicrotask(() => hear(JSON.stringify(answers) + '\0')) // the module sends the zero at the end too
       },
     } satisfies Bus,
   }
@@ -37,21 +37,23 @@ describe('the conversation with the module in the game', () => {
   afterEach(() => { vi.useRealTimers() })
 
   it('reads an airport, places and removes', async () => {
-    const m = module(), link = new ModuleLink(m.bus), states: string[] = []
+    const m = module(), link = new ModuleLink(m.bus), states: string[] = [], soon = async <T,>(answer: Promise<T>) => (await Promise.all([answer, vi.advanceTimersByTimeAsync(50)]))[0]
     link.on('state', () => states.push(link.state))
     link.start()
-    await vi.advanceTimersByTimeAsync(10)
+    await vi.advanceTimersByTimeAsync(50)
     expect(states).toEqual(['connected'])
     expect(m.told.map((x) => x.ask)).toEqual(['hello', 'clear']) // what an earlier panel left goes away
-    const airport = await link.airport('SBGR')
+    const airport = await soon(link.airport('SBGR'))
     expect(airport?.runways.map((r) => r.ends.join('/'))).toEqual(['10L/28R', '10R/28L'])
     expect(airport?.stands.map((s) => s.name)).toEqual(['50', '51', '52', '53A'])
-    expect(await link.airport('ZZZZ')).toBeNull()
-    const id = await link.place('OpenNOTAM_Cone', { lat: -23.4, lon: -46.4, heading: 90 })
-    expect(m.told.at(-1)).toMatchObject({ ask: 'place', title: 'OpenNOTAM_Cone', lat: -23.4, lon: -46.4, heading: 90 })
-    link.remove(id)
+    expect(await soon(link.airport('ZZZZ'))).toBeNull()
+    const at = { lat: -23.4, lon: -46.4, heading: 90 }, before = m.messages, [id, , failed] = await soon(Promise.all([link.place('OpenNOTAM_Cone', at), link.place('OpenNOTAM_Cone', at), link.place('Nothing', at).catch((e: Error) => e.message)]))
+    expect(m.messages).toBe(before + 1) // together: of several in a row, some get lost in the game
+    expect(m.told.at(-3)).toMatchObject({ ask: 'place', title: 'OpenNOTAM_Cone', ...at })
+    expect(failed).toBe('CREATE_OBJECT_FAILED')
+    link.remove(id as number)
+    await vi.advanceTimersByTimeAsync(50)
     expect(m.told.at(-1)).toMatchObject({ ask: 'remove', object: id })
-    await expect(link.place('Nothing', { lat: 0, lon: 0, heading: 0 })).rejects.toThrow('CREATE_OBJECT_FAILED')
     link.stop()
     expect(m.told.at(-1)).toMatchObject({ ask: 'clear' })
   })

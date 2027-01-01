@@ -50,7 +50,7 @@ try {
     assert.ok(over.every((x) => x <= 0), `${name} is wider than the panel: ${over}`)
     if (shots) await p.screenshot({ path: join(shots, `panel-${name}.png`) })
   }
-  const world = () => p.evaluate(() => ({ objects: window.pretend.objects.size, x: [...window.pretend.objects.values()].filter((t) => t === 'OpenNOTAM_RunwayX').length, calls: window.pretend.calls }))
+  const world = () => p.evaluate(() => ({ objects: window.pretend.titles().length, x: window.pretend.titles().filter((t) => t === 'OpenNOTAM_RunwayX').length, calls: window.pretend.calls }))
   const settled = (how) => p.waitForFunction(how)
   const tab = (name) => p.getByRole('tab', { name }).click(), card = (title) => p.locator('.notice', { hasText: title })
 
@@ -71,7 +71,7 @@ try {
   const runway = card(say('Runway 10R/28L closed · resurfacing', 'Pista 10R/28L fechada · recapeamento'))
   await runway.waitFor()
   assert.deepEqual(await p.locator('.post').allTextContents(), ['SBGR', 'SBGL'])
-  await settled(() => window.pretend.objects.size > 100)
+  await settled(() => window.pretend.titles().length > 100)
   await p.getByText(say('objects in the simulator', 'objetos no simulador')).waitFor()
   const full = await world()
   assert.equal(full.x, 2)
@@ -93,16 +93,16 @@ try {
   // Turning one off takes its things away, and only its things.
   await runway.scrollIntoViewIfNeeded()
   await runway.getByRole('switch').click()
-  await settled(() => ![...window.pretend.objects.values()].includes('OpenNOTAM_RunwayX'))
+  await settled(() => !window.pretend.titles().includes('OpenNOTAM_RunwayX'))
   assert.ok((await world()).objects > 20)
   await runway.getByRole('switch').click()
-  await p.waitForFunction((n) => window.pretend.objects.size === n, full.objects)
+  await p.waitForFunction((n) => window.pretend.titles().length === n, full.objects)
 
   await tab(say('Settings', 'Ajustes'))
   await shot('4-settings')
   await p.getByRole('switch', { name: say('Works', 'Obras') }).click()
   await p.getByRole('button', { name: say('Few', 'Poucos') }).click()
-  await settled(() => window.pretend.objects.size < 61 && ![...window.pretend.objects.values()].some((t) => /Workers|Excavator|Paver/.test(t)))
+  await settled(() => window.pretend.titles().length < 61 && !window.pretend.titles().some((t) => /Workers|Excavator|Paver/.test(t)))
   await p.getByRole('button', { name: say('Huge text', 'Texto enorme') }).click()
   await shot('5-huge')
   await tab(say('Notices', 'Avisos'))
@@ -113,8 +113,8 @@ try {
   await shot('7-about')
 
   // Another flight: the simulator took everything away, and the panel puts it back by itself.
-  await p.evaluate(() => { window.pretend.objects.clear(); window.pretend.flight++ })
-  await p.waitForFunction(() => window.pretend.objects.size > 20, null, { timeout: 9_000 })
+  await p.evaluate(() => { window.pretend.newFlight() })
+  await p.waitForFunction(() => window.pretend.titles().length > 20, null, { timeout: 9_000 })
 
   await tab(say('Notices', 'Avisos'))
   await p.locator('.post', { hasText: 'SBGL' }).click()
@@ -122,7 +122,9 @@ try {
   await p.setViewportSize({ width: 1400, height: 700 })
   await shot('8-wide')
   assert.deepEqual(errors, [])
-  console.log('The panel works')
+  const real = await p.evaluate(() => window.pretend.real)
+  assert.equal(real, existsSync('.module/OpenNOTAM.wasm'), 'The module is there and was not used')
+  console.log(`The panel works, ${real ? 'with the real module' : 'without the module, which was not built'}`)
 } finally {
   clearTimeout(watchdog)
   await browser.close()

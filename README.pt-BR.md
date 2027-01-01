@@ -71,12 +71,12 @@ Ele abre na barra do jogo. Cada aviso vira a placa do que ele fecha, acesa enqua
 ## Como funciona
 
 ```
-NOTAMs ──> leitor ──> planejador ──> SimConnect ──> objetos no MSFS
+NOTAMs ──> leitor ──> planejador ──> módulo ──> objetos no MSFS
                           ▲
         layout do aeroporto, lido do simulador
 ```
 
-O layout vem do cenário que você tem carregado, então os objetos seguem as pistas que você vê.
+O leitor e o planejador rodam no painel. O módulo, também dentro do jogo, lê o cenário, cria os objetos e os remove. O layout é o do cenário que você tem carregado, então os objetos seguem as pistas que você vê.
 
 ## Limitações conhecidas
 

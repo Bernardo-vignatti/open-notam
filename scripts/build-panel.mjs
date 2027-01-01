@@ -7,14 +7,16 @@ import { build } from 'vite'
 
 const OUT = '.package', PAGES = join(OUT, 'PackageSources/html_ui/InGamePanels/OpenNOTAM')
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
+const MODULE = '.module/OpenNOTAM.wasm', compiled = existsSync(MODULE)
 
 rmSync(OUT, { recursive: true, force: true })
 cpSync('package', OUT, { recursive: true })
+if (compiled) cpSync(MODULE, join(OUT, 'PackageSources/modules/OpenNOTAM.wasm'))
 
 /** One plain script, as the browser inside MSFS is from before modules: as Chrome 49. */
 async function bundle(entry, name, outDir, inline = false) {
   await build({
-    configFile: false, logLevel: 'warn', base: './', define: { VERSION: JSON.stringify(version), 'process.env.NODE_ENV': '"production"' },
+    configFile: false, logLevel: 'warn', base: './', define: { VERSION: JSON.stringify(version), MODULE: JSON.stringify(compiled ? readFileSync(MODULE, 'base64') : ''), 'process.env.NODE_ENV': '"production"' },
     oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
     build: {
       target: 'chrome49', cssTarget: 'chrome49', cssCodeSplit: false, outDir, emptyOutDir: false, assetsInlineLimit: inline ? 1e8 : 0, modulePreload: false,
@@ -28,8 +30,8 @@ async function bundle(entry, name, outDir, inline = false) {
 }
 
 await bundle('src/panel/game.tsx', 'OpenNOTAM', PAGES)
-// Their licences go with them.
-writeFileSync(join(PAGES, 'LICENSES.txt'), ['@fontsource/b612', '@fontsource/b612-mono', 'preact'].map((name) => `${name}\n\n${readFileSync(join('node_modules', name, 'LICENSE'), 'utf8').trim()}\n`).join('\n----------\n\n'))
+// Their licences go with them, and the ones of what the module has inside.
+writeFileSync(join(PAGES, 'LICENSES.txt'), [readFileSync('src/module/LICENSES.txt', 'utf8'), ...['@fontsource/b612', '@fontsource/b612-mono', 'preact'].map((name) => `${name}\n\n${readFileSync(join('node_modules', name, 'LICENSE'), 'utf8').trim()}\n`)].join('\n----------\n\n'))
 const demo = join(OUT, 'demo')
 const pretend = await bundle('src/panel/pretend.ts', 'Pretend', demo), panel = await bundle('src/panel/game.tsx', 'OpenNOTAM', demo, true)
 const css = readFileSync(join(demo, 'OpenNOTAM.css'), 'utf8'), safe = (code) => code.replace(/<\/script/g, '<\\/script')
@@ -50,4 +52,4 @@ html[lang=en] .demo [lang=pt], html[lang=pt-BR] .demo [lang=en] { display: none 
 <script>${safe(pretend)}</script><script>${safe(panel)}</script></body></html>
 `)
 if (!existsSync(join(PAGES, 'OpenNOTAM.css'))) throw new Error('The panel has no style')
-console.log(`Panel ${version}: ${Math.round(panel.length / 1024)} KB of script, for the browser of MSFS 2020`)
+console.log(`Panel ${version}: ${Math.round(panel.length / 1024)} KB of script, for the browser of MSFS 2020, ${compiled ? 'and the module next to it' : 'but without the module: run npm run module before'}`)
