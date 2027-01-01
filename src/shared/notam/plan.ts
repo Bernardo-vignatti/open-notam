@@ -406,7 +406,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     else say(c, 'in-the-way')
     if (c.works && cones && (repaired.get(c.source) ?? 0) < 3) {
       // Aircraft pass closer to a stand than to anything else, so only this much room.
-      const inside = build(standWork(s.radius, c.lasts), s, s.heading).filter((o) => openTaxiways.every((t) => toSegment(o, t) > t.width / 2 + 8) && !cones.some((x) => touching(x, o)))
+      const inside = build(standWork(s.radius, c.lasts, c.works), s, s.heading).filter((o) => openTaxiways.every((t) => toSegment(o, t) > t.width / 2 + 8) && !cones.some((x) => touching(x, o)))
       add(inside, c.source, 3)
       repaired.set(c.source, (repaired.get(c.source) ?? 0) + 1)
     }

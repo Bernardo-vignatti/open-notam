@@ -75,6 +75,9 @@ DUST, MUD, GREASE = ((0.27, 0.225, 0.165), (0.38, 0.33, 0.26)), ((0.105, 0.072, 
 NEAR_LIMIT = 44_000  # vertices of LOD1. The exporter splits some more, and each machine gets a slightly different number.
 # Second colour and width in metres of the diagonal stripes.
 STRIPES = {"red": ((0.85, 0.85, 0.83), 0.14), "orange": ((0.85, 0.85, 0.83), 0.15), "yellow": ((0.02, 0.02, 0.02), 0.12)}
+# Bands painted round a turned shell: where its axis starts, how many degrees it leans, where the bands start and end along it, the turn in
+# degrees for each metre, the first one's place in degrees from the top, how many there are, their width and their colour.
+WOUND = {"drum": ((0, -1.02, 2.07), 12.0, (0.30, 4.58), 50.0, 20.0, 3, 0.34, (0.47, 0.072, 0.021))}
 
 
 def load(path):
@@ -309,6 +312,20 @@ class Paint:
             other, width = STRIPES[self.rest.split("_")[0]]
             band = m("FRACT", m("DIVIDE", m("ADD", m("ADD", x, y), z), width * 2))
             color = self.mix(m("GREATER_THAN", band, 0.5), color, other)
+        if self.kind == "paint" and self.rest in WOUND:
+            foot, lean, (start, end), turn, first, many, width, other = WOUND[self.rest]
+            c, s = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+            flat = self.node("ShaderNodeSeparateXYZ")
+            self.link(geometry.outputs["Normal"], flat.inputs[0])
+            across = lambda v, o: (m("SUBTRACT", v[0], o[0]), m("SUBTRACT", m("MULTIPLY", m("SUBTRACT", v[2], o[2]), c), m("MULTIPLY", m("SUBTRACT", v[1], o[1]), s)))  # noqa: E731
+            (u, h), (nu, nh) = across((x, y, z), foot), across(flat.outputs, (0, 0, 0))
+            along = m("ADD", m("MULTIPLY", m("SUBTRACT", y, foot[1]), c), m("MULTIPLY", m("SUBTRACT", z, foot[2]), s))
+            angle = m("SUBTRACT", m("MULTIPLY", m("ARCTAN2", u, h), 180 / math.pi), m("ADD", m("MULTIPLY", m("SUBTRACT", along, start), turn), first))
+            off = m("ABSOLUTE", m("SUBTRACT", m("FRACT", m("ADD", m("DIVIDE", angle, 360 / many), 50.5)), 0.5))
+            reach = m("MULTIPLY", m("MULTIPLY", off, 2 * math.pi / many), m("SQRT", m("ADD", m("MULTIPLY", u, u), m("MULTIPLY", h, h))))
+            inside = m("MULTIPLY", m("GREATER_THAN", along, start), m("LESS_THAN", along, end))
+            outer = m("GREATER_THAN", m("ADD", m("MULTIPLY", u, nu), m("MULTIPLY", h, nh)), 0.0)
+            color = self.mix(m("MULTIPLY", m("MULTIPLY", inside, outer), m("LESS_THAN", reach, width / 2)), color, other)
         if self.kind in ("stripe", "reflect"):
             # The cells of microprismatic sheeting.
             cells = self.node("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE")

@@ -44,7 +44,7 @@ function touch(a: Prop, b: Prop): boolean {
   })
 }
 const clashes = (props: Prop[]) => props.flatMap((a, i) => props.slice(i + 1).filter((b) => touch(a, b)).map((b) => `${a.kind} ${a.ahead.toFixed(1)} and ${b.kind} ${b.ahead.toFixed(1)}`))
-const JOBS: Job[] = ['general', 'repair', 'trench', 'lights', 'resurfacing']
+const JOBS: Job[] = ['general', 'repair', 'slab', 'trench', 'lights', 'resurfacing']
 
 describe('a work site', () => {
   it.each(JOBS)('for %s has nothing inside anything else, and stays within its size and the pavement', (job) => {
@@ -89,10 +89,23 @@ describe('a work site', () => {
     // By then everything is milled.
     expect([1, 3, 4].map((n) => [where(n as Stage, 'paver').length, where(n as Stage, 'milling-machine').length])).toEqual([[0, 0], [1, 0], [1, 0]])
   })
+  it('pours concrete in the order of a real one: the hoe opens it, the mixer backs up to the boards, and people level it', () => {
+    const front = (stage: Stage, job: Job = 'slab', size: 'small' | 'medium' = 'medium') => workSite(job, size, 45, 'days', stage).front, kinds = (...a: Parameters<typeof front>) => front(...a).map((p) => p.kind)
+    expect([1, 2, 3, 4].map((n) => (['backhoe-loader', 'concrete-mixer', 'new-slab'] as const).map((k) => kinds(n as Stage).includes(k)))).toEqual([[false, false, false], [true, true, true], [true, true, true], [false, false, true]])
+    for (const props of [front(2), front(3), standWork(12, 'days', 'slab')]) {
+      const slab = props.find((p) => p.kind === 'new-slab')!, mixer = props.find((p) => p.kind === 'concrete-mixer')!
+      // The chute ends 5.7 m behind it, over the part that is not full yet.
+      expect(mixer.ahead - 5.74 - slab.ahead).toBeGreaterThan(0.9)
+      expect(mixer.ahead - 5.74 - slab.ahead).toBeLessThan(1.7)
+    }
+    // A short trench is opened with the hoe, and the pipes come on the lorry with the crane.
+    expect([kinds(2, 'trench', 'small').includes('backhoe-loader'), kinds(2, 'trench').includes('excavator'), kinds(1, 'trench').includes('crane-lorry')]).toEqual([true, true, true])
+  })
   it('shows what the notice says is being done', () => {
     const jobs: [string, Job][] = [
       ['RWY 09/27 CLSD DUE RESURFACING', 'resurfacing'], ['PISTA 09/27 FECHADA DEVIDO RECAPEAMENTO', 'resurfacing'], ['TWY A CLSD DUE PAVEMENT REPAIR', 'repair'], ['TWY A FECHADA DEVIDO OBRAS DE TAPA-BURACO', 'repair'],
-      ['TWY A CLSD DUE WIP DRAINAGE', 'trench'], ['TWY A FECHADA DEVIDO OBRAS DE DRENAGEM', 'trench'], ['RWY 09/27 CLSD DUE RWY EDGE LGT MAINT', 'lights'], ['RWY 09/27 CLSD DUE REPLACEMENT OF THE RWY CENTRELINE LIGHTS WIP', 'lights'],
+      ['TWY A CLSD DUE WIP DRAINAGE', 'trench'], ['TWY A CLSD DUE SLAB REPLACEMENT', 'slab'], ['STAND 52 CLSD DUE CONCRETE REPAIRS', 'slab'], ['TWY A FECHADA DEVIDO SUBSTITUICAO DE PLACAS DE CONCRETO', 'slab'],
+      ['TWY A CLSD DUE WIP. CONCRETE BARRIERS IN PLACE', 'general'], ['TWY A FECHADA DEVIDO OBRAS E TROCA DE PLACAS DE SINALIZACAO', 'general'], ['TWY A FECHADA DEVIDO OBRAS DE DRENAGEM', 'trench'], ['RWY 09/27 CLSD DUE RWY EDGE LGT MAINT', 'lights'], ['RWY 09/27 CLSD DUE REPLACEMENT OF THE RWY CENTRELINE LIGHTS WIP', 'lights'],
       ['PISTA 09/27 FECHADA DEVIDO MANUTENCAO DO BALIZAMENTO', 'lights'], ['TWY A CLSD DUE WIP. AREA MARKED AND LGTD', 'general'], ['TWY A CLSD DUE WIP', 'general'],
     ]
     for (const [text, job] of jobs) expect(worksIn(text), text).toBe(job)
@@ -147,13 +160,16 @@ describe('works on a closed stand', () => {
   const stand = (radius: number): Airport => ({ ...airport, stands: [51, 52, 53, 54].map((n) => ({ name: String(n), heading: 180, radius, ...offset(origin, -900 + 60 * (n - 50), -270) })) })
   it('stay inside it', () => {
     const a = stand(24), { objects } = plan('STAND 52 CLSD DUE WIP', a), inside = objects.filter((o) => o.kind !== 'cone' && o.kind !== 'barrier')
-    expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers', 'wheel-loader', 'fence']))
+    expect(kindsOf(inside)).toEqual(expect.arrayContaining(['workers', 'backhoe-loader', 'fence']))
     for (const o of inside) expect(distance(o, a.stands[1])).toBeLessThan(24)
-    expect(clashes([...standWork(24)])).toEqual([])
+    for (const radius of [10, 14, 24]) for (const job of ['general', 'slab'] as const) {
+      expect(clashes([...standWork(radius, 'days', job)])).toEqual([])
+      for (const p of standWork(radius, 'days', job)) expect(Math.hypot(p.ahead, p.right)).toBeLessThan(radius)
+    }
   })
   it('need room, and are on three of them at most', () => {
     expect(standWork(8)).toEqual([])
-    expect(plan('STANDS 51 TO 54 CLSD DUE WIP', stand(24)).objects.filter((o) => o.kind === 'wheel-loader')).toHaveLength(3)
+    expect(plan('STANDS 51 TO 54 CLSD DUE WIP', stand(24)).objects.filter((o) => o.kind === 'backhoe-loader')).toHaveLength(3)
     expect(plan('STAND 52 CLSD', stand(24)).objects.some((o) => o.kind === 'workers')).toBe(false)
   })
 })

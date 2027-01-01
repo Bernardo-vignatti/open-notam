@@ -49,20 +49,31 @@ const finish: Plan = (lane) => ({
   length: 13.6,
   props: [prop('patch', 2.4, -0.2), prop('patch', 6.4, 0.3), prop('patch', 10.4, 0), prop('workers', 3.4, 3.2, 270), prop('workers', 9.6, -3, 90), prop('pickup', 3.2, -lane), prop('van', 10, -lane)],
 })
+/** The hoe opens what is broken, and the lorry takes it away. */
 const hole: Plan = (lane) => ({
-  length: 10.4,
-  props: [prop('pothole', 2.2, 0), prop('cracks', 6.7, 0.4), prop('workers', 2.2, 3.2, 270), prop('workers', 6.8, -3.2, 90), prop('dump-truck', 5.6, -lane), prop('gravel-heap', 7.2, lane + 0.1)],
+  length: 12.9,
+  props: [prop('pothole', 2.2, 0), prop('cracks', 8.4, 0.4), prop('backhoe-loader', 8.7, 0), prop('workers', 2.2, 3.2, 270), prop('workers', 7.4, -3.2, 90), prop('dump-truck', 5.6, -lane), prop('gravel-heap', 7.2, lane + 0.1)],
 })
-/** The pipes are there, and the ground is not open yet. */
+/** The mixer backs up to the boards, its chute over them. */
+const pouring: Plan = (lane) => ({
+  length: 14.2,
+  props: [prop('new-slab', 3.1, 0), prop('concrete-mixer', 10.14, 0), prop('workers', 2.4, 3.6, 270), prop('workers', 5.6, -3.4, 90), prop('pickup', 4, -lane), prop('light-tower', 10.5, lane, 270)],
+})
+/** The mixer is gone, and what it left is levelled by hand. */
+const levelling: Plan = (lane) => ({
+  length: 9.4,
+  props: [prop('new-slab', 3.1, 0), prop('workers', 1.8, 3.6, 270), prop('workers', 3.8, -3.6, 90), prop('pickup', 3.2, -lane), prop('van', 6.2, lane, 180)],
+})
+/** The pipes arrive, and the ground is not open yet. */
 const marking: Plan = (lane) => ({
-  length: 13.4,
-  props: [prop('pipes', 2, -lane), prop('pipes', 5, -lane), prop('pickup', 10, -lane), prop('workers', 3.4, 0.4, 90), prop('workers', 8.6, 0.6, 270), prop('excavator', 7.2, lane, 180)],
+  length: 14.8,
+  props: [prop('pipes', 2, -lane), prop('pipes', 5, -lane), prop('crane-lorry', 10.6, -lane), prop('workers', 3.4, 0.4, 90), prop('workers', 8.6, 0.6, 270), prop('excavator', 7.2, lane, 180)],
 })
-/** The excavator backs away as it digs, and the pipes wait beside what is open. */
-const trench: Plan = (lane) => ({
+/** The machine backs away as it digs, and the pipes wait beside what is open. A short one is opened with the hoe of a loader. */
+const trench = (small: boolean): Plan => (lane) => ({
   length: 21,
   props: [
-    prop('trench', 3, 0, 180), prop('trench', 8.8, 0, 180), prop('excavator', 17.8, 0, 180), prop('dump-truck', 15.4, -lane), prop('pipes', 2, -lane), prop('pipes', 5, -lane),
+    prop('trench', 3, 0, 180), prop('trench', 8.8, 0, 180), small ? prop('backhoe-loader', 16.6, 0) : prop('excavator', 17.8, 0, 180), prop('dump-truck', 15.4, -lane), prop('pipes', 2, -lane), prop('pipes', 5, -lane),
     prop('workers', 6, -3.2, 90), prop('workers', 13, 3.3, 270), prop('light-tower', 18, lane, 270),
   ],
 })
@@ -71,7 +82,7 @@ const closing: Plan = (lane) => ({
   length: 21.4,
   props: [
     prop('trench', 3, 0, 180), prop('patch', 8.2, 0), prop('patch', 12.1, 0), prop('patch', 16, 0), prop('roller', 15, 0, 180), prop('workers', 3.4, -3.2, 90), prop('workers', 13.6, 3.2, 270),
-    prop('pipes', 2, -lane), prop('wheel-loader', 7.6, -lane), prop('dump-truck', 17, -lane), prop('gravel-heap', 9.4, lane), prop('light-tower', 18, lane, 270),
+    prop('pipes', 2, -lane), prop('backhoe-loader', 7.9, -lane), prop('dump-truck', 17, -lane), prop('gravel-heap', 9.4, lane), prop('light-tower', 18, lane, 270),
   ],
 })
 /** Each light has its base open and its cable half laid. */
@@ -98,20 +109,24 @@ const paving = (fresh: number, milled: number): Plan => (lane) => {
   }
 }
 /** The loader takes from the gravel. The middle stays free, for machines to come and go. */
-const stock = (stage: Stage, digs = true): Plan => (lane) => ({
+const stock = (stage: Stage, job: Job): Plan => (lane) => { const digs = !['resurfacing', 'slab'].includes(job); return {
   length: 15, stock: true,
   props: [
+    // What goes underground comes before the digging starts.
+    ...(digs && stage === 1 && job !== 'trench' ? [prop('crane-lorry', 10.9, -lane)] : []),
     prop('gravel-heap', 11.6, lane), prop('pallets', 3, -lane), ...(digs ? [prop('pipes', 5.6, -lane, 90)] : []), ...(stage > 1 ? [prop('wheel-loader', 4, lane)] : []),
     // The earth goes away as the hole is filled.
     ...(digs && stage === 2 ? [prop('soil-heap', 11.4, -lane - 0.2, 90)] : []),
   ],
-})
+} }
 
 /** What goes on at each stage: getting ready, opening, building again and finishing. */
 const WORK: Record<Exclude<Job, 'resurfacing'>, [Plan[], Plan[], Plan[], Plan[]]> = {
   general: [[survey], [dig, patching], [refill, patching], [finish]],
   repair: [[survey], [hole, patching], [refill], [finish]],
-  trench: [[marking], [trench], [closing], [finish]],
+  // Slab after slab: what one machine breaks, the next one pours.
+  slab: [[survey], [hole, pouring], [pouring, hole], [levelling]],
+  trench: [[marking], [trench(false)], [closing], [finish]],
   // Lamp after lamp, always the same.
   lights: [[lights], [lights], [lights], [lights]],
 }
@@ -120,12 +135,12 @@ const PIECES: Record<Size, number> = { small: 4, medium: 7, large: 10 }
 const RELAID = [0, 0.35, 0.65, 0.9]
 
 function plansFor(job: Job, size: Size, stage: Stage): Plan[] {
-  const material = size === 'small' || stage === 4 ? [] : [stock(stage, job !== 'resurfacing')]
+  const material = size === 'small' || stage === 4 ? [] : [stock(stage, job)]
   if (job === 'resurfacing') {
     const fresh = Math.min(PIECES[size] - 1, Math.max(2, Math.round(PIECES[size] * RELAID[stage - 1])))
     return [...(stage === 1 ? [survey, survey] : [paving(fresh, PIECES[size] - fresh)]), ...(size === 'large' || stage === 1 ? material : [])]
   }
-  const main = WORK[job][stage - 1]
+  const main = job === 'trench' && stage === 2 && size === 'small' ? [trench(true)] : WORK[job][stage - 1]
   if (job === 'lights') return Array.from({ length: { small: 1, medium: 2, large: 4 }[size] }, () => lights)
   // A large one works in two places at a time.
   return [...main, ...material, ...(size === 'large' ? main.slice(0, 1) : [])]
@@ -159,7 +174,7 @@ export function workSite(job: Job, size: Size, width: number | null, lasts: Last
   const lane = width === null || width < 21 ? 0 : width < 40 ? 6 : 8, side = lane ? lane + 3.8 : 5
   const line: Plan[] = [() => (job === 'lights' ? { length: 6, props: [prop('van', 3.1, 0)] } : { length: 8.6, props: [prop('dump-truck', 4.5, 0)] }), () => ({ length: 4.2, props: [prop('light-tower', 2.9, 0)] })]
   const all = plansFor(job, size, stage), plans = lane ? all : [...all, ...(job === 'resurfacing' && stage > 1 ? line.slice(1) : line)]
-  const stations: Station[] = plans.map((p) => p(lane || 50)).filter((s) => lane || !s.stock).map((s) => { return { ...s, props: s.props.filter((x) => Math.abs(x.right) < side && (width !== null || !FLAT.includes(x.kind) && x.kind !== 'trench')) } })
+  const stations: Station[] = plans.map((p) => p(lane || 50)).filter((s) => lane || !s.stock).map((s) => { return { ...s, props: s.props.filter((x) => Math.abs(x.right) < side && (width !== null || !FLAT.includes(x.kind) && x.kind !== 'trench' && x.kind !== 'new-slab')) } })
   const GAP = 2, half = (stations.reduce((sum, s) => sum + s.length + GAP, 0) + GAP) / 2
   const front: Prop[] = [], material: Prop[] = []
   let at = GAP - half
@@ -173,8 +188,12 @@ export function workSite(job: Job, size: Size, width: number | null, lasts: Last
 }
 
 /** Inside a stand, and around it where there is room for more. */
-const STAND = [prop('cracks', -3, -3), prop('patch', 2.6, -3), prop('workers', -3, 0.3, 270), prop('workers', 2.6, 0.2, 270), prop('wheel-loader', -1.6, 4.8), prop('pallets', 5.2, 4.6)]
+const STAND = [prop('cracks', -3, -3), prop('patch', 2.6, -3), prop('workers', -3, 0.3, 270), prop('workers', 2.6, 0.2, 270), prop('backhoe-loader', -1.6, 4.8), prop('pallets', 5.2, 4.6)]
+/** The same with a slab of concrete instead: the mixer backs up to it. */
+const STAND_SLAB = [prop('new-slab', -3, -3.3), prop('concrete-mixer', 4.04, -3.3), prop('workers', -3, 0.6, 270), prop('workers', 1.6, 0.6, 270), prop('backhoe-loader', -1.6, 4.8), prop('pallets', 5.2, 4.6)]
 const STAND_FENCE = [-3.7, 0, 3.7].flatMap((a) => [prop('fence', a, -7.4, 270), prop('fence', a, 7.6, 90)])
 const STAND_MORE = [prop('van', -9.6, -3.2), prop('soil-heap', 10.4, -3.4), prop('light-tower', 9.6, 4.6)]
 /** Inside a closed stand, as far as it has room. The cones at its entrance are already there. */
-export const standWork = (radius: number, lasts: Lasts = 'days'): Prop[] => (radius < 10 ? [] : [...STAND, ...(radius >= 13 && lasts !== 'hours' ? STAND_FENCE : []), ...(radius >= 18 ? STAND_MORE : [])])
+export const standWork = (radius: number, lasts: Lasts = 'days', job: Job = 'general'): Prop[] => (radius < 10 ? [] : [
+  ...(job === 'slab' ? STAND_SLAB : STAND), ...(radius >= 13 && lasts !== 'hours' ? STAND_FENCE : []), ...(radius >= 18 ? STAND_MORE.filter((p) => job !== 'slab' || p.kind !== 'soil-heap') : []),
+])

@@ -74,7 +74,7 @@ try {
   await p.locator('.notam.active').first().waitFor()
   assert.deepEqual(await p.locator('.stops button').allTextContents(), ['SBGR', 'SBRJ', 'SBGL'])
   assert.equal(await p.locator('svg .closed-x').count(), 2)
-  await p.getByText(pt ? '65 de 65 objetos' : '65 of 65 objects').waitFor()
+  await p.getByText(pt ? '66 de 66 objetos' : '66 of 66 objects').waitFor()
   assert.ok(await p.locator('svg .works').count() > 20, 'Closed for works: there are machines on it')
   await p.locator('summary').click()
   await p.locator('textarea').fill('(F0003/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) TWY K WEST OF RWY 10L/28R CLSD)\n\n(F0004/26 NOTAMN\nA) SBGR B) 2612010000 C) PERM\nE) CRANE PSN 232520S0462900W HGT 45M AGL)')

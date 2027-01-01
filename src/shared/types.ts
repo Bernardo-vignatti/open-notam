@@ -81,7 +81,7 @@ export interface Closure {
 }
 
 /** `general` is when the notice only says there are works. */
-export type Job = 'resurfacing' | 'repair' | 'trench' | 'lights' | 'general'
+export type Job = 'resurfacing' | 'slab' | 'repair' | 'trench' | 'lights' | 'general'
 /** 1: getting ready. 2: opening the pavement. 3: building it again. 4: finishing. */
 export type Stage = 1 | 2 | 3 | 4
 
@@ -106,8 +106,8 @@ export interface Site {
 
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'crane' | 'light-tower' | 'pickup' | 'workers'
-  | 'traffic-drum' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
-  | 'cracks' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'trench' | 'cable-cut'
+  | 'traffic-drum' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board'
+  | 'cracks' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'new-slab' | 'trench' | 'cable-cut'
 export interface PlannedObject extends Placement { kind: ObjectKind; source?: string }
 
 /** Why something in a notice is not in the simulator, or not all of it. */

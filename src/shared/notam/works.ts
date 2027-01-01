@@ -4,7 +4,7 @@ import { normalize, readClosures } from './closures.ts'
 
 const WORKS = /\b(?:WIP|WORKS? IN PROGRESS|OBRAS?|CONSTRUCTION|CONSTRUCAO)\b/
 /** Reasons that bring machines to a closed pavement. A hole or an inspection does not. */
-const REPAIRS = /\b(?:MAINT|MNT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|RESURFACING|REPAVING|PAVING|OVERLAY|MILLING|PATCHING|REHABILITATION|DRAINAGE|TRENCHING|EXCAVATIONS?|RECAPEAMENTO|FRESAGEM|DRENAGEM|ESCAVACAO|TAPA[- ]BURACOS?|PAVIMENTACAO|REFORMA|WORKS)\b/
+const REPAIRS = /\b(?:MAINT|MNT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|RESURFACING|REPAVING|PAVING|OVERLAY|MILLING|PATCHING|REHABILITATION|DRAINAGE|TRENCHING|EXCAVATIONS?|RECAPEAMENTO|FRESAGEM|DRENAGEM|ESCAVACAO|TAPA[- ]BURACOS?|PAVIMENTACAO|REFORMA|WORKS|SLABS? REPLACEMENT|REPLACEMENT OF (?:CONCRETE )?SLABS?|CONCRETING|CONCRETAGEM|(?:SUBSTITUICAO|TROCA|RECUPERACAO) (?:DE|DAS) PLACAS?(?! DE SINALIZACAO))\b/
 const CRANE = /\b(?:CRANES?|GUINDASTES?|GRUAS?)\b/
 const GONE = /\b(?:REMOVED|WITHDRAWN|DISMANTLED|COMPLETED|CONCLUID[AO]S?|RETIRAD[AO]S?|REMOVID[AO]S?|DESMONTAD[AO]S?)\b/
 const plain = (text: string) => text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -12,11 +12,13 @@ const plain = (text: string) => text.toUpperCase().normalize('NFD').replace(/[\u
 const has = (...words: string[]) => new RegExp(`\\b(?:${words.join('|')})\\b`)
 const LAMPS = '(?:LGTS?|LIGHTS?|LIGHTING|AGL|BALIZAMENTO|LUZES|LUMINARIAS)', DOING = '(?:WORKS?|WIP|MAINT|MAINTENANCE|MANUTENCAO|REPAIRS?|REPAROS?|REPLACEMENT|INSTALLATION|INSTALACAO|UPGRADE|SUBSTITUICAO|TROCA|OBRAS?)'
 const JOBS: [Job, RegExp][] = [
+  // Not the barriers and blocks of concrete around it.
+  ['slab', has('SLABS?', 'PCC', 'RIGID PAVEMENT', 'CONCRETING', 'CONCRETE (?:PAVEMENT|PAVING|REPAIRS?|REPLACEMENT|REHABILITATION|WORKS?|POUR(?:ING)?)', 'CONCRETAGEM', 'PAVIMENTO (?:RIGIDO|DE CONCRETO)', 'PLACAS? DE CONCRETO', '(?:SUBSTITUICAO|TROCA|RECUPERACAO|REPAROS?) (?:DE|DAS|NAS) PLACAS?(?! DE SINALIZACAO)')],
   ['resurfacing', has('RESURFACING', 'REPAVING', 'PAVING', 'OVERLAY', 'MILLING', 'ASPHALT(?:ING)?', 'RECAPEAMENTO', 'FRESAGEM', 'PAVIMENTACAO', 'REPAVIMENTACAO', 'ASFALT\\w+')],
   ['trench', has('DRAINAGE', 'TRENCH(?:ES|ING)?', 'EXCAVATIONS?', 'PIPES?', 'PIPELINE', 'DUCTS?', 'CABLE (?:LAYING|WORKS?|INSTALLATION)', 'DRENAGEM', 'VALAS?', 'ESCAVACAO', 'ESCAVACOES', 'TUBULACAO', '(?:LANCAMENTO|PASSAGEM) DE CABOS?')],
   // Not "marked and lighted": the lamps have to be what people work on.
   ['lights', new RegExp(`\\b(?:${LAMPS} (?:SYSTEM )?${DOING}|${DOING}(?: (?:OF|ON|TO|DE|DO|DA|DAS|DOS|NO|NAS|THE|RWY|TWY|EDGE|CENTRE ?LINE|CENTERLINE|CL|TDZ|APCH|SISTEMA))* ${LAMPS})\\b`)],
-  ['repair', has('POT ?HOLES?', 'HOLES?', 'PATCHING', 'CRACKS?', '(?:PAVEMENT|SURFACE|CONCRETE|SLAB) REPAIRS?', 'BURACOS?', 'TAPA[- ]BURACOS?', 'REMENDOS?', 'TRINCAS?', 'REPAROS? (?:NO|DO|DE) (?:PAVIMENTO|PISO)')],
+  ['repair', has('POT ?HOLES?', 'HOLES?', 'PATCHING', 'CRACKS?', '(?:PAVEMENT|SURFACE) REPAIRS?', 'BURACOS?', 'TAPA[- ]BURACOS?', 'REMENDOS?', 'TRINCAS?', 'REPAROS? (?:NO|DO|DE) (?:PAVIMENTO|PISO)')],
 ]
 /** What people are doing there. */
 const jobIn = (text: string): Job => JOBS.find(([, words]) => words.test(text))?.[0] ?? 'general'
@@ -101,12 +103,16 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 },
   cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 },
-  paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 },
-  trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
+  paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
+  'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
 }
 
-/** The room an object takes beside another. The conveyor of a milling machine hangs over the lorry it loads. */
-export const roomOf = (kind: ObjectKind, other: ObjectKind) => (kind === 'milling-machine' && other === 'dump-truck' ? { ...SIZE[kind], front: 4.3 } : SIZE[kind])
+/** What hangs over something else: the conveyor of a milling machine over the lorry it loads, the chute of a mixer over the slab it pours. */
+const OVER: Partial<Record<ObjectKind, { other: ObjectKind; room: { front?: number; back?: number } }>> = {
+  'milling-machine': { other: 'dump-truck', room: { front: 4.3 } }, 'concrete-mixer': { other: 'new-slab', room: { back: 4.1 } },
+}
+/** The room an object takes beside another. */
+export const roomOf = (kind: ObjectKind, other: ObjectKind) => (OVER[kind]?.other === other ? { ...SIZE[kind], ...OVER[kind].room } : SIZE[kind])
 
 /** Pictures on the ground: a machine may stand on them. */
 export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut']
