@@ -43,7 +43,7 @@ describe('stands and aprons in the text', () => {
     ['STAND 51 CLSD', ['stand 51']], ['STANDS 10, 12 AND A5 CLSD', ['stand 10', 'stand 12', 'stand A5']], ['STANDS 10 TO 12 CLSD', ['stand 10', 'stand 11', 'stand 12']], ['PRKG STANDS A5-A6 CLSD', ['stand A5', 'stand A6']],
     ['POSICOES DE ESTACIONAMENTO 1 A 3 FECHADAS', ['stand 1', 'stand 2', 'stand 3']], ['POSICAO NR 12A INTERDITADA', ['stand 12A']], ['GATE B7 CLSD', ['stand B7']], ['ACFT STAND 205 OUT OF SERVICE', ['stand 205']],
     ['PATIO FECHADO', ['apron']], ['PATIO DE ESTACIONAMENTO DE AERONAVES INTERDITADO', ['apron']], ['PATIO 2 FECHADO', ['apron 2']], ['MAIN APRON CLSD', ['apron MAIN']], ['PARTE DO PATIO FECHADA', ['apron part']],
-    ['APN AND TWY B CLSD', ['taxiway B', 'apron']],
+    ['APN AND TWY B CLSD', ['apron', 'taxiway B']],
   ])('%s', (text, closed) => expect(read(text)).toEqual(closed))
   it('not available and blocked are closed too, when it is the pavement itself', () => {
     expect(['TWY A NOT AVBL', 'TWY B BLOQUEADA POR AERONAVE', 'DISABLED ACFT BLOCKING TWY B', 'RWY 10/28 NOT AVBL', 'TWY A NOT AVBL FOR ACFT CODE E'].map(read)).toEqual([['taxiway A'], ['taxiway B'], ['taxiway B'], ['runway 10/28'], ['taxiway A limited']])

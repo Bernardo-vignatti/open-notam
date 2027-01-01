@@ -321,8 +321,9 @@ function toRunway(p: Point, r: Runway): number {
 
 /** The stand a notice names. '51' may be 'A51' in the scenery when no other has that number, but '51A' is never '51'. */
 export function findStand(airport: Airport, name: string): Stand | null {
-  const exact = airport.stands.filter((s) => s.name === name)
-  const hits = exact.length || !/^\d+$/.test(name) ? exact : airport.stands.filter((s) => s.name.replace(/\D/g, '') === name)
+  // Notices write 02 for what is stand 2 in the simulator, and the other way round.
+  const bare = (n: string) => n.replace(/(^|\D)0+(?=\d)/g, '$1'), exact = airport.stands.filter((s) => s.name === name), close = exact.length ? exact : airport.stands.filter((s) => bare(s.name) === bare(name))
+  const hits = close.length || !/^\d+$/.test(name) ? close : airport.stands.filter((s) => bare(s.name.replace(/\D/g, '')) === bare(name))
   return hits.length === 1 ? hits[0] : null
 }
 

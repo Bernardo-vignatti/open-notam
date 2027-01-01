@@ -102,12 +102,12 @@ random.seed(6)
 # --- Tracks, and the columns that lift the machine off them
 crawler([(TX * k, y) for k in SIDES for y in AXLES], -0.55, 0.55, 0.305, 0.225, 0.30, 26, rollers=3)
 legs = [(TX * k, y) for k in SIDES for y in AXLES]
-part("yokes", "paint_dark", [bevel(box(0.40, 0.36, 0.075, (x, y, 0.668)), (lambda *_: True, 0.012), segs=1) for x, y in legs], [bevel(move(prism(hull((0, 0.62), (0, 0.305), 0.15, 0.085), "x", x + 0.185 * j - 0.013, x + 0.185 * j + 0.013), 0, y, 0), (lambda *_: True, 0.005), segs=1) for x, y in legs for j in SIDES])
-part("yoke_pins", "metal_worn", [pin(x - 0.204, x + 0.204, (y, 0.305), 0.034) for x, y in legs])
+part("yokes", "paint_dark", [bevel(box(0.40, 0.36, 0.075, (x, y, 0.668)), (lambda *_: True, 0.012), segs=1) for x, y in legs], [move(prism(hull((0, 0.62), (0, 0.305), 0.15, 0.085), "x", x + 0.185 * j - 0.013, x + 0.185 * j + 0.013), 0, y, 0) for x, y in legs for j in SIDES])
+part("yoke_pins", "metal_worn", [cyl(r, w, "x", (x, y, 0.305), 14) for x, y in legs for r, w in ((0.034, 0.41), (0.049, 0.018)) for x in ((x,) if w > 0.1 else (x - 0.204, x + 0.204))])
 part("legs", "chrome_rod", [cyl(0.120, 0.30, "z", (x, y, 0.80), 30) for x, y in legs])
 part("columns", "paint_yellow", [turned([(0.84, 0), (0.84, 0.190), (0.895, 0.190), (0.91, 0.165), (2.10, 0.165), (2.13, 0.150), (2.13, 0)], 34, "z", (x, y, 0)) for x, y in legs], detail=1.2)
 part("caps", "paint_dark", [turned([(2.12, 0), (2.12, 0.115), (2.17, 0.105), (2.18, 0.09), (2.18, 0)], 24, "z", (x, y, 0)) for x, y in legs], [cyl(0.018, 0.06, "z", (x + 0.05, y + 0.03, 2.20), 8) for x, y in legs])
-part("leg_bolts", "metal_zinc", [cyl(0.012, 0.016, "z", (x + 0.1775 * cos(a), y + 0.1775 * sin(a), 0.835), 6) for x, y in legs for a in range(0, 360, 45)], detail=0.6)
+part("leg_bolts", "metal_zinc", [cyl(0.012, 0.016, "z", (x + 0.1775 * cos(a), y + 0.1775 * sin(a), 0.835), 6) for x, y in legs for a in range(0, 360, 60)], detail=0.6)
 
 # --- Chassis, drum housing with its side plates, scraper behind
 part("chassis", "paint_dark", bevel(box(1.54, 2.50, 0.30, (0, 2.30, 0.875)), (lambda *_: True, 0.02), segs=2), [box(0.06, 0.44, 0.26, (0.735 * k, 0.90, 0.875), 0.01) for k in SIDES], [bevel(box(0.24, 2.40, 0.16, (0.69 * k, -2.02, 0.91)), (lambda *_: True, 0.012), segs=1) for k in SIDES], box(1.30, 0.16, 0.20, (0, -3.12, 0.90), 0.015), bevel(box(0.62, 0.28, 0.32, (0, -3.28, 0.90)), (lambda *_: True, 0.02), segs=2), [box(0.34, 0.26, 0.22, (0.78 * k, 2.60, 1.10), 0.02) for k in SIDES], [box(0.30, 0.20, 0.10, (0.84 * k, 2.60, 1.86), 0.015) for k in SIDES], detail=0.9)
@@ -123,7 +123,7 @@ for k in SIDES:
         painted, bright, dark = painted + a, bright + b, dark + c
     a, b, c, _ = ram((0.900, 1.20), (0.900, 0.56), 0.55 * k, 0.040, 0.024, 0.20)
     painted, bright, dark = painted + a, bright + b, dark + c
-part("skid_ears", "metal_black", [box(0.060, 0.12, 0.10, (1.190 * k, y, 1.235), 0.008) for k in SIDES for y in (-0.54, 0.50)], [box(0.10, 0.16, 0.10, (0.55 * k, 0.86, 1.24), 0.008) for k in SIDES], [box(0.12, 0.09, 0.10, (0.55 * k, 0.865, 0.56), 0.008) for k in SIDES])
+part("skid_ears", "metal_black", [box(0.060, 0.12, 0.10, (1.190 * k, y, 1.235)) for k in SIDES for y in (-0.54, 0.50)], [box(0.10, 0.16, 0.10, (0.55 * k, 0.86, 1.24)) for k in SIDES], [box(0.12, 0.09, 0.10, (0.55 * k, 0.865, 0.56)) for k in SIDES])
 part("scraper", "metal_bucket", bevel(box(2.16, 0.030, 0.86, (0, 0.812, 0.49)), (lambda *_: True, 0.006), segs=1), [box(0.06, 0.05, 0.74, (x, 0.845, 0.50), 0.008) for x in (-0.95, -0.32, 0.32, 0.95)])
 part("scraper_edge", "metal_teeth", box(2.14, 0.040, 0.10, (0, 0.816, 0.062), 0.006))
 # How deep it cuts, for who walks beside it.
@@ -131,7 +131,7 @@ part("depth", "reflect_white", [box(0.004, 0.09, 0.40, (1.1665 * k, 0.02, 0.96))
 part("depth_marks", "paint_decal", [box(0.004, 0.05 if i % 5 else 0.085, 0.006, (1.169 * k, 0.02, 0.78 + 0.036 * i)) for k in SIDES for i in range(11)], detail=0.5)
 
 # --- Water tanks in front, either side of the tunnel of the conveyor
-tank = pillow(fillet(tank_side, segs=5), "x", 0.56, 1.22, 0.045, 4)
+tank = pillow(fillet(tank_side, segs=4), "x", 0.56, 1.22, 0.045, 3)
 tank = cut(tank, [ring(rect(w, 0.70, (y, 1.40), 0.04), 0.007, "x", 1.20, 1.4) for y, w in ((-1.42, 0.86),)], box(0.05, 0.11, 0.08, (1.22, -1.08, 1.50), 0.010), box(0.06, 0.44, 0.30, (1.22, -2.86, 1.24), 0.04), ring(rect(0.40, 0.56, (0.89, -1.45), 0.03), 0.007, "z", 1.93, 2.1))
 part("tanks", "paint_yellow", both(tank), detail=1.6)
 part("tank_locks", "metal_black", both(box(0.016, 0.08, 0.028, (1.206, -1.08, 1.50), 0.005)), both(tube([(1.194, -2.98, 1.28), (1.194, -2.74, 1.28)], 0.011, 8)))
@@ -165,23 +165,23 @@ holes = [box(0.2, 0.26, 0.13, (0.52, -1.55 - 0.42 * i, -0.02), 0.05, 2) for i in
 plate_ = cut(side(0.17, -LONG + 0.02, 0.520, 0.016), *holes)
 part("frame", "paint_dark", up_there(both(plate_) + [box(0.05, LONG - 0.1, 0.014, (0.545 * k, -LONG / 2, w)) for k in SIDES for w in (-0.205, 0.145)] + [box(1.05, 0.05, 0.035, (0, v, -0.192)) for v in (-0.30, -1.35, -2.50, -3.60, -4.70, -5.80)]), detail=1.1)
 part("belt", "rubber_seal", up_there(belt_of(LONG, 0.42)), detail=0.8)
-part("cleats", "rubber_seal", up_there([move(rot(box(0.40, 0.022, 0.016), z=28 * k), 0.185 * k, -0.30 - 0.30 * i, -0.153) for k in SIDES for i in range(22)]), detail=0.4)
+part("cleats", "rubber_seal", up_there([move(rot(box(0.40, 0.022, 0.016), z=28 * k), 0.185 * k, -0.30 - 0.40 * i, -0.153) for k in SIDES for i in range(16)]), detail=0.4)
 part("ends", "metal_track", up_there([cyl(0.092, 0.94, "x", (0, v, -0.04), 22) for v in (0, -LONG)] + [cyl(0.032, 1.09, "x", (0, v, -0.04), 12) for v in (0, -LONG)]), detail=0.6)
 part("drive", "paint_dark", up_there([cyl(0.10, 0.20, "x", (0.63, -LONG, -0.04), 22, 0.02), box(0.03, 0.26, 0.24, (0.545, -LONG + 0.02, -0.04), 0.008)]))
 part("load", "earth_asphalt", up_there(lane_of(LONG, 0.36, 7, high=0.17)), sharp=70)
 random.seed(31)
-spots_ = [(random.uniform(-0.26, 0.26), random.uniform(0, STEP), random.uniform(0.016, 0.042)) for _ in range(9)]
-part("lumps", "earth_asphalt", up_there([move(ball(r, segs=7), x, -v - STEP * i, 0.215 - 0.5 * abs(x) ** 1.6 - r * 0.2) for x, v, r in spots_ for i in range(int((LONG - 0.35) / STEP))]), sharp=20, moves="lumps", detail=0.6)
+spots_ = [(random.uniform(-0.26, 0.26), random.uniform(0, STEP), random.uniform(0.016, 0.042)) for _ in range(7)]
+part("lumps", "earth_asphalt", up_there([move(ball(r, segs=6), x, -v - STEP * i, 0.215 - 0.5 * abs(x) ** 1.6 - r * 0.2) for x, v, r in spots_ for i in range(int((LONG - 0.35) / STEP))]), sharp=80, moves="lumps", detail=0.6)
 for k in range(DROPS):
-    bunch = [move(ball(0.018 + 0.055 * random.random() ** 2, segs=7), random.uniform(-0.26, 0.26), random.uniform(-0.13, 0.13), random.uniform(-0.30, 0.22)) for _ in range(30)]
-    part(f"drop{k}", "earth_asphalt", [move(m, *OUT) for m in bunch], sharp=20, moves=f"drop{k}", detail=0.5)
+    bunch = [move(ball(0.022 + 0.060 * random.random() ** 2, segs=6), random.uniform(-0.26, 0.26), random.uniform(-0.13, 0.13), random.uniform(-0.30, 0.22)) for _ in range(19)]
+    part(f"drop{k}", "earth_asphalt", [move(m, *OUT) for m in bunch], sharp=80, moves=f"drop{k}", detail=0.5)
 arch = [(0.55 * cos(a), 0.155 + 0.33 * sin(a)) for a in np.linspace(0, 180, 15)]
 inside = [(0.535 * cos(a), 0.155 + 0.315 * sin(a)) for a in np.linspace(180, 0, 15)]
 bits = np.linspace(-1.42, -LONG + 0.345, 6)
 part("covers", "paint_grey", up_there([prism(arch + inside, "y", b + 0.012, a - 0.012) for a, b in zip(bits, bits[1:])]), detail=1.3, sharp=30)
 rim = [(0.565 * cos(a), 0.155 + 0.345 * sin(a)) for a in np.linspace(0, 180, 15)] + [(0.542 * cos(a), 0.155 + 0.322 * sin(a)) for a in np.linspace(180, 0, 15)]
 part("cover_ribs", "metal_galvanised", up_there([prism(rim, "y", v - 0.025, v + 0.025) for v in bits]), detail=0.8)
-part("cover_grips", "metal_black", up_there([tube([(0.462 * k, (a + b) / 2 - 0.09, 0.33), (0.510 * k, (a + b) / 2 - 0.09, 0.36), (0.510 * k, (a + b) / 2 + 0.09, 0.36), (0.462 * k, (a + b) / 2 + 0.09, 0.33)], 0.009, 7, 0.02) for k in SIDES for a, b in zip(bits, bits[1:])]), detail=0.6)
+part("cover_grips", "metal_black", up_there([tube([(0.462 * k, (a + b) / 2 - 0.09, 0.33), (0.510 * k, (a + b) / 2 - 0.09, 0.36), (0.510 * k, (a + b) / 2 + 0.09, 0.36), (0.462 * k, (a + b) / 2 + 0.09, 0.33)], 0.009, 5) for k in SIDES for a, b in zip(bits, bits[1:])]), detail=0.6)
 part("mouth", "paint_dark", up_there([bevel(prism([(0.06, 0.10), (0.06, 0.46), (-0.95, 0.50), (-1.36, 0.30), (-1.36, 0.10)], "x", *sorted((0.530 * k, 0.544 * k))), (lambda *_: True, 0.004), segs=1) for k in SIDES]))
 part("mouth_rubber", "rubber_seal", up_there(box(1.064, 0.012, 0.20, (0, -1.3625, 0.395))))
 part("hood_end", "paint_dark", up_there([bevel(prism([(-LONG + 0.30, 0.13), (-LONG + 0.30, 0.44), (-LONG - 0.12, 0.40), (-LONG - 0.24, 0.20), (-LONG - 0.24, -0.16), (-LONG - 0.14, -0.16), (-LONG - 0.12, 0.13)], "x", *sorted((0.550 * k, 0.566 * k))), (lambda *_: True, 0.004), segs=1) for k in SIDES] + [prism([(-LONG + 0.30, 0.44), (-LONG + 0.30, 0.455), (-LONG - 0.13, 0.415), (-LONG - 0.255, 0.205), (-LONG - 0.255, -0.02), (-LONG - 0.24, -0.02), (-LONG - 0.24, 0.20), (-LONG - 0.12, 0.40)], "x", -0.566, 0.566)]), detail=1.1)
@@ -206,16 +206,16 @@ part("rods", "chrome_rod", bright)
 part("glands", "metal_black", dark)
 part("hoses", "rubber_seal", [hose((k * (x + 0.02), -3.19, 1.32), (k * x, -3.36, 1.25), (k * x, -3.70, 1.34), spot(k * (x - 0.01), -0.80, 0.10), n=6, r=0.015) for k in SIDES for x in (0.600, 0.640)], detail=0.5)
 part("long_hoses", "rubber_seal", up_there([box(0.10, 0.10, 0.09, (0.593 * k, -0.84, 0.10), 0.01) for k in SIDES]), up_there([tube([(-0.575, -0.9, 0.10), (-0.575, -LONG + 0.25, 0.10)], 0.014, 7), tube([(0.575, -0.9, 0.10), (0.575, -LONG + 0.18, 0.10)], 0.018, 7)]), detail=0.5, moves="conveyor")
-part("clips", "metal_zinc", up_there([box(0.030, 0.03, 0.05, (0.562 * k, -1.1 - 0.9 * i, 0.10), 0.004) for k in SIDES for i in range(7)]), detail=0.5, moves="conveyor")
+part("clips", "metal_zinc", up_there([box(0.030, 0.03, 0.05, (0.562 * k, -1.1 - 0.9 * i, 0.10)) for k in SIDES for i in range(7)]), detail=0.5, moves="conveyor")
 
 # --- Engine hood behind
 bend = Bend(hood_how, x=(-0.7, -0.5, -0.25, 0, 0.25, 0.5, 0.7), y=(2.0, 2.5, 2.9, 3.15, 3.35, 3.5), z=(1.2, 1.45, 1.7, 1.9, 2.05, 2.18, 2.28))
-body = pillow(fillet(hood_side, segs=5), "x", -0.80, 0.80, 0.045, 4)
+body = pillow(fillet(hood_side, segs=4), "x", -0.80, 0.80, 0.045, 3)
 side_vent, tail_vent, lid = rect(0.86, 0.62, (1.68, 1.68), 0.04), rect(1.10, 0.62, (0, 1.50), 0.04), rect(0.90, 0.70, (0, 2.05), 0.05)
 body = cut(body, [ring(rect(1.10, 1.04, (1.70, 1.62), 0.04), 0.007, "x", k * 0.78, k * 0.9) for k in SIDES], [ring(rect(0.60, 0.80, (3.14, 1.48), 0.04), 0.007, "x", k * 0.72, k * 0.9) for k in SIDES], [prism(side_vent, "x", k * 0.775, k * 0.9) for k in SIDES], prism(tail_vent, "y", 3.575, 3.8), prism(lid, "z", 2.315, 2.6), [box(0.05, 0.11, 0.08, (0.80 * k, 2.18, 1.24), 0.010) for k in SIDES])
 part("hood", "paint_yellow", bend(body), detail=1.6)
 part("vent_back", "plastic_black", bend([prism(offset(side_vent, 0.002), "x", k * 0.767, k * 0.778) for k in SIDES] + [prism(offset(tail_vent, 0.002), "y", 3.566, 3.578), prism(offset(lid, 0.002), "z", 2.305, 2.318)]), detail=0.4)
-part("vents", "paint_dark", bend([common(move(rot(box(0.036, 1.0, 0.006), 0, 38 * k), k * 0.791, 1.68, 1.395 + 0.040 * i), prism(offset(side_vent, -0.002), "x", k * 0.6, k * 0.95)) for k in SIDES for i in range(15)] + [common(move(rot(box(1.2, 0.036, 0.006), -38), 0, 3.591, 1.215 + 0.040 * i), prism(offset(tail_vent, -0.002), "y", 3.3, 3.8)) for i in range(15)] + [common(move(rot(box(1.0, 0.036, 0.006), 38), 0, 1.72 + 0.040 * i, 2.331), prism(offset(lid, -0.002), "z", 2.0, 2.6)) for i in range(17)]), detail=0.6)
+part("vents", "paint_dark", bend([common(move(rot(box(0.056, 1.0, 0.006), 0, 38 * k), k * 0.791, 1.68, 1.395 + 0.066 * i), prism(offset(side_vent, -0.002), "x", k * 0.6, k * 0.95)) for k in SIDES for i in range(9)] + [common(move(rot(box(1.2, 0.056, 0.006), -38), 0, 3.591, 1.215 + 0.066 * i), prism(offset(tail_vent, -0.002), "y", 3.3, 3.8)) for i in range(9)] + [common(move(rot(box(1.0, 0.056, 0.006), 38), 0, 1.72 + 0.066 * i, 2.331), prism(offset(lid, -0.002), "z", 2.0, 2.6)) for i in range(17)]), detail=0.6)
 part("locks", "metal_black", bend([box(0.016, 0.08, 0.028, (0.786 * k, 2.18, 1.24), 0.005) for k in SIDES]))
 part("stack", "metal_rusty", tube([(0.58, 1.42, 2.28), (0.58, 1.42, 2.74), (0.58, 1.54, 2.90)], 0.060, 16, 0.08))
 part("cleaner", "plastic_black", turned([(0, 0), (0, 0.065), (0.12, 0.065), (0.13, 0.13), (0.28, 0.14), (0.33, 0.11), (0.34, 0.0)], 24, "z", (-0.56, 1.42, 2.27)))
@@ -229,7 +229,7 @@ part("tail_words", "paint_decal", move(rot(letters("FR-01", 0.13), z=180), 0, 3.
 # --- Platform: floor, wall in front, sides, rails, steps
 floor_ = fillet([(-1.22, -0.80, 0.04), (1.22, -0.80, 0.04), (1.22, 1.66, 0.05), (0.83, 1.66), (0.83, 1.09), (-0.83, 1.09), (-0.83, 1.66), (-1.22, 1.66, 0.05)], segs=3)
 part("platform", "paint_dark", bevel(prism(floor_, "z", FLOOR - 0.075, FLOOR), (lambda p, d: abs(d.z) < 0.2, 0.008), segs=1), [box(0.36, 0.05, 0.34, (1.01 * k, 1.60, 1.32)) for k in SIDES], [box(0.36, 0.05, 0.34, (1.01 * k, 1.12, 1.32)) for k in SIDES], [box(0.24, 0.10, 0.10, (0.90 * k, 1.36, 1.10), 0.01) for k in SIDES], [box(0.05, 0.10, 0.44, (0.80 * k, 1.36, 1.28)) for k in SIDES])
-part("grip", "metal_galvanised", [box(2.32, 0.026, 0.008, (0, -0.68 + 0.075 * i, FLOOR + 0.002)) for i in range(24)], [box(0.34, 0.026, 0.008, (1.02 * k, 1.16 + 0.075 * i, FLOOR + 0.002)) for k in SIDES for i in range(7)], detail=0.7)
+part("grip", "metal_galvanised", [box(2.32, 0.026, 0.008, (0, -0.68 + 0.15 * i, FLOOR + 0.002)) for i in range(12)], [box(0.34, 0.026, 0.008, (1.02 * k, 1.16 + 0.15 * i, FLOOR + 0.002)) for k in SIDES for i in range(4)], detail=0.7)
 wall = pillow(fillet([(-1.20, FLOOR - 0.06, 0.03), (1.20, FLOOR - 0.06, 0.03), (1.20, 2.36, 0.12), (0.95, 2.48, 0.10), (-0.95, 2.48, 0.10), (-1.20, 2.36, 0.12)], segs=4), "y", -0.845, -0.775, 0.02, 2)
 part("wall", "paint_yellow", wall, [pillow(fillet([(-0.77, FLOOR - 0.06, 0.03), (-0.77, 2.34, 0.06), (0.10, 2.30, 0.12), (0.46, 2.02, 0.12), (0.46, FLOOR - 0.06, 0.03)], segs=4), "x", *sorted((1.185 * k, 1.225 * k)), 0.012, 2) for k in SIDES], detail=1.5)
 part("rails", "metal_black", [rail((1.205 * k, -0.20, 2.30), (1.205 * k, -0.20, 2.56), (1.205 * k, 0.40, 2.56), (1.205 * k, 0.56, 2.44), (1.205 * k, 0.56, FLOOR), r=0.018) for k in SIDES], [rail((0.86 * k, 1.63, FLOOR), (0.86 * k, 1.63, 2.50), (1.19 * k, 1.63, 2.50), (1.19 * k, 1.63, 0.62), r=0.018) for k in SIDES], [tube([(0.86 * k, 1.63, 2.05), (1.19 * k, 1.63, 2.05)], 0.014, 8) for k in SIDES])
@@ -241,7 +241,7 @@ part("desks", "plastic_dash", [pillow(desk, "x", *sorted((0.34 * k, 0.97 * k)), 
 lean = math.degrees(math.atan2(0.16, 0.32))
 on_desk = lambda x, t, up, m: move(rot(m, -lean), x, -0.50 + t * cos(lean), 2.460 - t * sin(lean) + up)  # noqa: E731
 part("screens", "plastic_gloss", [on_desk(0.55 * k, 0.0, 0.006, box(0.26, 0.18, 0.014, r=0.004)) for k in SIDES], detail=1.2)
-part("knobs", "plastic_black", [on_desk(0.72 * k + 0.050 * i * k, 0.06 - 0.055 * j, 0.010, cyl(0.014, 0.026, "z", segs=10, edge=0.004)) for k in SIDES for i in range(4) for j in range(3)], [on_desk(0.93 * k, 0.02, 0.05, cyl(0.010, 0.11, "z", segs=8)) for k in SIDES], [on_desk(0.93 * k, 0.02, 0.115, ball(0.026, segs=10)) for k in SIDES], detail=0.6)
+part("knobs", "plastic_black", [on_desk(0.72 * k + 0.050 * i * k, 0.06 - 0.055 * j, 0.010, cyl(0.014, 0.026, "z", segs=6)) for k in SIDES for i in range(4) for j in range(3)], [on_desk(0.93 * k, 0.02, 0.05, cyl(0.010, 0.11, "z", segs=8)) for k in SIDES], [on_desk(0.93 * k, 0.02, 0.115, ball(0.026, segs=10)) for k in SIDES], detail=0.6)
 part("stop_knobs", "plastic_red", [on_desk(0.385 * k, 0.06, 0.016, cyl(0.022, 0.036, "z", segs=14, edge=0.008)) for k in SIDES], [cyl(0.032, 0.05, "x", (1.235 * k, y, z), 16, 0.010) for k in SIDES for y, z in ((-2.86, 1.72),)])
 part("stop_plates", "plastic_yellow", [box(0.016, 0.12, 0.12, (1.223 * k, -2.86, 1.72), 0.004) for k in SIDES])
 part("seat", "fabric_seat", [m for k in SIDES for m in seat(0.66 * k, 0.62, 2.07)[0]], detail=0.6)

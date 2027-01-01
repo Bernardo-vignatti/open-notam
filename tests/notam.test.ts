@@ -63,12 +63,12 @@ describe('closure texts', () => {
     ['LAST 1000FT OF RWY 05 CLSD DUE WIP', ['runway | 05 | last 305']],
     ['RWY 09/27 LAST 500 M CLSD', ['runway | 09/27 | apron ? to apron ?']],
     ['RWY 05/23 NORTH 1000FT CLSD', ['runway | 05/23 | apron ? to apron ?']],
-    ['INTERSECTION TWY A AND TWY C CLSD', ['taxiway | C | apron ? to apron ?']],
+    ['INTERSECTION TWY A AND TWY C CLSD', ['taxiway | A | apron ? to apron ?']],
     ['CRANE 45M HGT NEAR RWY 10/28. RWY 10/28 CLSD', ['runway | 10/28']],
     // Words of Brazil.
     ['RAMPA 2 FECHADA', ['apron | 2']], ['TWY E IMPRATICAVEL', ['taxiway | E']], ['AD IMPRATICAVEL DEVIDO CHUVAS', ['aerodrome']],
     // It says so when it does not know what is closed.
-    ['ALL TWY CLSD EXC TWY A', ['taxiway | ? | apron ? to apron ?']], ['TWY LINK 23 CLSD', ['taxiway | ? | apron ? to apron ?']],
+    ['ALL TWY CLSD EXC TWY A', ['taxiway | ? | apron ? to apron ?']], ['TWY LINK 23 CLSD', ['taxiway | LINK23']],
     ['RWY 10R/28L CLSD', ['runway | 10R/28L']],
     ['RWY 10R/28L CLSD DUE WIP', ['runway | 10R/28L']],
     ['RWY 11/29 E RWY 15/33 CLSD DEVIDO SER MAINT', ['runway | 11/29', 'runway | 15/33']],
@@ -90,11 +90,35 @@ describe('closure texts', () => {
     ['RWY 17L/35R CLSD. REST DATA UNCHG.', ['runway | 17L/35R']],
   ])('%s', (text, closed) => expect(read(text)).toEqual(closed))
 
+  // How each country writes it.
+  it.each([
+    // Japan and South Korea: one list, and what is special about a taxiway comes between parentheses.
+    ['TWY C(BTN D AND E),F,G1 THRU G3,H(INT OF F)-CLSD DUE TO CONST', ['taxiway | C | taxiway D to taxiway E', 'taxiway | F', 'taxiway | G1', 'taxiway | G2', 'taxiway | G3', 'taxiway | H | apron ? to apron ?']],
+    ['SPOT 10 THRU 12,20,K-CLSD', ['stand | 10', 'stand | 11', 'stand | 12', 'stand | 20', 'stand | K']],
+    ['TWY B(BTN M2-GWY AND B4)-CLSD', ['taxiway | B | taxiway M2 to taxiway B4']],
+    // Italy: which ends count, and other aprons and stands to say where.
+    ['TWY W BTN TWY BW (INCLUDED) AND APN TWY N (EXCLUDED) CLSD DUE TO WIP', ['taxiway | W | taxiway BW to taxiway N']],
+    ['TXL R ABM STAND D11 AND STAND D12 CLSD', ['taxiway | R | apron ? to apron ?']],
+    ['PRKG PSN 1-3, D AND G4-G5 CLOSED', ['stand | 1', 'stand | 2', 'stand | 3', 'stand | D', 'stand | G4', 'stand | G5']],
+    // Lists on lines of their own, after what happens to them.
+    ['THE FLW TWY CLSD DUE WIP:\n- TWY A\n- TWY B BTN TWY C AND TWY D', ['taxiway | A', 'taxiway | B | taxiway C to taxiway D']],
+    ['FOLLOWING TWYS CLOSED DUE WIP\nTWY A BTW C2 TO C8\nTWY G EAST OF TWY M', ['taxiway | A | taxiway C2 to taxiway C8', 'taxiway | G | apron ? to apron ?']],
+    // United States: names spelled out, and the runway with a dash.
+    ['TWY KILO ALPHA CLSD', ['taxiway | KA']], ['TWY E-5 AND OUT-3 CLSD', ['taxiway | E5', 'taxiway | OUT3']], ['RWY 16C-34C CLSD', ['runway | 16C/34C']], ['RWY 3/21 CLSD', ['runway | 03/21']],
+    // India and the Gulf.
+    ['PORTION OF TWY A FM 50M NORTH OF ITS INT WITH TWY B TO RWY 19R HLDG POINT NOT AVBL', ['taxiway | A | apron ? to apron ?']],
+    ['ACFT STAND NR 17AND 18 NOT AVBL', ['stand | 17', 'stand | 18']], ['RWY 14R/32L OPN AND 14L/32R CLSD DUE SNOW', ['runway | 14L/32R']],
+    ['A07 AND A06 STANDS CLSD', ['stand | A07', 'stand | A06']], ['STANDS 13A-15A CLSD', ['stand | 13A', 'stand | 14A', 'stand | 15A']],
+    // Where it is, and not what is closed.
+    ['APRON 2, STAND 51 CLSD', ['stand | 51']], ['TWY B1 CLSD.TWY B2 OPN', ['taxiway | B1']], ['TWY L CLSD DRG 0200-0400', ['taxiway | L']],
+    ['TWY A CLSD. RMK: TWY B AVBL, TWY C CLSD NEXT WEEK', ['taxiway | A']],
+  ])('%s', (text, closed) => expect(read(text)).toEqual(closed))
+
   it('closed only for some is not closed', () => {
-    for (const text of ['RWY 15 CLSD FOR LDG', 'TWY A CLSD FOR ACFT WITH WINGSPAN ABV 36M', 'TWY B CLSD TO ACFT CODE E', 'AD CLSD FOR IFR OPS']) expect(readClosures(text).every((c) => c.limited), text).toBe(true)
+    for (const text of ['RWY 15 CLSD FOR LDG', 'TWY A CLSD FOR ACFT WITH WINGSPAN ABV 36M', 'TWY B CLSD TO ACFT CODE E', 'AD CLSD FOR IFR OPS', 'TWY A CLSD WHEN RWY 09/27 IN USE', 'TWY L CLSD DRG TOWING OF BANNER']) expect(readClosures(text).every((c) => c.limited), text).toBe(true)
   })
   it('leaves everything else alone', () => {
-    for (const text of ['PAPI RWY 33 INOPERANTE', 'RWY 15/33 LENGTH REDUCED TO 2400M DUE WIP', 'TWY B NOT CLSD', 'ILS RWY 10L U/S', 'CRANE ERECTED 300M FM THR 28. RMK: RWY 10/28 CLSD SOON']) expect(read(text), text).toEqual([])
+    for (const text of ['PAPI RWY 33 INOPERANTE', 'RWY 15/33 LENGTH REDUCED TO 2400M DUE WIP', 'TWY B NOT CLSD', 'RWY 08/26 NOT CLSD AS SPECIFIED IN AIP', 'RWY 07R/25L CLOSURE CNL', 'TWY J LTD TO CODE C ACFT', 'REDL RWY 07/25 U/S', 'ILS RWY 10L U/S', 'CRANE ERECTED 300M FM THR 28. RMK: RWY 10/28 CLSD SOON']) expect(read(text), text).toEqual([])
   })
   it('does not close the runway that only says where', () => {
     expect(read('TWY K WEST OF RWY 04/22 CLSD')).toEqual(['taxiway | K | apron ? to apron ?'])

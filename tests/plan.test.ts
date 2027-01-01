@@ -108,7 +108,9 @@ describe('what cannot be shown', () => {
     ['STAND 5 CLSD', 'no-stand'], ['STANDS 90 TO 10 CLSD', 'unknown-stretch'], ['APN CLSD', 'which-apron'], ['RWY 09/27 CLSD FOR LDG', 'only-for-some'],
   ])('%s: %s', (text, what) => expect(plan(text)).toMatchObject({ objects: [], problems: [{ what }] }))
   it('says when a notice repeats another, as in Portuguese and English', () => {
-    const { objects, problems } = plan('PISTA 09/27 FECHADA. RWY 09/27 CLSD')
+    // Inside one notice it is said twice and means once. In two notices, the second one is told.
+    expect(plan('PISTA 09/27 FECHADA. RWY 09/27 CLSD').problems).toEqual([])
+    const { objects, problems } = planNotices(airport, [...readClosures('PISTA 09/27 FECHADA'), ...readClosures('RWY 09/27 CLSD')], [])
     expect(xs(objects)).toHaveLength(2)
     expect(problems.map((p) => p.what)).toEqual(['repeated'])
   })

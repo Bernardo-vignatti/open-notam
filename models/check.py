@@ -143,7 +143,8 @@ def clash(a, b, note=""):
     crossing = a.tree.overlap(b.tree)
     for inner, outer in ((a, b), (b, a)):
         if not crossing:
-            if outer.holds(inner.points[0]):
+            # Nothing crosses, so all of it is inside or nothing is. Of a shirt, which is open below, a few lines of sight leave without meeting it: one point is not enough.
+            if all(outer.holds(p) for p in inner.points[:: max(1, len(inner.points) // 9)]):
                 found.setdefault((inner.name, "is hidden inside", outer.name), []).append((inner, note))
             continue
         holder.data, tool.data = inner.mesh(), outer.mesh()

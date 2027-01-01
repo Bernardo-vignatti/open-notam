@@ -1,6 +1,7 @@
 // Works, cranes and things in the way: what a notice says about them, and what stands there.
 import type { Job, ObjectKind, Point, Reference, Site } from '../types.ts'
-import { normalize, readClosures } from './closures.ts'
+import { readClosures } from './closures.ts'
+import { normalize } from './words.ts'
 
 const WORKS = /\b(?:WIP|WORKS? IN PROGRESS|OBRAS?|CONSTRUCTION|CONSTRUCAO)\b/
 /** Reasons that bring machines to a closed pavement. A hole or an inspection does not. */
