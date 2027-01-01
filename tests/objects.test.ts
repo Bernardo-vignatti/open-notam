@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { mostDraws, mostVertices, readModel, simplify, smallestSize, verticesOf, writeModel, type Model } from '../scripts/lods.ts'
+import { ballOf, difference, look, weather } from '../scripts/looks.ts'
 import { fill, shrink, used } from '../scripts/pictures.ts'
 import { TITLES } from '../src/shared/engine.ts'
 
@@ -72,6 +73,35 @@ describe('simpler versions', () => {
   })
 
   it('refuse to become nothing', async () => { await expect(simplify(hill(10, 'X'), 2)).rejects.toThrow('Nothing is left') })
+})
+
+describe('how alike two models look', () => {
+  const model = hill(20, 'X'), ball = ballOf(model), plain = (...colour: number[]) => ({ data: Uint8Array.from(colour), width: 1, channels: 3 })
+  const seen = look(model, [plain(200, 180, 20), plain(0, 0, 0)], ball)
+
+  it('sees the front of things, in their colour', () => {
+    const first = seen.material.indexOf(0)
+    expect([...seen.colours.subarray(first * 3, first * 3 + 3)]).toEqual([200, 180, 20])
+    // Turned inside out, the hill is only seen from below, and nobody looks from there. The pane was facing away and now shows.
+    const inside = { ...model, pieces: model.pieces.map((p) => ({ ...p, indices: p.indices.toReversed() })) }
+    expect(look(inside, [], ball).material.filter((m) => m === 0).length).toBeLessThan(seen.material.filter((m) => m === 0).length / 4)
+  })
+
+  it('finds no difference with itself, some with another colour, and the most with nothing', () => {
+    expect(difference(seen, seen)).toBe(0)
+    const other = difference(seen, look(model, [plain(190, 150, 20), plain(0, 0, 0)], ball))
+    expect(other).toBeGreaterThan(0.01); expect(other).toBeLessThan(0.1)
+    expect(difference(seen, look({ ...model, pieces: [] }, [], ball))).toBe(1)
+  })
+
+  it('makes plain colours as dusty as the real paint, but does not mix up two parts', () => {
+    // Two colours in the palette of 2 by 1 cells: the one of the hill, and one that is not on it.
+    const palette = { data: Uint8Array.from([255, 200, 0, 0, 0, 255, 0, 0, 255, 0, 0, 255]), width: 2, channels: 3 }, first = { ...model, pieces: [{ ...model.pieces[0], attributes: { ...model.pieces[0].attributes, TEXCOORD_0: new Float32Array(882).fill(0.1) } }] }
+    const simple = look(first, [palette], ball)
+    expect([...weather(simple, seen, 0, palette, 2)]).toEqual([200, 180, 20, 0, 0, 255, 0, 0, 255, 0, 0, 255])
+    const blue = look(model, [plain(0, 0, 255), plain(0, 0, 255)], ball)
+    expect([...weather(simple, blue, 0, palette, 2)]).toEqual([...palette.data])
+  })
 })
 
 describe('pictures', () => {
