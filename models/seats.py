@@ -101,6 +101,13 @@ def sitting(name):
 class Driver(Worker):
     """Somebody behind glass wears no helmet: a cap, or only the hair. cap: its colour, or None."""
 
+    def cloth(self):
+        pieces = super().cloth()
+        # They are made simpler than anybody else, and then the cloth would come through what is sewn on it.
+        for it in filter(None, (self.legs, self.vest)):
+            it.patch = lambda value, lift=0.0028, sewn=it.patch, **rest: sewn(value, lift=lift + 0.0045, **rest)
+        return pieces
+
     def grown_hair(self, value, thick, seed=0):
         if self.wear.get("cap") or self.wear["hat"] or seed:
             return super().grown_hair(value, thick, seed)

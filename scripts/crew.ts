@@ -152,7 +152,7 @@ export async function crewOf(kind: ObjectKind, models: string) {
   const pictures = new Map<string, { full: Raw; small: Raw }>()
   for (const { who, whole } of people) for (const { uri } of whole.gltf.images ?? []) {
     const picture = await open(join(models, uri)), mask = picture.channels < 4 ? used(whole, 0, picture.width) : undefined
-    pictures.set(uri, { full: WIDTH[who] < picture.width ? shrink(picture, WIDTH[who], mask) : picture, small: shrink(picture, SMALL, mask) })
+    pictures.set(uri, { full: shrink(picture, Math.min(WIDTH[who], picture.width), mask), small: shrink(picture, SMALL, mask) })
   }
   return {
     pictures,
