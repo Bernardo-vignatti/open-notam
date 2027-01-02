@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="A runway being resurfaced: a tipper raises its body into the paver, a milling machine fills the next lorry, a roller goes back and forth and people work around them"><br><b>A site at work</b><br>Excavators dig, tippers feed the paver, rollers go back and forth, and people dig, measure, talk, signal and walk about.</td>
+<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="A runway being resurfaced: a tipper raises its body into the paver, a sweeper cleans the strip, a milling machine fills the next lorry, a roller goes back and forth and people work around them"><br><b>A site at work</b><br>Excavators dig, tippers feed the paver, rollers go back and forth, and people dig, measure, talk, signal and walk about.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones around a hole in a taxiway, with the operations car beside them"><br><b>Something in the way</b><br>A hole, cones around it and the airport's crew.</td>

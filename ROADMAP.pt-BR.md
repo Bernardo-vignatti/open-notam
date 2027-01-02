@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="Uma pista em recapeamento: um basculante levanta a caçamba na vibroacabadora, uma fresadora enche o próximo caminhão, um rolo vai e volta e pessoas trabalham em volta"><br><b>Canteiro trabalhando</b><br>Escavadeiras cavam, basculantes alimentam a vibroacabadora, rolos vão e voltam, e as pessoas cavam, medem, conversam, sinalizam e andam pela obra.</td>
+<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="Uma pista em recapeamento: um basculante levanta a caçamba na vibroacabadora, uma varredora limpa a faixa, uma fresadora enche o próximo caminhão, um rolo vai e volta e pessoas trabalham em volta"><br><b>Canteiro trabalhando</b><br>Escavadeiras cavam, basculantes alimentam a vibroacabadora, rolos vão e voltam, e as pessoas cavam, medem, conversam, sinalizam e andam pela obra.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones em volta de um buraco numa taxiway, com a caminhonete de operações ao lado"><br><b>Algo no caminho</b><br>Um buraco, cones em volta e a equipe do aeroporto.</td>
