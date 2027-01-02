@@ -32,12 +32,12 @@ NOTAMs reais como objetos 3D no Microsoft Flight Simulator 2020. Gratuito e de c
 </tr>
 </table>
 
-Também há guindastes na coordenada do aviso, e cones em volta de um buraco ou de uma aeronave parada. Tudo aparece no horário do aviso e some quando ele acaba. O que continua em uso fica livre.
+Também há guindastes na coordenada do aviso, e cones em volta de um buraco ou de uma aeronave parada. Com um plano de voo, os objetos aparecem conforme você chega perto de cada aeroporto dele. Tudo aparece no horário do aviso e some quando ele acaba. O que continua em uso fica livre.
 
 ## Simples de propósito
 
 - **Nada para instalar.** Uma pasta na Community e um painel na barra do jogo.
-- **Nunca pede chave de API.** Ele usa o seu plano do SimBrief, só com o nome de usuário, ou um aviso colado, em português, espanhol ou inglês.
+- **Nunca pede chave de API.** Ele usa o seu plano do SimBrief, só com o nome de usuário, ou um aviso colado, em português, espanhol ou inglês. Também no formato da FAA.
 - **Do seu jeito.** Desligue um aviso ou um tipo inteiro, ou escolha menos objetos.
 
 <p align="center">
@@ -61,6 +61,26 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 - O simulador não dá nome aos pátios. Quando o aeroporto tem mais de um, o pátio fechado aparece na lista, mas não no chão.
 - As posições são achadas pelo número, e um cenário pode numerar diferente do aeroporto real.
 - Só MSFS 2020, no Windows.
+
+</details>
+
+<details>
+<summary><b>Quanto pesa</b></summary>
+<br>
+
+Uma estimativa, feita com os modelos e as regras do simulador. Ainda não foi medida dentro dele.
+
+| Cena | Objetos | Quadros por segundo | Memória de vídeo |
+|---|---|---|---|
+| Uma pista ou taxiway fechada | 25 a 40 | 3 a 5% menos | até 20 MB |
+| Uma posição em reparo | 25 | 3% menos | 150 MB |
+| Obra numa pista ou taxiway | 100 | 12% menos | 150 a 300 MB |
+| Várias ao mesmo tempo, em "Muitos" | 220 | 23% menos | 300 MB |
+
+- O que pesa é a quantidade de objetos, mais do que o detalhe de cada um: de longe, todos viram formas simples. A perda pode ser metade disso ou o dobro. Ela aparece quando o limite é o processador, como em aeroportos grandes.
+- Nada é colocado até você chegar a 10 km do aeroporto. Escolher menos objetos nos ajustes também ajuda.
+- A memória de vídeo é com as texturas em Alto. No Ultra é cerca do dobro.
+- No disco ele ocupa uns 2,2 GB.
 
 </details>
 

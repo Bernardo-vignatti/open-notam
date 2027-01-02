@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -25,7 +25,7 @@ jobs:
       - run: npm run test:module
         env:
           CLANG: clang++-18
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: module
           path: .module
@@ -38,13 +38,13 @@ jobs:
     env:
       APP_DIR: AppData\Local\Programs\open-notam
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: module
           path: .module
@@ -78,18 +78,14 @@ jobs:
           Start-Process "$dir\Uninstall Open-NOTAM.exe" -ArgumentList '/S' -Wait
           foreach ($i in 1..20) { if (!(Test-Path "$dir\Open-NOTAM.exe")) { exit 0 }; Start-Sleep 1 }
           throw 'The app was not uninstalled'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: screens
           path: screens
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
-        with:
-          name: installer
-          path: dist/*.exe
       # Ready for the package tool of the MSFS SDK.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: panel
           path: .package
@@ -104,19 +100,19 @@ jobs:
       matrix:
         part: [0, 1, 2]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # It starts from the last ones and makes again only what changed.
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         id: built
         with:
           path: .models/msfs
           key: models-${{ matrix.part }}-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', '!models/device.py', 'scripts/build-models.mjs', 'scripts/stamp.mjs', 'scripts/where.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
           restore-keys: models-${{ matrix.part }}-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
       - if: steps.built.outputs.cache-hit != 'true'
@@ -125,13 +121,13 @@ jobs:
           npm run tools
           npm run models -- --changed $(ls -d models/*/model.py models/*/lod0.sculta | cut -d/ -f2 | sort -u | awk 'NR % 3 == ${{ matrix.part }}')
       # When one of them fails, the next time starts from the others.
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@v5
         if: failure()
         with:
           path: .models/msfs
           key: models-${{ matrix.part }}-unfinished-${{ github.run_id }}
       # Also when one of them fails, to look at it.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: painted-${{ matrix.part }}
@@ -143,7 +139,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/upload-artifact/merge@v4
+      - uses: actions/upload-artifact/merge@v6
         with:
           name: models
           pattern: painted-*
@@ -155,24 +151,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: panel
           path: .package
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: models
           path: .models/msfs
       - run: npm run objects
       - name: Check it with a make-believe package tool
         run: node src/sim/tool.mjs .package/open-notam.xml && rm -r .package/Packages
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: package
           path: .package
@@ -186,19 +182,19 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: module
           path: .module
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: models
           path: .models/msfs
@@ -215,6 +211,7 @@ jobs:
           if (!(Select-String -Quiet '^1 of \d+ models to make: cone' said.txt)) { throw 'It should make only the cone again' }
           if (!(Test-Path Community/open-notam/manifest.json)) { throw 'The add-on is not in the Community folder' }
 
+  # The page of a version, as a draft. The add-on itself is built with the MSFS SDK, which is not here, and attached by hand.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [tests, package]
@@ -222,21 +219,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: installer
-          path: dist
+      - uses: actions/checkout@v5
       - run: |
-          # The tag may come from git or from a release created on the GitHub page.
-          title="Open-NOTAM ${GITHUB_REF_NAME#v}"
           notes="docs/releases/$GITHUB_REF_NAME.md"
+          if [ ! -f "$notes" ]; then echo "Write $notes first"; exit 1; fi
+          # The tag may come from git or from a release created on the GitHub page.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$notes"
+            gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$title" --notes-file "$notes"
+            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Open-NOTAM ${GITHUB_REF_NAME#v}" --notes-file "$notes"
           fi
-          gh release upload "$GITHUB_REF_NAME" dist/*.exe --clobber
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -40,8 +40,14 @@ Works do not look the same everywhere: the machines, the barriers and the way a 
 
 - **No installer:** one folder to copy into Community.
 - **A panel in the toolbar:** the notices of the airport, and what each one placed.
+- **It goes with you:** the objects appear as you get near each airport of your plan.
 - **Your way:** you choose what shows, and how much of it.
 - **No API key:** only your SimBrief username, or the text of the notice.
+
+## Before the beta
+
+- Seeing everything in the simulator: the size, the lights, the movement and the placing of each thing.
+- Measuring [how much it weighs](README.md#good-to-know), and making it lighter where it counts.
 
 ## After the beta
 

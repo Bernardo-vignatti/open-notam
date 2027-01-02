@@ -32,12 +32,12 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 </tr>
 </table>
 
-There are also cranes at the position in the notice, and cones around a hole or a broken-down aircraft. Everything comes at the hours of the notice and goes away when it is over. What is still in use stays clear.
+There are also cranes at the position in the notice, and cones around a hole or a broken-down aircraft. With a flight plan, the objects appear as you get near each airport of it. Everything comes at the hours of the notice and goes away when it is over. What is still in use stays clear.
 
 ## Simple on purpose
 
 - **Nothing to install.** One folder in Community and a panel in the simulator's toolbar.
-- **No API key, ever.** It uses your SimBrief plan, with only your username, or a notice you paste, in English, Portuguese or Spanish.
+- **No API key, ever.** It uses your SimBrief plan, with only your username, or a notice you paste, in English, Portuguese or Spanish. In the format of the FAA too.
 - **Your way.** Turn off one notice or a whole kind, or choose fewer objects.
 
 <p align="center">
@@ -61,6 +61,26 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 - The simulator does not name its aprons. When an airport has more than one, a closed apron is listed, not shown.
 - Stands are matched by number, and a scenery may number them differently from the real airport.
 - MSFS 2020 on Windows only.
+
+</details>
+
+<details>
+<summary><b>How much it weighs</b></summary>
+<br>
+
+An estimate, made from the models and the rules of the simulator. It has not been measured in the simulator yet.
+
+| Scene | Objects | Frames per second | Video memory |
+|---|---|---|---|
+| A closed runway or taxiway | 25 to 40 | 3 to 5% fewer | up to 20 MB |
+| A stand under repair | 25 | 3% fewer | 150 MB |
+| Works on a runway or a taxiway | 100 | 12% fewer | 150 to 300 MB |
+| Several of them at once, on "Many" | 220 | 23% fewer | 300 MB |
+
+- What counts is how many objects there are, more than how detailed they are: from far away each one is a simple shape. The loss may be half of this or twice as much. It is felt when the processor is the limit, as at big airports.
+- Nothing is placed until you are within 10 km of the airport. Choosing fewer objects in the settings helps too.
+- The video memory is with textures on High. On Ultra it is about twice that.
+- On the disk it takes about 2.2 GB.
 
 </details>
 

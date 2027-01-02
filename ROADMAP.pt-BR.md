@@ -40,8 +40,14 @@ As obras não são iguais em todo lugar: as máquinas, as barreiras e o jeito de
 
 - **Sem instalador:** uma pasta para copiar na Community.
 - **Painel na barra do jogo:** os avisos do aeroporto e o que cada um colocou.
+- **Acompanha o voo:** os objetos aparecem conforme você chega perto de cada aeroporto do plano.
 - **Do seu jeito:** você escolhe o que aparece e em que quantidade.
 - **Sem chave de API:** só o seu nome de usuário do SimBrief, ou o texto do aviso.
+
+## Antes da beta
+
+- Ver tudo no simulador: o tamanho, as luzes, o movimento e o lugar de cada coisa.
+- Medir [quanto ele pesa](README.pt-BR.md#bom-saber) e deixar mais leve onde faz diferença.
 
 ## Depois da beta
 
