@@ -37,7 +37,7 @@ There are also cranes at the position in the notice, and cones around a hole or 
 ## Simple on purpose
 
 - **Nothing to install.** One folder in Community and a panel in the simulator's toolbar.
-- **No API key, ever.** It uses your SimBrief plan, with only your username, or a notice you paste, in English or Portuguese.
+- **No API key, ever.** It uses your SimBrief plan, with only your username, or a notice you paste, in English, Portuguese or Spanish.
 - **Your way.** Turn off one notice or a whole kind, or choose fewer objects.
 
 <p align="center">

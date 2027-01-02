@@ -1,8 +1,9 @@
-// What a notice closes, from its text in English, Portuguese or the usual mix of both.
+// What a notice closes, from its text in English, Portuguese, Spanish or the usual mix of them.
 //
 // A sentence is read word by word, as a list of places ("TWY A, B BTN C AND D, RWY 10/28") up to a word that closes them (CLSD). When only a part of a place
 // is closed and it is not clear which, the closure says so, as `between` two unknown places. It never closes more than what was written.
 import type { Closure, Reference } from '../types.ts'
+import { inEnglish } from './schedule.ts'
 import { normalize } from './words.ts'
 
 type Kind = Closure['kind']
@@ -15,7 +16,7 @@ const KINDS: Record<string, Kind> = { RWY: 'runway', TWY: 'taxiway', STAND: 'sta
 
 const words = (...all: string[]) => new Set(all.join(' ').split(' '))
 const JOIN = words(', AND +'), UP_TO = words('- TO THRU UNTIL A AO')
-const SIDES = words('N S E W NE NW SE SW NORTH SOUTH EAST WEST NORTHEAST NORTHWEST SOUTHEAST SOUTHWEST NORTHERN SOUTHERN EASTERN WESTERN NORTE SUL LESTE OESTE')
+const SIDES = words('N S E W NE NW SE SW NORTH SOUTH EAST WEST NORTHEAST NORTHWEST SOUTHEAST SOUTHWEST NORTHERN SOUTHERN EASTERN WESTERN NORTE SUL SUR LESTE ESTE OESTE NORDESTE NORESTE NOROESTE SUDESTE SURESTE SUDOESTE SUROESTE')
 const BESIDE = words('BESIDE ALONGSIDE ABREAST ABM ABEAM ADJ ADJACENT NEAR PROX PROXIMO BEYOND BEFORE AFTER APOS ANTES BEHIND OPPOSITE INT AT FACING')
 const PORTIONS = words('PORTION PORTIONS PART PARTS SECTION SECTIONS SEGMENT SEGMENTS TRECHO TRECHOS PARTE PARTES HALF SIDE END ENDS EDGE PARTIALLY PARTLY PARCIALMENTE PARCIAL PARTIAL')
 /** Beside a runway or taxiway, and not the pavement itself. */
@@ -24,7 +25,7 @@ const LINKS = words('OF TO WITH FM DE DO DA DOS DAS COM THE ITS AS OS O')
 /** What comes after these is where something is, and not what is closed. */
 const TOWARDS = words('ON TO VIA FOR INTO ONTO IN OF NO NA NOS NAS')
 const WHEN = words('WHEN WHENEVER WHILE IF DURING DRG UNLESS ONCE QUANDO DURANTE CASE')
-const QUIET = words(', AND ( ) : THE A O AS OS ACFT MAIN RAPID HIGH SPEED EXIT FLW FOLLOWING ALL AIRCRAFT IS ARE WILL BE ESTA ESTAO TEMPO TEMPORARILY TEMPORARY CURRENTLY NOW PARALLEL BOTH ALSO GA GENERAL AVIATION CARGO MIL TERMINAL')
+const QUIET = words(', AND ( ) : FST LAST THE A O AS OS ACFT MAIN RAPID HIGH SPEED EXIT FLW FOLLOWING ALL AIRCRAFT IS ARE WILL BE ESTA ESTAN ESTAO ESTARA ESTARAN ESTARAO SE ENCUENTRA ENCUENTRAN PERMANECE PERMANECEN PERMANECERA PERMANECERAN PERMANECERAO QUEDA TEMPORALMENTE TEMPORARIAMENTE TEMPO TEMPORARILY TEMPORARY CURRENTLY NOW PARALLEL BOTH ALSO GA GENERAL AVIATION CARGO MIL TERMINAL')
 /** Short words that could pass for the name of a taxiway. */
 const NOT_NAMES = words('AD AT BY DO FM IF IN IS NO OF ON OR TO UP VIA WI WO AND BTN DUE EXC THE FOR NOT LGT WIP CLSD OPN ALL ARE NR CL')
 
@@ -58,7 +59,7 @@ function namesAt(kind: Kind, all: string[], start: number): { names: string[]; n
     const last = names[names.length - 1]
     let j = i
     while (JOIN.has(all[j])) j++
-    if (j > i && (is(all[j], true) || (kind === 'stand' && isLetter(all, j)))) { names.push(all[j]); i = j + 1; continue }
+    if (j > i && all[j] !== 'H24' && (is(all[j], true) || (kind === 'stand' && isLetter(all, j)))) { names.push(all[j]); i = j + 1; continue }
     if (UP_TO.has(all[i]) && kind !== 'runway' && is(all[i + 1], all[i] !== 'A')) {
       const more = series(last, all[i + 1])
       // "K11 - K12 - K22" is a list, and no range would be written like that.
@@ -70,7 +71,7 @@ function namesAt(kind: Kind, all: string[], start: number): { names: string[]; n
       continue
     }
     // Lists without commas: "STANDS 1 2 3", "TWY L1 L2 L3".
-    if (kind !== 'runway' && is(all[i], false)) { names.push(all[i++]); continue }
+    if (kind !== 'runway' && all[i] !== 'H24' && is(all[i], false)) { names.push(all[i++]); continue }
     break
   }
   return { names, next: i, unclear }
@@ -78,7 +79,7 @@ function namesAt(kind: Kind, all: string[], start: number): { names: string[]; n
 
 /** One place, used to say where another is: "TWY B", "THR 15", "INT WITH RWY 10/28", "THE APN". */
 function referenceIn(given: string[], bare = true): Reference | null {
-  const all = given.filter((w, i) => !LINKS.has(w) && !(w === 'APN' && KINDS[given[i + 1]]) && w !== 'INT' && !(w === 'A' && given.length > 1)), [first, second, third] = all
+  const all = given.filter((w, i) => !LINKS.has(w) && !(w === 'APN' && KINDS[given[i + 1]]) && w !== 'INT' && !(w === 'A' && given[i - 1] !== 'TWY' && given.length > 1)), [first, second, third] = all
   if (!first || all.some((w) => w === 'STAND' || SIDES.has(w) && w !== first && w !== second || /^\d+M$/.test(w))) return null
   if (first === 'THR') return { kind: 'threshold', name: (isRunway(second) ? second : isRunway(third) ? third : '') }
   if (first === 'APN') return { kind: 'apron', name: '' }
@@ -191,14 +192,16 @@ function placesIn(all: string[]): { places: Place[]; bare: boolean } {
     const kind = KINDS[word]
     if (kind) {
       const before = all[i - 1] ?? '', away = TOWARDS.has(before) && !PORTIONS.has(all[i - 2] ?? '') && !(before === 'OF' && /^(?:ALL|CLOSURE)$/.test(all[i - 2] ?? '')), into = away ? spare : places
+      // "HOLDING POINT RWY 10" is on a taxiway, and "ACCESS TO RWY 10 VIA TWY C" closes only the way there.
+      if (kind === 'runway' && ((/^(?:POINT|POSITION|PSN)$/.test(before) && /^HOLD/.test(all[i - 2] ?? '')) || (before === 'TO' && all[i - 2] === 'ACCESS'))) { i = Math.max(namesAt(kind, all, i + 1).next, i + 1); continue }
       const { names, next, unclear } = kind === 'aerodrome' || kind === 'apron' ? { names: [], next: i + 1, unclear: false } : namesAt(kind, all, i + 1)
       group++
       let end = next
       if (names.length) for (const name of names) into.push({ kind, name, group, ...((partly || unclear) && { between: UNKNOWN }) })
       else if (kind === 'apron') {
-        const name = /^(?:[A-Z]{1,2}|\d{1,3}[A-Z]?|[A-Z]\d{1,2})$/.test(all[end] ?? '') && !NOT_NAMES.has(all[end]) && !LINKS.has(all[end]) || /^(?:PRINCIPAL|CENTRAL|NORTE|SUL|LESTE|OESTE|MAIN)$/.test(all[end] ?? '') ? all[end++] : APRONS.has(before) ? before : ''
-        // "Apron 2, stand 51" is where the stand is.
-        let on = end
+        const name = /^(?:[A-Z]{1,2}|\d{1,3}[A-Z]?|[A-Z]\d{1,2})$/.test(all[end] ?? '') && !NOT_NAMES.has(all[end]) && !LINKS.has(all[end]) || /^(?:PRINCIPAL|CENTRAL|NORTE|SUL|SUR|LESTE|ESTE|OESTE|MAIN)$/.test(all[end] ?? '') ? all[end++] : APRONS.has(before) ? before : ''
+        // "Apron 2, stand 51" and "commercial apron, stands 3 and 4" are where the stand is.
+        let on = end + Number(WHOSE.has(all[end]))
         while (all[on] === ',' || all[on] === '-' || LINKS.has(all[on])) on++
         if (all[on] === 'STAND') { i = on; continue }
         into.push({ kind, name, group, joined: !before || JOIN.has(before), ...(partly && { between: UNKNOWN }) })
@@ -218,23 +221,27 @@ function placesIn(all: string[]): { places: Place[]; bare: boolean } {
     i++
   }
   if (when) return { places: [], bare: false }
-  if (!places.length) { places = spare; loose = true }
+  // "Painting on TWY B, TWY CLSD" has the name before.
+  const said = spare.filter((p) => p.name && p.name !== '?' && p.kind === places[0]?.kind)
+  if (!places.length || (said.length && places.every((p) => p.kind === said[0].kind && (!p.name || p.name === '?') && p.kind !== 'apron'))) { places = places.length ? said : spare; loose = true }
   if (everywhere) limit(places, UNKNOWN)
   // "The south runway (RWY 07R/25L)" is one, and not two.
   const named = places.filter((p) => (p.name && p.name !== '?') || (p.kind === 'apron' && p.joined))
   return { places: named.length ? named : places.slice(-1), bare: !loose }
 }
+/** Whose apron it is. Not a name that a map has. */
+const WHOSE = words('COMERCIAL COMMERCIAL INTERNACIONAL INTERNATIONAL DOMESTICO DOMESTICA DOMESTIC NACIONAL INDUSTRIAL MILITAR')
 const APRONS = words('MAIN NORTH SOUTH EAST WEST GA CARGO MIL HANGAR N S E W NE NW SE SW TERMINAL REMOTE CENTRAL')
 
 /** After CLSD: is it closed to everybody, or only for some? */
 function restriction(after: string): Pick<Closure, 'taxiable' | 'limited'> {
-  const t = after.trim()
+  const t = after.trim().replace(/^(?:ONLY|SOLO|SOLAMENTE|UNICAMENTE|SOMENTE|APENAS) /, '')
   const landing = /\b(?:LDG|LDGS|POUSOS?|LANDINGS?|ARR|ARRIVALS?)\b/, takeoff = /\b(?:TKOF|TKOFF|TAKE-?OFFS?|DECOLAGE[MN]S?|DEP|DEPARTURES?)\b|\bTAKE OFF/
   // "CLSD WHEN RWY 09/27 IN USE" and "CLSD DRG TOWING" are not closed all the time. But "DRG 0200-0500" are hours.
-  if (/^(?:ONLY )?(?:WHEN|WHENEVER|WHILE|IF|ONCE|DURING|DRG|QUANDO|DURANTE) (?!(?:THE |O |A )?(?:\d+|MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SAB|DOM|\d{4}-\d{4}|DLY|DAILY|DAY|NIGHT|NGT|H[NJ]|PERIOD|WIP|WORKS?|MAINT|OBRAS?)\b)/.test(t)) return { limited: true }
+  if (/^(?:WHEN|WHENEVER|WHILE|IF|ONCE|DURING|DRG|QUANDO|DURANTE) (?!(?:THE |O |A )?(?:\d+|MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SAB|DOM|\d{4}-\d{4}|DLY|DAILY|DAY|NIGHT|NGT|H[NJ]|PERIOD|WIP|WORKS?|MAINT|OBRAS?)\b)/.test(t)) return { limited: true }
   // "Closed for maintenance" gives the reason, "closed to all traffic" is everybody.
-  if (/^(?:FOR|TO|PARA|P\/) (?:ALL|ANY|TODOS?|TODAS?|OPS|OPERATIONS?|USE|TFC|TRAFFIC|TRAFEGO|WIP|WORKS?|MAINT|MNT|MAINTENANCE|MANUTENCAO|OBRAS?|SER|SERVICOS?|INSPECTION|INSPECAO|CONSTRUCTION|REPAIRS?|RESURFACING|REPAVING|ESSENTIAL|ROUTINE|SCHEDULED|SNOW|SN|ACFT OPS|AIRCRAFT OPERATIONS)\b/.test(t)) return {}
-  if (/^[^.]*\bEXC (?:FOR )?(?:TWY )?(?:XNG|CROSSINGS?|INT|CRUZAMENTOS?|TAX|TAXI|TAXIING)\b/.test(t)) return { taxiable: true }
+  if (/^(?:FOR|TO|PARA|P\/) (?:ALL|ANY|TODOS?|TODAS?|(?:OPS|OPERATIONS?)(?! (?:IFR|VFR))|USE|TFC|TRAFFIC|TRAFEGO|TRAFICO|WIP|WORKS?|TRABAJOS?|MAINT|MNT|MAINTENANCE|MANUTENCAO|MANTENIMIENTO|REPARACION(?:ES)?|OBRAS?|SER|SERVICOS?|INSPECTION|INSPECAO|CONSTRUCTION|REPAIRS?|RESURFACING|REPAVING|ESSENTIAL|ROUTINE|SCHEDULED|SNOW|SN|ACFT OPS|AIRCRAFT OPERATIONS)\b/.test(t)) return {}
+  if (/^[^.]*\bEXC (?:(?:FOR|PARA) )?(?:TWY )?(?:XNG|CROSSINGS?|INT|CRUZAMENTOS?|TAX|TAXI|TAXIING)\b/.test(t)) return { taxiable: true }
   const scope = /^(?:FOR|TO|PARA|P\/)? ?([^.]*?)(?= DUE | EXC |\.|$)/.exec(t)?.[1] ?? ''
   if (/^(?:FOR|TO|PARA|P\/)? ?(?:ACFT |ALL )?(?:LDG|LDGS|POUSOS?|LANDINGS?|ARR|TKOF|TKOFF|TAKE|DECOLAGE|DEP)/.test(scope)) return landing.test(scope) && takeoff.test(scope) ? { taxiable: true } : { limited: true }
   // Open to a few is closed to the others: "EXC ACFT WITH PRIOR PERMISSION". But "EXC ACFT CODE A" may be half of them.
@@ -261,16 +268,21 @@ export function readClosures(text: string): Closure[] {
   const found: Closure[] = []
   const put = (places: Place[], after: string) => {
     const where = whereAfter(after), how = restriction(after)
-    for (const { kind, name, between, part } of places) {
-      const limits = between ?? where ?? (name === '?' ? UNKNOWN : undefined), same = found.some((c) => c.kind === kind && c.name === name && JSON.stringify(c.between ?? null) === JSON.stringify(part ? null : limits ?? null) && !c.part && !part)
+    for (const { kind, name, part, ...of } of places) {
+      // "TWY A BTN TWY B AND A HLDG" ends at a place on TWY A itself.
+      const own = (b?: Between) => (kind === 'taxiway' && b?.some((r) => r.kind === kind && r.name === name) ? UNKNOWN : b)
+      const between = own(of.between), limits = between ?? own(where) ?? (name === '?' ? UNKNOWN : undefined), same = found.some((c) => c.kind === kind && c.name === name && JSON.stringify(c.between ?? null) === JSON.stringify(part ? null : limits ?? null) && !c.part && !part)
       if (!same) found.push({ kind, name, ...(part ? { part } : limits && { between: limits }), ...how })
     }
   }
   // Remarks explain the closure, they do not add one. References to other documents have names that look like places.
-  const body = normalize(text).split(/ (?:RMKS?|REMARKS?|OBSERVACAO|OBSERVACOES|OBS)\b/)[0]
+  const body = normalize(text).split(/ (?:RMKS?|REMARKS?|OBSERVACAO|OBSERVACOES|OBSERVACION(?:ES)?|OBS)\b/)[0]
     .replace(/\b(?:REF|REFER|SEE|VIDE) (?:TO )?(?:AIP|AIRAC|SUPP?|NOTAM|ENR|AD 2|AIC|METHOD|SNOWTAM|SUPLEMENTO)\b.*?(?=[.,:;)]|$| (?:RWY|TWY|STAND|APN|INT|THE CLOSURE)\b)/g, ' ')
   // "The following are closed: …" has them all after it.
-  const list = /^([^.;]*?) CLSD\b([^.:;]*):(.*)$/.exec(body) ?? /^([^.;]*?\b(?:FLW|FOLLOWING)\b[^.;]*?) CLSD\b([^.;]*?)( (?:RWY|TWY|STAND|APN|INT) .*)$/.exec(body) ?? /^([^.;]*?) CLSD\b([^.;]*?\b(?:BELOW|FLW|FOLLOWING|FOLLOWS))\b(.*)$/.exec(body)
+  const colon = /^([^.;]*?) CLSD\b([^.:;]*):(.*)$/.exec(body), names = / (RWY|TWY|STAND|APN)$/.exec(colon?.[1] ?? '')
+  // "TWY CLSD: A, B AND C" says the word only before.
+  if (colon && names && !/\b(?:RWY|TWY|STAND|APN|INT)\b/.test(colon[3])) colon[3] = `${names[0]}${colon[3]}`
+  const list = colon ?? /^([^.;]*?\b(?:FLW|FOLLOWING)\b[^.;]*?) CLSD\b([^.;]*?)( (?:RWY|TWY|STAND|APN|INT) .*)$/.exec(body) ?? /^([^.;]*?) CLSD\b([^.;]*?\b(?:BELOW|FLW|FOLLOWING|FOLLOWS))\b(.*)$/.exec(body)
   if (list && !/ CLSD\b/.test(list[1]) && !placesIn(split(list[1])).places.some((p) => p.name && p.name !== '?') && /\b(?:RWY|TWY|STAND|APN)\b/.test(list[3])) {
     const rest = list[3].split(/ (?:CLSD|NAVBL|AVBL|OPN)\b/)[0], { places } = placesIn(split(rest.replace(/[.;]/g, ',')))
     if (places.some((p) => p.name && p.name !== '?')) { put(places, list[2]); return found }
@@ -287,10 +299,10 @@ export function readClosures(text: string): Closure[] {
       if (closing !== 'CLSD' && (!bare || !named.length || named.some((p) => p.kind === 'aerodrome' || (p.kind === 'runway' && !p.part && !p.name.includes('/'))))) continue
       if (places.length) put(places, last ? after : after.replace(/ (?:RWY|TWY|STAND|APN|AD) .*/, ''))
       // "CLSD RWY 10/28".
-      else if (closing === 'CLSD' && last && /^ (?:RWY|TWY|STAND|APN) /.test(after)) put(placesIn(split(after.split(' DUE ')[0])).places, '')
+      else if (closing === 'CLSD' && last && /^ (?:PORTION OF )?(?:RWY|TWY|STAND|APN|AD) /.test(after)) put(placesIn(split(after.split(/ (?:DUE|FOR|PARA|EXC) /)[0])).places, / (?:FOR|PARA|EXC) .*/.exec(after)?.[0] ?? '')
     }
   }
-  const blocking = /\b(?:BLOCKING|OBSTRUCTING|BLOQUEANDO|OBSTRUINDO) (?:(?:AS?|OS?|THE) )?((?:RWY|TWY|STAND|APN)\b[^.;]*)/.exec(body)
+  const blocking = /\b(?:BLOCKING|OBSTRUCTING|BLOQUEANDO|OBSTRUINDO|OBSTRUYENDO) (?:(?:AS?|OS?|THE) )?((?:RWY|TWY|STAND|APN)\b[^.;]*)/.exec(body)
   if (blocking && !found.length) put(placesIn(split(blocking[1])).places, '')
   // "Rubber removal on RWY 09/27, runway closed": the one with a name says it better.
   return found.filter((c) => c.name || !found.some((o) => o.kind === c.kind && o.name && o.name !== '?'))
@@ -298,8 +310,11 @@ export function readClosures(text: string): Closure[] {
 
 /** Hours written in the text instead of in item D: "CLSD DLY 0200-0800", "EXC MON WED 1400-1600". */
 export function hoursInText(text: string): { when: 'only' | 'except'; schedule: string } | null {
-  const body = normalize(text).split(' RMK')[0]
-  const days = '(?:DLY|DIARIAMENTE|(?:MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SAB|DOM)\\b)'
-  const m = new RegExp(` (?:CLSD|NAVBL|BLOCKED)\\b.*? (EXC )?((?:${days}[A-Z\\d ,-]*?)?\\b\\d{4}-\\d{4}(?: \\d{4}-\\d{4})*)(?=[ .,;]|$)`).exec(body)
+  const body = inEnglish(normalize(text).split(' RMK')[0]).replace(/ EXC (?:DE|DAS|DOS|AOS|ON|NOS|NAS) /g, ' EXC ')
+  const days = '(?:DLY|(?:MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SAB|DOM)\\b)'
+  const find = (t: string, between: string) => new RegExp(` (?:CLSD|NAVBL|BLOCKED)\\b${between} (EXC )?((?:${days}[A-Z\\d ,-]*?)?\\b\\d{4}-\\d{4}(?: \\d{4}-\\d{4})*)(?=[ .,;]|$)`).exec(t)
+  // "De 0300 a 0800" and "from 03:00 to 08:00", in the same sentence.
+  const hour = '((?:[01]\\d|2[0-4])[0-5]\\d)(?:Z| ?UTC)?', range = new RegExp(`(?: (?:FM|DE|DAS|BTN))?(?: (?:AS|LAS))? ${hour} ?(?:-|A|AS|TO|UNTIL|Y|E|AND)(?: (?:AS|LAS))? ?${hour}(?=[ .,;]|$)`, 'g')
+  const m = find(body, '.*?') ?? find(body.replace(/\b(\d\d):(\d\d)\b/g, '$1$2').replace(range, ' $1-$2'), '[^.;]*?')
   return m && { when: m[1] ? 'except' : 'only', schedule: m[2] }
 }

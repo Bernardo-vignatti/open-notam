@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { statusAt } from '../src/shared/notam/active.ts'
-import { readClosures } from '../src/shared/notam/closures.ts'
+import { hoursInText, readClosures } from '../src/shared/notam/closures.ts'
 import { parsePasted, parseTime } from '../src/shared/notam/parse.ts'
 import { covers, parseSchedule } from '../src/shared/notam/schedule.ts'
+import { readSites, worksIn } from '../src/shared/notam/works.ts'
 import type { Closure, Notam } from '../src/shared/types.ts'
 
 const at = (s: string) => Date.parse(`${s}Z`)
@@ -137,7 +138,49 @@ describe('closure texts', () => {
   })
 })
 
+/** Sentences in the usual wording of Latin American notices, in Spanish and Portuguese. */
+const latin = JSON.parse(readFileSync('tests/fixtures/latin-america.json', 'utf8')) as Record<string, { text: string; closed: string[]; works?: string }[]>
+
+describe('notices of Latin America', () => {
+  it.each(Object.values(latin).flat())('$text', ({ text, closed, works }) => {
+    expect(read(text)).toEqual(closed)
+    expect(worksIn(text)).toBe(works ?? null)
+  })
+  it('know "and" from the taxiways Y and E', () => {
+    for (const [text, names] of [['TWY A Y B CERRADAS', 'A B'], ['TWY Y CERRADA', 'Y'], ['TWY Y Y Z CERRADAS', 'Y Z'], ['TWY D, E Y F CERRADAS', 'D E F'], ['TWY E E F FECHADAS', 'E F'], ['TWY X Y Z CLSD', 'X Y Z'], ['TWY Z Y X CLSD', 'Z Y X'], ['TWY A Y B CLSD WIP', 'A B']]) expect(readClosures(text).map((c) => c.name).join(' '), text).toBe(names)
+  })
+  it('have things in the way', () => {
+    expect(readSites('AERONAVE INMOVILIZADA EN CALLE DE RODAJE B')).toEqual([{ kind: 'blocked', at: null, wide: true }])
+    expect(readSites('BACHES EN CALLE DE RODAJE B')).toEqual([{ kind: 'blocked', at: null, hole: true }])
+    // "Grúa" is any crane in Spanish, and a tower crane in Portuguese.
+    expect(readSites('GRUA EN PROXIMIDADES DE PISTA 10, ALTURA 25 M').map((s) => s.tower)).toEqual([undefined])
+    expect(readSites('GRUA TORRE EN PROXIMIDADES DE PISTA 10').map((s) => s.tower)).toEqual([true])
+  })
+})
+
+it('a stretch may start or end at taxiway A', () => {
+  for (const text of ['TWY F BTN TWY A AND TWY C CLSD', 'TWY F CLSD BTN TWY A AND TWY C', 'TWY F FECHADA ENTRE A TWY A E A TWY C']) expect(read(text), text).toEqual(['taxiway | F | taxiway A to taxiway C'])
+})
+it('a holding point of a runway, or the way to it, is not the runway', () => {
+  expect(read('HOLDING POINT RWY 10 CLSD')).toEqual([])
+  expect(read('ACCESS TO RWY 10 VIA TWY C CLSD')).toEqual(['taxiway | C'])
+})
+
 describe('hours', () => {
+  it.each([
+    ['RWY 10/28 CERRADA DIARIAMENTE DE 0300 A 0800 UTC', 'only', 'DLY 0300-0800'], ['RWY 10/28 CERRADA LUN A VIE 0300-0800', 'only', 'MON A FRI 0300-0800'], ['RWY 10/28 CERRADA EXCEPTO LUN MAR MIE 1400-1600', 'except', 'MON TUE WED 1400-1600'],
+    ['TWY B FECHADA DE SEGUNDA A SEXTA DAS 03:00 AS 08:00', 'only', 'MON A FRI 0300-0800'], ['PISTA 10/28 CERRADA 15 MAR 0300-0800', 'only', '0300-0800'], ['RWY 06/24 CLSD FM 1140 UNTIL 1430', 'only', '1140-1430'],
+  ])('%s', (text, when, schedule) => {
+    expect(hoursInText(text)).toEqual({ when, schedule })
+    expect(parseSchedule(schedule)).not.toBeNull()
+  })
+  it('of another sentence are not when it is closed', () => {
+    expect(hoursInText('AD CLSD. AD AVBL FOR EMERG ONLY BTN 0730 AND 1630')).toBeNull()
+  })
+  it('have the days in Spanish, and MAR is March next to a number', () => {
+    expect(parseSchedule('LUN MAR MIE 0900-1200')![0].weekdays).toEqual([1, 2, 3])
+    expect(parseSchedule('MAR 10-20 0900-1200')![0].dates).toEqual([[310, 320]])
+  })
   it('may pass midnight, and belong to the day they start', () => {
     const rules = parseSchedule('FRI 2200-0500')!
     expect(['2027-01-01T23:00', '2027-01-02T04:59', '2027-01-02T05:00', '2027-01-01T04:00'].map((t) => covers(rules, at(t)))).toEqual([true, true, false, false]) // 1 January is a Friday

@@ -3,7 +3,7 @@
 
 const MONTHS: Record<string, number> = {
   JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12,
-  FEV: 2, ABR: 4, MAI: 5, AGO: 8, SET: 9, OUT: 10, DEZ: 12,
+  FEV: 2, ABR: 4, MAI: 5, AGO: 8, SET: 9, OUT: 10, DEZ: 12, ENE: 1, DIC: 12,
 }
 const DAYS: Record<string, number> = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, DOM: 0, SEG: 1, TER: 2, QUA: 3, QUI: 4, SEX: 5, SAB: 6 }
 const DAY = 86_400_000
@@ -18,12 +18,22 @@ export interface Rule {
   except: [Date4, Date4][]
 }
 
+const WEEK: [RegExp, string][] = [
+  [/\b(?:LUN|LUNES|SEGUNDAS?(?:-FEIRAS?)?)\b/g, 'MON'], [/\b(?:MARTES|TERCAS?(?:-FEIRAS?)?)\b/g, 'TUE'], [/\b(?:MIE|MIERCOLES|QUARTAS?(?:-FEIRAS?)?)\b/g, 'WED'], [/\b(?:JUE|JUEVES|QUINTAS?(?:-FEIRAS?)?)\b/g, 'THU'],
+  [/\b(?:VIE|VIERNES|SEXTAS?(?:-FEIRAS?)?)\b/g, 'FRI'], [/\bSABADOS?\b/g, 'SAT'], [/\bDOMINGOS?\b/g, 'SUN'], [/\b(?:DIARIAMENTE|DAILY|DIARIO|TODOS (?:LOS |OS )?DIAS)\b/g, 'DLY'],
+]
+/** The days of the week in Spanish, and written in full. MAR is a day next to the others, and March anywhere else. */
+export function inEnglish(text: string): string {
+  const t = /\b(?:LUN|MIE|JUE|VIE)\b/.test(text) ? text.replace(/(\d )?\bMAR\b(?! ?\d{1,2}\b)/g, (all, day?: string) => (day ? all : 'TUE')) : text
+  return WEEK.reduce((out, [from, to]) => out.replace(from, to), t)
+}
+
 const WORDS = /\d{4}-\d{4}|[A-Z]+|\d+|-/y
 
 function words(text: string): string[] | null {
-  const clean = text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/\b(DIARIAMENTE|DAILY|DIARIO)\b/g, 'DLY').replace(/\b(EXCETO|EXCEPT)\b/g, 'EXC')
-    .replace(/\s*(?:\b(?:TIL|TILL|TO|ATE|A)\b)\s*/g, '-').replace(/\b(E|AND)\b/g, ' ').replace(/[,;.]/g, ' ').replace(/\s*-\s*/g, '-')
+  const clean = inEnglish(text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+    .replace(/\b(EXCETO|EXCEPT|EXCEPTO)\b/g, 'EXC')
+    .replace(/\s*(?:\b(?:TIL|TILL|TO|ATE|A|AL|HASTA)\b)\s*/g, '-').replace(/\b(E|Y|AND)\b/g, ' ').replace(/[,;.]/g, ' ').replace(/\s*-\s*/g, '-')
   const out: string[] = []
   for (let i = 0; i < clean.length;) {
     if (/\s/.test(clean[i])) { i++; continue }
