@@ -10,7 +10,11 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Obra numa taxiway: uma escavadeira cava um buraco, o caminhão cheio sai, o vazio encosta de ré no lugar dele, e o primeiro descarrega num monte enquanto pessoas trabalham e andam em volta"><br><b>Canteiro trabalhando</b><br>A escavadeira enche um caminhão enquanto o outro descarrega, e depois eles trocam. Rolos vão e voltam, e as pessoas cavam, medem, sinalizam e andam pela obra. Toda máquina trabalhando tem alguém na cabine, e o que não está em uso fica estacionado, vazio e com as luzes apagadas. Aqui está um pouco mais de duas vezes mais rápido.</td>
+<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Obra numa taxiway: uma escavadeira cava um buraco, o caminhão cheio sai, o vazio encosta de ré no lugar dele, e o primeiro descarrega num monte enquanto pessoas trabalham e andam em volta"><br><b>Canteiro trabalhando</b><br>A escavadeira enche um caminhão enquanto o outro descarrega, e depois eles trocam. Rolos vão e voltam, as pessoas cavam, medem, sinalizam e andam pela obra, e o que não está em uso fica estacionado, com as luzes apagadas. Aqui está um pouco mais de duas vezes mais rápido.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/crew.jpg" alt="Alguém nas alavancas de uma escavadeira, visto pelo vidro da cabine, enquanto um caminhão descarrega atrás"><br><b>Gente na cabine</b><br>Quem dirige ou cava tem as duas mãos no volante ou nas alavancas, e olha em volta.</td>
+<td width="50%" valign="top"><img src="docs/parked.jpg" alt="Um basculante estacionado com a cabine vazia, e um carrinho de aeroporto passando com alguém ao volante"><br><b>Ninguém no que está parado</b><br>O que não está em uso fica desligado e vazio.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones em volta de um buraco numa taxiway, com a caminhonete de operações ao lado"><br><b>Algo no caminho</b><br>Um buraco, cones em volta e a equipe do aeroporto.</td>
@@ -18,7 +22,7 @@
 </tr>
 <tr>
 <td valign="top"><img src="docs/cleaning.jpg" alt="Três varredoras vão e voltam por uma pista fechada, atrás de um tapume e de cones"><br><b>Limpeza</b><br>As varredoras passam pela pista quando o aviso fala de limpeza ou de borracha.</td>
-<td valign="top"><img src="docs/painting.jpg" alt="Um caminhão de pintura numa pista fechada, com a faixa branca que acabou de pintar atrás dele, cones e pessoas medindo"><br><b>Faixas novas</b><br>O caminhão de pintura deixa a faixa pronta para trás: branca na pista, amarela na taxiway.</td>
+<td valign="top"><img src="docs/painting.jpg" alt="Um caminhão de pintura numa pista fechada, com alguém no comando na parte de trás, a faixa branca que acabou de pintar, e pessoas trabalhando ao lado"><br><b>Faixas novas</b><br>O caminhão de pintura deixa a faixa pronta para trás: branca na pista, amarela na taxiway.</td>
 </tr>
 <tr>
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo"><br><b>Luzes</b><br>Os sinalizadores funcionam como os de verdade: espelho que gira, estrobo, LEDs que se revezam. Os faróis acendem à noite.</td>

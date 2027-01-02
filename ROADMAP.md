@@ -10,7 +10,11 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Works on a taxiway: an excavator digs a hole, the full lorry drives off, the empty one backs in to take its place, and the first one tips on a heap while people work and walk about"><br><b>A site at work</b><br>The excavator fills a lorry while the other one tips, and then they swap. Rollers go back and forth, people dig, measure, signal and walk about. Every machine at work has somebody in the cab, and what is not in use is parked, empty and with its lamps off. Here it goes a little over twice as fast.</td>
+<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Works on a taxiway: an excavator digs a hole, the full lorry drives off, the empty one backs in to take its place, and the first one tips on a heap while people work and walk about"><br><b>A site at work</b><br>The excavator fills a lorry while the other one tips, and then they swap. Rollers go back and forth, people dig, measure, signal and walk about, and what is not in use is parked with its lamps off. Here it goes a little over twice as fast.</td>
+</tr>
+<tr>
+<td width="50%" valign="top"><img src="docs/crew.jpg" alt="An operator at the levers of an excavator, seen through the glass of the cab, while a lorry tips behind it"><br><b>Somebody in the cab</b><br>Whoever drives or digs has both hands on the wheel or the levers, and looks around.</td>
+<td width="50%" valign="top"><img src="docs/parked.jpg" alt="A parked tipper with an empty cab, and an airport cart with a driver going by"><br><b>Nobody in what is parked</b><br>What is not in use is switched off and empty.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones around a hole in a taxiway, with the operations car beside them"><br><b>Something in the way</b><br>A hole, cones around it and the airport's crew.</td>
@@ -18,7 +22,7 @@
 </tr>
 <tr>
 <td valign="top"><img src="docs/cleaning.jpg" alt="Three sweepers go up and down a closed runway, behind a fence and cones"><br><b>Cleaning</b><br>Sweepers go along the runway when the notice speaks of cleaning or rubber.</td>
-<td valign="top"><img src="docs/painting.jpg" alt="A line-marking truck on a closed runway, with the white line it has just painted behind it, cones and people who measure"><br><b>Fresh lines</b><br>The paint truck leaves them behind it: white on runways, yellow on taxiways.</td>
+<td valign="top"><img src="docs/painting.jpg" alt="A line-marking truck on a closed runway, with somebody at the controls on its back, the white line it has just painted, and people at work beside it"><br><b>Fresh lines</b><br>The paint truck leaves them behind it: white on runways, yellow on taxiways.</td>
 </tr>
 <tr>
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace"><br><b>Lights</b><br>Warning lamps work as the real ones do: a mirror that turns, a flash tube, LEDs in turns. Headlights come on at night.</td>
