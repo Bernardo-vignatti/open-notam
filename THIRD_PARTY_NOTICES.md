@@ -7,6 +7,7 @@
 - **Electron and other packages**, only in the window used for development: MIT, ISC and BSD licenses. The full texts come with it, in `resources/licenses`. Electron's Chromium brings `LICENSES.chromium.html`.
 - **OurAirports**: the runways of the fake simulator, public domain. https://ourairports.com/data/
 - **DECEA**: the notices in `tests/fixtures/decea-supplements.json` are official texts from the AIP supplements at https://aisweb.decea.mil.br/, in force on 31 December 2026. Contact details were left out.
+- **DGAC of Chile**: the notices under `chile` in `tests/fixtures/latin-america.json` are official texts from the public page at https://aipchile.dgac.gob.cl/, in force on 2 January 2027. Names and contact details were left out.
 - **MakeHuman**: the base body, its shapes and its bones, which the people in the 3D models start from. CC0 1.0 (public domain). Only this data is used, and none of the program's code. https://github.com/makehumancommunity/makehuman
 
 The world map in `docs/` was drawn from [Natural Earth](https://www.naturalearthdata.com/) (public domain), via world-atlas (ISC).

@@ -73,9 +73,20 @@ const WORDS: [RegExp, string][] = [
   [/\b(\d+) ?(?:METROS|METRES|METERS|METER|MTS)\b/g, '$1M'], [/\b(FST|LAST) (\d+) M\b/g, '$1 $2M'],
 ]
 
+const SHUTS = /\b(?:CLSD|CLOSED|CERRAD[AO]S?|FECHAD[AO]S?|INTERDITAD[AO]S?|NAVBL|(?:NOT|NAO) (?:AVBL|AVAILABLE|DISPONIVE(?:L|IS))|FUERA DE SERVICIO|FORA DE SERVICO)\b/
+const PLACE = /^\s*(?:RWY|RUNWAY|PISTA|TWY|TAXI|CALLES? DE|RODAJE|(?:ACFT |AIRCRAFT |PRKG |PARKING )?(?:STAND|BAY)|GATE|BOX|POSICION|PUESTO|POSICAO|POSICOES|APN|APRON|PATIO|PLATAFORMA|PRKG|CIERRE|FECHAMENTO)/
+/** Two notices pasted one under the other, with an empty line between them and no dot. Some notices have empty lines in the middle of a sentence. */
+function apart(text: string): string {
+  return text.split(/\r?\n\s*\n/).reduce((all, part, i, parts) => {
+    const last = parts[i - 1]
+    const ends = SHUTS.test(last) && PLACE.test(part) && !/(?:[.,;:/(-]|\b(?:AND|Y|E|OR|TO|OF|ON|BTN|FM|FOR|WITH|DUE|DE|DA|DO|POR|ENTRE|DESDE|HASTA))\s*$/.test(last)
+    return `${all}${ends ? '.' : ''}\n${part}`
+  })
+}
+
 /** One vocabulary for everything that reads notices: RWY, TWY, APN, STAND, AD, THR, INT, CLSD, NAVBL (not available), AVBL, OPN, BTN, FM, AND, EXC, DUE. */
 export function normalize(text: string): string {
-  let t = ` ${text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/X-RAY/g, 'XRAY').replace(/\bN ?[°º] ?/g, 'NR ').replace(/\bNO AVBL\b/g, 'NAVBL')} `
+  let t = ` ${apart(text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/X-RAY/g, 'XRAY').replace(/\bN ?[°º] ?/g, 'NR ').replace(/\bNO AVBL\b/g, 'NAVBL'))} `
     // "CLSD.TWY B" and "17AND 18" miss a space.
     .replace(/([A-Z]{3,})\.(?=[A-Z]{2})/g, '$1. ').replace(/(\d)(?=(?:AND|THRU|NOT|CLSD|CLOSED)\b)/g, '$1 ').replace(/\)(?=[A-Z])/g, ') ')
     // A list with one item on each line.

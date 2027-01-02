@@ -264,6 +264,12 @@ function whereAfter(after: string): Between | undefined {
   return undefined
 }
 
+/** How many words say where, right after CLSD: "BTN TWY B AND TWY C". */
+function whereLength(all: string[]): number {
+  const s = all[0] === 'BTN' ? stretchAt(all, 1, words('AND TO UNTIL THRU -'), true) : all[0] === 'FM' ? stretchAt(all, 1, words('TO UNTIL THRU'), false) : null
+  return s?.next ?? 0
+}
+
 export function readClosures(text: string): Closure[] {
   const found: Closure[] = []
   const put = (places: Place[], after: string) => {
@@ -294,10 +300,11 @@ export function readClosures(text: string): Closure[] {
     for (let i = 0; i + 2 < pieces.length; i += 2) {
       const before = pieces[i], closing = pieces[i + 1], after = pieces[i + 2], last = i + 4 >= pieces.length
       if (/\b(?:NOT|NAO|NO LONGER)$/.test(before)) continue
-      const { places, bare } = placesIn(split(before)), named = places.filter((p) => p.name !== '?')
+      // "TWY A CLSD BTN TWY B AND TWY C STAND 5 CLSD": the stretch belongs to TWY A.
+      const all = split(before), next = split(after), { places, bare } = placesIn(i ? all.slice(whereLength(all)) : all), named = places.filter((p) => p.name !== '?')
       // "TWY A LGT NAVBL" is about the lights, and one direction of a runway may be out of use while the other is fine.
       if (closing !== 'CLSD' && (!bare || !named.length || named.some((p) => p.kind === 'aerodrome' || (p.kind === 'runway' && !p.part && !p.name.includes('/'))))) continue
-      if (places.length) put(places, last ? after : after.replace(/ (?:RWY|TWY|STAND|APN|AD) .*/, ''))
+      if (places.length) put(places, last ? after : next.slice(0, whereLength(next)).join(' ') || after.replace(/ (?:RWY|TWY|STAND|APN|AD) .*/, ''))
       // "CLSD RWY 10/28".
       else if (closing === 'CLSD' && last && /^ (?:PORTION OF )?(?:RWY|TWY|STAND|APN|AD) /.test(after)) put(placesIn(split(after.split(/ (?:DUE|FOR|PARA|EXC) /)[0])).places, / (?:FOR|PARA|EXC) .*/.exec(after)?.[0] ?? '')
     }

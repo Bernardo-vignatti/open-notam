@@ -161,6 +161,15 @@ describe('notices of Latin America', () => {
 it('a stretch may start or end at taxiway A', () => {
   for (const text of ['TWY F BTN TWY A AND TWY C CLSD', 'TWY F CLSD BTN TWY A AND TWY C', 'TWY F FECHADA ENTRE A TWY A E A TWY C']) expect(read(text), text).toEqual(['taxiway | F | taxiway A to taxiway C'])
 })
+it('what limits a stretch is not closed by the next closure', () => {
+  expect(read('TWY B CLSD BTN TWY C AND TWY D STAND 5 CLSD')).toEqual(['taxiway | B | taxiway C to taxiway D', 'stand | 5'])
+  expect(read('TWY A CLSD BTN TWY A19 AND STAND F09, TWY A18 CLSD')).toEqual(['taxiway | A | apron ? to apron ?', 'taxiway | A18'])
+})
+it('an empty line ends a notice, unless it is in the middle of a sentence', () => {
+  expect(read('CALLE DE RODAJE B CERRADA POR REPAVIMENTACION\n\nPOSICIONES 5 AL 6 CERRADAS')).toEqual(['taxiway | B', 'stand | 5', 'stand | 6'])
+  expect(read('TWY A CLSD BTN TWY B AND\n\nTWY C')).toEqual(['taxiway | A | taxiway B to taxiway C'])
+  expect(read('STAND 8,\n\nSTAND 10\n\nCLSD')).toEqual(['stand | 8', 'stand | 10'])
+})
 it('a holding point of a runway, or the way to it, is not the runway', () => {
   expect(read('HOLDING POINT RWY 10 CLSD')).toEqual([])
   expect(read('ACCESS TO RWY 10 VIA TWY C CLSD')).toEqual(['taxiway | C'])
