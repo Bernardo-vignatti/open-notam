@@ -17,10 +17,14 @@
 <td width="50%" valign="top"><img src="docs/works.jpg" alt="Obra de drenagem numa taxiway fechada, com vala, tubos, escavadeira e trabalhadores"><br><b>Obras que seguem o aviso</b><br>Cada tipo tem a sua cena, e ela avança com os dias.</td>
 </tr>
 <tr>
+<td valign="top"><img src="docs/cleaning.jpg" alt="Três varredoras, uma atrás da outra, limpam uma pista fechada"><br><b>Limpeza</b><br>As varredoras passam pela pista quando o aviso fala de limpeza ou de borracha.</td>
+<td valign="top"><img src="docs/painting.jpg" alt="Um caminhão de pintura numa pista fechada, com a faixa branca que acabou de pintar atrás dele, cones e pessoas medindo"><br><b>Faixas novas</b><br>O caminhão de pintura deixa a faixa pronta para trás: branca na pista, amarela na taxiway.</td>
+</tr>
+<tr>
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo"><br><b>Luzes</b><br>Os sinalizadores funcionam como os de verdade: espelho que gira, estrobo, LEDs que se revezam. Os faróis acendem à noite.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio: caminhonete, van, guindaste, caminhão, rolo, X iluminado, pá carregadeira, escavadeira, torre de iluminação e pessoas trabalhando"><br><b>54 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio no fim da tarde: caminhonete, carrinho de aeroporto, minicarregadeira, mini escavadeira, caminhão de pintura, caminhões, varredora, betoneira, pá carregadeira, guindastes e pessoas"><br><b>54 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
 </tr>
 </table>
 

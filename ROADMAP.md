@@ -17,10 +17,14 @@
 <td width="50%" valign="top"><img src="docs/works.jpg" alt="Drainage works on a closed taxiway, with a trench, pipes, an excavator and workers"><br><b>Works that follow the notice</b><br>Each kind has its own scene, and it moves on with the days.</td>
 </tr>
 <tr>
+<td valign="top"><img src="docs/cleaning.jpg" alt="Three sweepers, one behind the other, clean a closed runway"><br><b>Cleaning</b><br>Sweepers go along the runway when the notice speaks of cleaning or rubber.</td>
+<td valign="top"><img src="docs/painting.jpg" alt="A line-marking truck on a closed runway, with the white line it has just painted behind it, cones and people who measure"><br><b>Fresh lines</b><br>The paint truck leaves them behind it: white on runways, yellow on taxiways.</td>
+</tr>
+<tr>
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace"><br><b>Lights</b><br>Warning lamps work as the real ones do: a mirror that turns, a flash tube, LEDs in turns. Headlights come on at night.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron: pickup, van, crane, dump truck, roller, lighted X, wheel loader, excavator, light tower and people at work"><br><b>54 models</b><br>All made for this project, with no brands. Others are on the way.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron at the end of the day: pickup, airport cart, small loader, small excavator, paint truck, lorries, sweeper, concrete mixer, wheel loader, cranes and people"><br><b>54 models</b><br>All made for this project, with no brands. Others are on the way.</td>
 </tr>
 </table>
 
