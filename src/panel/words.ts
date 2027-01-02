@@ -67,13 +67,17 @@ function span(ms: number): string {
 export function whenOf({ notam, status, next }: NotamView, now: number): string {
   if (status === 'over') return t('Over')
   if (status === 'unclear') return t('Hours not understood')
+  if (status === 'active' && next === null) {
+    if (notam.from === null && notam.to === null) return t('No dates in the text, so it counts as in force')
+    if (notam.estimated && notam.to !== null) return now > notam.to ? t('In force until it is cancelled') : t('Until about {time} UTC, or until it is cancelled', { time: moment(notam.to, now) })
+  }
   const at = next ?? (status === 'active' ? notam.to : notam.from)
   if (at === null) return status === 'active' ? t('Active, with no end date') : t('Not now')
   return status === 'active' ? t('Until {time} UTC, {left} left', { time: moment(at, now), left: span(at - now) }) : t('From {time} UTC, in {left}', { time: moment(at, now), left: span(at - now) })
 }
 
 /** The whole time it is valid, from item B to item C. */
-export const periodOf = ({ from, to }: NotamView['notam'], now: number) => t('From {from} to {to}', { from: from === null ? '?' : moment(from, now), to: to === null ? t('no end date') : moment(to, now) })
+export const periodOf = ({ from, to, estimated }: NotamView['notam'], now: number) => t('From {from} to {to}', { from: from === null ? '?' : moment(from, now), to: to === null ? t('no end date') : estimated ? t('{time} (estimated)', { time: moment(to, now) }) : moment(to, now) })
 
 /** How things look on the map, and how the list says how many there are. */
 export type Paint = 'x' | 'block' | 'crane' | 'machine' | 'crew' | 'dug'

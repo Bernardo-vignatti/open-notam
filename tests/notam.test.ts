@@ -318,3 +318,102 @@ describe('a notice that ends another', () => {
     for (const order of [both, [...both].reverse()]) expect(parsePasted(order.join('\n\n')).map((n) => n.text)).toEqual(['TWY C CLSD'])
   })
 })
+
+describe('an end that is only estimated', () => {
+  const one = (place: string, c: string) => parsePasted(`(A0001/27 NOTAMN\nA) ${place} B) 2701010000 C) ${c}\nE) RWY 10/28 CLSD)`)[0]
+  const status = (place: string, c: string, when: string) => statusAt(one(place, c), at(when))
+
+  it('does not end the notice: somebody has to cancel it', () => {
+    expect(one('SBGR', '2701100000 EST')).toMatchObject({ to: at('2027-01-10T00:00'), estimated: true })
+    expect(status('SBGR', '2701100000 EST', '2027-01-10T00:01')).toBe('active')
+    expect(status('SBGR', '2701100000', '2027-01-10T00:01')).toBe('over')
+  })
+  it('ends it in the United States', () => {
+    for (const place of ['KJFK', 'PHNL', 'TJSJ']) expect([status(place, '2701092359 EST', '2027-01-09T23:00'), status(place, '2701092359 EST', '2027-01-10T00:01')], place).toEqual(['active', 'over'])
+  })
+  it('still follows the hours of the day', () => {
+    const [n] = parsePasted('(A0001/27 NOTAMN\nA) SBGR B) 2701010000 C) 2701100000 EST\nD) DLY 0300-0900\nE) RWY 10/28 CLSD)')
+    expect(['2027-01-12T05:00', '2027-01-12T10:00'].map((t) => statusAt(n, at(t)))).toEqual(['active', 'later'])
+  })
+})
+
+describe('what a notice is about', () => {
+  it('is every airport of item A', () => {
+    expect(parsePasted('(A0001/27 NOTAMN\nA) SBGR SBSP/SBKP B) 2701010000 C) PERM\nE) TWY A CLSD)').map((n) => [n.id, n.icao])).toEqual([['A0001/27', 'SBGR'], ['A0001/27', 'SBSP'], ['A0001/27', 'SBKP']])
+    expect(parsePasted('A) SBGR GUARULHOS INTL B) 2701010000 C) PERM\nE) TWY A CLSD').map((n) => n.icao)).toEqual(['SBGR'])
+  })
+  it('is not the notice of another country with the same number', () => {
+    const text = '(A0100/27 NOTAMN\nA) SBGR B) 2701010000 C) PERM\nE) TWY A CLSD)\n\n(A0200/27 NOTAMR A0100/27\nA) SAEZ B) 2701010000 C) PERM\nE) TWY B CLSD)'
+    expect(parsePasted(text).map((n) => n.id)).toEqual(['A0100/27', 'A0200/27'])
+  })
+  it('goes on after an empty line, and after a taxiway that looks like an item', () => {
+    const text = '(A0001/27 NOTAMN\nA) RJTT B) 2701010000 C) PERM\nE) TWY N(BTN N2 AND F),TWY P BTN A AND D)\n\nCLSD DUE TO CONST\nF) SFC G) UNL)\n\n(A0002/27 NOTAMN\nA) RJTT B) 2701010000 C) PERM\n\nE) TWY C CLSD)'
+    expect(parsePasted(text).map((n) => n.text)).toEqual(['TWY N(BTN N2 AND F),TWY P BTN A AND D) CLSD DUE TO CONST', 'TWY C CLSD'])
+  })
+})
+
+// The same three notices as each kind of briefing writes them. The texts are made up, in the shapes that the briefings have.
+describe('notices copied from other briefings', () => {
+  const now = at('2027-01-10T12:00'), read = (text: string) => parsePasted(text, '', now).map((n) => [n.id, n.icao, n.from, n.to, !!n.estimated, n.schedule, n.text])
+  const from = at('2027-01-01T10:00'), to = at('2027-01-31T23:59')
+
+  it('with the dates after the text, and when it was written', () => {
+    expect(read(`SBGR   GUARULHOS INTL
+A0011/27 - TWY C CLSD. 01 JAN 10:00 2027 UNTIL 31 JAN 23:59 2027. CREATED:
+30 DEC 14:00 2026
+A0012/27 - RWY 10R/28L CLSD DUE WIP. 01 JAN 10:00 2027 UNTIL 31 JAN 23:59 2027 ESTIMATED.
+CREATED: 30 DEC 14:00 2026
+
+SBSP   CONGONHAS
+A0013/27 - TWY H CLSD. 01 JAN 10:00 2027 UNTIL UFN. CREATED: 30 DEC 14:00 2026`)).toEqual([
+      ['A0011/27', 'SBGR', from, to, false, '', 'TWY C CLSD.'],
+      ['A0012/27', 'SBGR', from, to, true, '', 'RWY 10R/28L CLSD DUE WIP.'],
+      ['A0013/27', 'SBSP', from, null, false, '', 'TWY H CLSD.'],
+    ])
+  })
+  it('with the dates before the text, and hours in a line of their own', () => {
+    expect(read(`SBGR/GRU GUARULHOS INTL
+-----------------------
+1A0011/27 VALID: 01-JAN-27 1000 - 31-JAN-27 2359
+TWY C CLSD DUE WIP
+
+1A0012/27 VALID: 01-JAN-27 1000 - UFN
+DAILY 0300-0900
+RWY 10R/28L CLSD
+
+KJFK/JFK NEW YORK
+-----------------------
+1A0013/27 VALID: 01-JAN-27 1000 - 31-JAN-27 2359 EST
+TWY B CLSD`)).toEqual([
+      ['A0011/27', 'SBGR', from, to, false, '', 'TWY C CLSD DUE WIP'],
+      ['A0012/27', 'SBGR', from, null, false, 'DAILY 0300-0900', 'RWY 10R/28L CLSD'],
+      ['A0013/27', 'KJFK', from, to, false, '', 'TWY B CLSD'],
+    ])
+  })
+  it('with the number at the end', () => {
+    const one = (id: string, twy: string) => `Q) EGTT/QMXLC/IV/M/A/000/999/5128N00027W005\nA) EGLL\nB) FROM: 27/01/01 10:00C) TO: 27/01/31 23:59 EST\nE) TWY ${twy} CLSD\n${id}`
+    expect(read(`${one('A0011/27', 'B')}\n\n${one('A0012/27', 'C')}`)).toEqual([['A0011/27', 'EGLL', from, to, true, '', 'TWY B CLSD'], ['A0012/27', 'EGLL', from, to, true, '', 'TWY C CLSD']])
+  })
+  it.each([
+    ['01/01/2027 10:00', '31/01/2027 23:59'], ['01/01/27 1000', '31/01/27 2359'], ['27/01/01 10:00', '27/01/31 23:59'], ['2027-01-01 10:00', '2027-01-31 23:59'], ['2027-01-01T10:00Z', '2027-01-31T23:59Z'],
+    ['202701011000', '202701312359'], ['1 JAN 2027 10:00', '31 JAN 2027 23:59'], ['01JAN27 1000Z', '31JAN27 2359Z'], ['Jan 1, 2027 at 1000 UTC', 'Jan 31, 2027 at 2359 UTC'], ['01 ENE 2027 10:00', '31 ENE 2027 23:59'],
+  ])('with a date like %s', (b, c) => {
+    const wanted = [['#1', 'SBGR', from, to, false, '', 'TWY C CLSD']]
+    expect(read(`A) SBGR B) ${b} C) ${c}\nE) TWY C CLSD`), 'in the items').toEqual(wanted)
+    for (const text of [`TWY C CLSD\nFrom ${b} to ${c}`, `TWY C CLSD DE ${b} ATÉ ${c}`, `VALID: ${b} - ${c}\nTWY C CLSD`, `TWY C CLSD\nEffective: ${b}\nExpires: ${c}`]) expect(read(`SBGR\n${text}`), text).toEqual(wanted)
+  })
+  it('with the month first in the United States, and the day first elsewhere', () => {
+    const when = (place: string) => parsePasted(`A) ${place} B) 02/03/2027 1000 C) 04/05/2027 1000\nE) TWY C CLSD`)[0]
+    expect([when('KJFK').from, when('SBGR').from]).toEqual([at('2027-02-03T10:00'), at('2027-03-02T10:00')])
+  })
+  it('without taking the date of a chart for the one of the notice', () => {
+    const text = 'RWY 35R CLSD. REF AIP SUP 8/23 EFFECTIVE FROM 23 MAR 2023 UNTIL 02 NOV 2023, PAGE 4'
+    expect(read(text)).toEqual([['#1', '', null, null, false, '', text]])
+  })
+  it('without taking a word for an airport', () => {
+    expect(read('(A0011/27 NOTAMN\nA) SBGR B) 2701011000 C) 2701312359\nE) TWY C CLSD\n)\nNNNN\n\n(A0012/27 NOTAMN\nB) 2701011000 C) 2701312359\nE) TWY D CLSD)').map((n) => n.slice(0, 2))).toEqual([['A0011/27', 'SBGR'], ['A0012/27', '']])
+  })
+  it('leaves hours alone when the line before asks for them', () => {
+    expect(read('SBGR\nTWY C CLSD EXC\nMON 0300-0900')).toEqual([['#1', 'SBGR', null, null, false, '', 'TWY C CLSD EXC MON 0300-0900']])
+  })
+})

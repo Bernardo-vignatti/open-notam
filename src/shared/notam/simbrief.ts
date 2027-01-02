@@ -1,5 +1,5 @@
 import type { Notam, Plan, Point } from '../types.ts'
-import { parsePasted, parseTime } from './parse.ts'
+import { ofFAA, parsePasted, parseTime } from './parse.ts'
 
 type Json = Record<string, unknown>
 /** SimBrief comes from XML: one item is not in a list, and an empty field is an empty object. */
@@ -15,14 +15,15 @@ const time = (v: unknown): number | null => {
 
 function notam(n: Json, airport: string): Notam[] {
   const icao = text(n.location_icao) || text(n.icao_id) || airport, id = text(n.notam_id)
-  // The original message says it all. The separate fields fill what it does not.
-  const raw = /\bE\)\s/.test(text(n.notam_raw)) ? parsePasted(text(n.notam_raw), icao)[0] : undefined
+  // The original message says it all. The separate fields fill what it does not. When it is about more than one airport, SimBrief lists it under each of them.
+  const all = /\bE\)\s/.test(text(n.notam_raw)) ? parsePasted(text(n.notam_raw), icao) : [], raw = all.find((x) => x.icao === icao) ?? all[0]
   const words = raw?.text ?? text(n.notam_text).replace(/\s+/g, ' ')
   if (!words) return []
   return [{
     id: raw && !raw.id.startsWith('#') ? raw.id : id || '#', icao, text: words,
     from: raw?.from ?? time(n.date_effective ?? n.notam_effective_dtg),
     to: raw ? raw.to : time(n.date_expire ?? n.notam_expire_dtg),
+    ...((raw ? raw.estimated : text(n.date_expire_is_estimated) === '1' && !ofFAA(icao)) ? { estimated: true } : {}),
     schedule: raw?.schedule || text(n.notam_schedule),
   }]
 }

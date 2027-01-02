@@ -37,7 +37,7 @@ Também há guindastes na coordenada do aviso, e cones em volta de um buraco ou 
 ## Simples de propósito
 
 - **Nada para instalar.** Uma pasta na Community e um painel na barra do jogo.
-- **Nunca pede chave de API.** Ele usa o seu plano do SimBrief, só com o nome de usuário, ou um aviso colado, em português, espanhol ou inglês. Também no formato da FAA.
+- **Nunca pede chave de API.** Ele usa o seu plano do SimBrief, só com o nome de usuário, ou os avisos que você cola do seu briefing, em português, espanhol ou inglês.
 - **Do seu jeito.** Desligue um aviso ou um tipo inteiro, ou escolha menos objetos.
 
 <p align="center">

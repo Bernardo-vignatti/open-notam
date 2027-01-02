@@ -193,6 +193,13 @@ describe('SimBrief', () => {
   it('reads the separate fields when the message is not there', () => {
     expect(parsePlan(plan).notams[1]).toEqual({ id: 'G0001/26', icao: 'SBRJ', from: at('2026-12-01T00:00'), to: at('2027-01-01T00:00'), schedule: '', text: 'TWY A CLSD' })
   })
+  it('knows when the end is only estimated, except in the United States', () => {
+    const one = (icao: string, more: object) => ({ notam_id: 'A1/27', location_icao: icao, notam_text: 'TWY A CLSD', date_effective: '2026-12-01T00:00:00Z', date_expire: '2027-01-01T00:00:00Z', ...more })
+    const read = (icao: string, more: object) => parsePlan({ origin: { icao_code: icao, notam: one(icao, more) }, destination: { icao_code: 'SBRJ' } }).notams.map((n) => !!n.estimated)
+    const message = (icao: string) => ({ notam_raw: `A1/27 NOTAMN\nA) ${icao} B) 2612010000 C) 2701010000 EST\nE) TWY A CLSD` })
+    for (const more of [() => ({ date_expire_is_estimated: '1' }), message]) expect([read('CYYZ', more('CYYZ')), read('KJFK', more('KJFK'))]).toEqual([[true], [false]])
+    expect(read('CYYZ', { date_expire_is_estimated: {} })).toEqual([false])
+  })
   it('keeps what it had when it fails, and says why', async () => {
     await start()
     answer = reply(plan)

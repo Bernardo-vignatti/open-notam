@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANSWER, ASK, ModuleLink, type Bus } from '../src/panel/module.ts'
-import { countsOf, groupOf, moment, notesOf, signsOf, titleOf, whenOf } from '../src/panel/words.ts'
+import { countsOf, groupOf, moment, notesOf, signsOf, titleOf, periodOf, whenOf } from '../src/panel/words.ts'
 import { Engine } from '../src/shared/engine.ts'
 import { BLOCKS, type BlockName } from '../src/shared/facility.ts'
 import { setLanguage } from '../src/shared/i18n.ts'
@@ -107,6 +107,13 @@ describe('what the panel says', () => {
     setLanguage('pt')
     expect(whenOf(all[3], NOW)).toBe('A partir de amanhã 02:00 UTC, daqui a 23 h')
     expect(moment(Date.parse('2026-02-15T09:05Z'), NOW)).toBe('15 fev 09:05')
+  })
+  it('says when the end is only estimated, and when there are no dates', async () => {
+    const all = await views('B) 2612240000 C) 2701050900 EST\nE) TWY B CLSD', 'B) 2612010000 C) 2612300000 EST\nE) TWY C CLSD', 'B) 2612010000 C) 2612300000 EST\nD) DLY 0200-0900\nE) TWY F CLSD', 'B) C)\nE) TWY G CLSD')
+    expect(all.map((v) => whenOf(v, NOW))).toEqual(['Until about 5 Jan 2027 09:00 UTC, or until it is cancelled', 'In force until it is cancelled', 'Until 09:00 UTC, 6 h left', 'No dates in the text, so it counts as in force'])
+    expect(periodOf(all[0].notam, NOW)).toBe('From 24 Dec 00:00 to 5 Jan 2027 09:00 (estimated)')
+    setLanguage('pt')
+    expect(whenOf(all[1], NOW)).toBe('Valendo até ser cancelado')
   })
   it('counts what each one placed, and says what is missing', async () => {
     const [runway, k] = await views('RWY 10R/28L CLSD DUE WIP', 'TWY K CLSD')

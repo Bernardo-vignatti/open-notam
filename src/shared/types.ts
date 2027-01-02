@@ -69,6 +69,8 @@ export interface Notam {
   from: number | null
   /** Null when it is permanent. */
   to: number | null
+  /** The end is a guess: it goes on after it, until another notice cancels it or takes its place. */
+  estimated?: boolean
   /** Item D, as written. Empty means the whole period. */
   schedule: string
   text: string

@@ -181,7 +181,7 @@ export class Engine {
 
   /** Replaces the pasted notices. Reads the airport they are about when none is open. */
   async paste(text: string): Promise<void> {
-    this.pasted = parsePasted(text)
+    this.pasted = parsePasted(text, '', (this.o.now ?? Date.now)())
     const icao = this.pasted.find((n) => n.icao)?.icao
     if (icao && !this.state.airport) await this.readAirport(icao)
     else await this.sync()
