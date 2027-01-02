@@ -60,6 +60,7 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 - Quando o aviso fecha só um trecho e o Open-NOTAM não sabe qual, ou o horário não está claro, ele avisa e não coloca nada.
 - O simulador não dá nome aos pátios. Quando o aeroporto tem mais de um, o pátio fechado aparece na lista, mas não no chão.
 - As posições são achadas pelo número, e um cenário pode numerar diferente do aeroporto real.
+- Ele segue a hora real, e não a hora do seu voo.
 - Só MSFS 2020, no Windows.
 
 </details>
@@ -80,7 +81,7 @@ Uma estimativa, feita com os modelos e as regras do simulador. Ainda não foi me
 - O que pesa é a quantidade de objetos, mais do que o detalhe de cada um: de longe, todos viram formas simples. A perda pode ser metade disso ou o dobro. Ela aparece quando o limite é o processador, como em aeroportos grandes.
 - Nada é colocado até você chegar a 10 km do aeroporto. Escolher menos objetos nos ajustes também ajuda.
 - A memória de vídeo é com as texturas em Alto. No Ultra é cerca do dobro.
-- No disco ele ocupa uns 2,5 GB.
+- O arquivo para baixar deve ter de 1 a 1,5 GB, e no disco ele ocupa até 2,5 GB.
 
 </details>
 

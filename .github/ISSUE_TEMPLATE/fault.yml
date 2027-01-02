@@ -1,0 +1,37 @@
+name: Something wrong in the simulator / Algo errado no simulador
+description: An object in the wrong place, a light, the panel, the speed. / Um objeto no lugar errado, uma luz, o painel, o desempenho.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / O que aconteceu, e o que você esperava?
+      description: A picture or a short video helps a lot. Drag it here. / Uma imagem ou um vídeo curto ajuda muito. Arraste para cá.
+    validations:
+      required: true
+  - type: input
+    id: airport
+    attributes:
+      label: Airport, and its scenery if it is not the one of the simulator / Aeroporto, e o cenário se não for o do simulador
+      placeholder: SBGR
+    validations:
+      required: true
+  - type: textarea
+    id: notice
+    attributes:
+      label: Text of the notice / Texto do NOTAM
+      description: If one was in use. / Se havia um em uso.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version / Versão
+      description: In the panel, under About. / No painel, em Sobre.
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: computer
+    attributes:
+      label: Graphics card and quality of the textures / Placa de vídeo e qualidade das texturas
+      description: Only if it is about speed or memory. / Só se for sobre desempenho ou memória.

@@ -212,10 +212,11 @@ jobs:
           Add-Content models/cone/lod0.sculta "`n# changed"
           Set-Content tool.cmd "@node `"$PWD\src\sim\tool.mjs`" %*"
           New-Item -ItemType Directory Community | Out-Null
-          npm run play -- -Tool "$PWD\tool.cmd" -Community "$PWD\Community" | Tee-Object said.txt
+          npm run play -- -Tool "$PWD\tool.cmd" -Community "$PWD\Community" -Zip | Tee-Object said.txt
           if ($LASTEXITCODE) { exit 1 }
           if (!(Select-String -Quiet '^1 of \d+ models to make: cone' said.txt)) { throw 'It should make only the cone again' }
           if (!(Test-Path Community/open-notam/manifest.json)) { throw 'The add-on is not in the Community folder' }
+          if (!(Test-Path ".package/open-notam-$((Get-Content package.json | ConvertFrom-Json).version).zip")) { throw 'There is no file to download' }
 
   # The page of a version, as a draft. The add-on itself is built with the MSFS SDK, which is not here, and attached by hand.
   release:
@@ -229,11 +230,15 @@ jobs:
       - run: |
           notes="docs/releases/$GITHUB_REF_NAME.md"
           if [ ! -f "$notes" ]; then echo "Write $notes first"; exit 1; fi
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then echo "package.json says $version"; exit 1; fi
+          # A beta does not take the place of the latest version.
+          case "$GITHUB_REF_NAME" in *-*) beta=--prerelease ;; *) beta= ;; esac
           # The tag may come from git or from a release created on the GitHub page.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --notes-file "$notes"
+            gh release edit "$GITHUB_REF_NAME" $beta --notes-file "$notes"
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --draft --title "Open-NOTAM ${GITHUB_REF_NAME#v}" --notes-file "$notes"
+            gh release create "$GITHUB_REF_NAME" $beta --verify-tag --draft --title "Open-NOTAM ${GITHUB_REF_NAME#v}" --notes-file "$notes"
           fi
         env:
           GH_TOKEN: ${{ github.token }}

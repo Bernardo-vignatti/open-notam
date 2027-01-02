@@ -1,0 +1,39 @@
+Open-NOTAM {version}
+For Microsoft Flight Simulator 2020, on Windows. For simulation only: never use it for real flying.
+
+ENGLISH
+
+1. Close the simulator.
+2. If you have an older version, delete the "open-notam" folder from your Community folder.
+3. Copy the "open-notam" folder, which is next to this file, into your Community folder.
+4. Start a flight and click the X in the toolbar at the top.
+
+Where the Community folder is. Paste this in the address bar of Windows Explorer:
+  Microsoft Store:  %LOCALAPPDATA%\Packages\Microsoft.FlightSimulator_8wekyb3d8bbwe\LocalCache\Packages\Community
+  Steam:            %APPDATA%\Microsoft Flight Simulator\Packages\Community
+If it is not there, you chose another place when you installed the simulator. The last line of the file UserCfg.opt says which. To open it, paste:
+  Microsoft Store:  %LOCALAPPDATA%\Packages\Microsoft.FlightSimulator_8wekyb3d8bbwe\LocalCache\UserCfg.opt
+  Steam:            %APPDATA%\Microsoft Flight Simulator\UserCfg.opt
+
+To remove it, delete the "open-notam" folder from Community.
+
+Help, news and the source code: https://github.com/Bernardo-vignatti/open-notam
+
+
+PORTUGUÊS
+
+1. Feche o simulador.
+2. Se você tem uma versão mais antiga, apague a pasta "open-notam" de dentro da sua pasta Community.
+3. Copie a pasta "open-notam", que está ao lado deste arquivo, para dentro da sua pasta Community.
+4. Comece um voo e clique no X da barra de ferramentas, no alto da tela.
+
+Onde fica a pasta Community. Cole isto na barra de endereço do Explorador de Arquivos:
+  Microsoft Store:  %LOCALAPPDATA%\Packages\Microsoft.FlightSimulator_8wekyb3d8bbwe\LocalCache\Packages\Community
+  Steam:            %APPDATA%\Microsoft Flight Simulator\Packages\Community
+Se não estiver lá, você escolheu outro lugar ao instalar o simulador. A última linha do arquivo UserCfg.opt diz qual. Para abrir, cole:
+  Microsoft Store:  %LOCALAPPDATA%\Packages\Microsoft.FlightSimulator_8wekyb3d8bbwe\LocalCache\UserCfg.opt
+  Steam:            %APPDATA%\Microsoft Flight Simulator\UserCfg.opt
+
+Para remover, apague a pasta "open-notam" da Community.
+
+Ajuda, novidades e o código: https://github.com/Bernardo-vignatti/open-notam

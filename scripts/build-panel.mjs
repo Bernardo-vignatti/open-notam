@@ -13,6 +13,13 @@ const MODULE = '.module/OpenNOTAM.wasm', compiled = existsSync(MODULE)
 const clear = (folder, stay) => readdirSync(folder).filter((name) => !stay.includes(name)).forEach((name) => rmSync(join(folder, name), { recursive: true, force: true }))
 if (process.argv.includes('--changed') && existsSync(join(OUT, 'PackageSources'))) { clear(OUT, ['PackageSources', '_PackageInt']); clear(join(OUT, 'PackageSources'), ['SimObjects']) } else rmSync(OUT, { recursive: true, force: true })
 cpSync('package', OUT, { recursive: true })
+// The version is written only in package.json. The simulator takes numbers alone.
+const rewrite = (file, from, to) => { const text = readFileSync(join(OUT, file), 'utf8'); if (!text.includes(from)) throw new Error(`${file} has no ${from}`); writeFileSync(join(OUT, file), text.replaceAll(from, to)) }
+writeFileSync(join(OUT, 'VERSION'), version)
+rewrite('PackageDefinitions/open-notam.xml', 'AssetPackage Version="0.0.0"', `AssetPackage Version="${version.split('-')[0]}"`)
+// What goes next to the add-on in the file that people download.
+rewrite('zip/INSTALL.txt', '{version}', version)
+for (const [from, to] of [['LICENSE', 'LICENSE.txt'], ['models/LICENSE.md', 'LICENSE-3D-MODELS.txt'], ['THIRD_PARTY_NOTICES.md', 'THIRD-PARTY-NOTICES.txt']]) cpSync(from, join(OUT, 'zip', to))
 if (compiled) cpSync(MODULE, join(OUT, 'PackageSources/modules/OpenNOTAM.wasm'))
 
 /** One plain script, as the browser inside MSFS is from before modules: as Chrome 49. */

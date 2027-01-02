@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { writeModel, type Model } from '../scripts/lods.ts'
 import type { Moves } from '../scripts/moves.ts'
@@ -50,6 +50,18 @@ describe.skipIf(!shell)('building on the computer with the SDK', () => {
     expect(readdirSync(join(community, 'open-notam')).sort()).toEqual(['InGamePanels', 'SimObjects', 'html_ui', 'layout.json', 'manifest.json', 'modules'].sort())
     expect(readdirSync(join(community, 'open-notam/SimObjects/Misc'))).toEqual(['OpenNOTAM_A', 'OpenNOTAM_B'])
     expect(existsSync(join(community, 'another/keep.txt'))).toBe(true)
+  }, 30_000)
+
+  it('makes the file to download, with the whole add-on in it', () => {
+    write(join(project, 'VERSION'), '1.2.3-beta.4')
+    const { status, said } = build('-Tool', join(dir, process.platform === 'win32' ? 'tool.cmd' : 'tool'), '-Zip')
+    expect(said).toContain('open-notam-1.2.3-beta.4.zip')
+    expect(status).toBe(0)
+    // The names are at the end of a zip: each one after a header of 46 bytes, which starts with PK 1 2.
+    const zip = readFileSync(join(project, 'open-notam-1.2.3-beta.4.zip')), names: string[] = []
+    for (let at = zip.indexOf('PK\x01\x02', 0, 'latin1'); at >= 0; at = zip.indexOf('PK\x01\x02', at + 46, 'latin1')) names.push(zip.toString('utf8', at + 46, at + 46 + zip.readUInt16LE(at + 28)))
+    const files = (readdirSync(join(community, 'open-notam'), { recursive: true, withFileTypes: true })).filter((e) => e.isFile()).map((e) => relative(community, join(e.parentPath, e.name)).replaceAll('\\', '/'))
+    expect(names.sort()).toEqual(['INSTALL.txt', ...files].sort())
   }, 30_000)
 
   it('takes an object that is only there parked or on its way', () => {

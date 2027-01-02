@@ -154,6 +154,6 @@ for (const definition of inside(xml, 'Package')) {
   }
   const content = readdirSync(out, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(out, join(e.parentPath, e.name)).replaceAll('\\', '/'))
   writeFileSync(join(out, 'layout.json'), JSON.stringify({ content: content.map((path) => ({ path, size: statSync(join(out, path)).size })) }))
-  writeFileSync(join(out, 'manifest.json'), JSON.stringify({ title: inside(text, 'Title')[0], content_type: inside(text, 'ContentType')[0] }))
+  writeFileSync(join(out, 'manifest.json'), JSON.stringify({ title: inside(text, 'Title')[0], content_type: inside(text, 'ContentType')[0], package_version: /<AssetPackage Version="(\d+\.\d+\.\d+)">/.exec(text)?.[1] ?? fail('The package has no version, or not one of three numbers') }))
   console.log(`${name}: ${groups.length} groups, ${titles.size} objects, ${content.length} files`)
 }

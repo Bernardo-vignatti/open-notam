@@ -60,6 +60,7 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 - When a notice closes only a part and Open-NOTAM cannot tell which, or its hours are not clear, it says so and places nothing.
 - The simulator does not name its aprons. When an airport has more than one, a closed apron is listed, not shown.
 - Stands are matched by number, and a scenery may number them differently from the real airport.
+- It goes by the real time, not by the time of your flight.
 - MSFS 2020 on Windows only.
 
 </details>
@@ -80,7 +81,7 @@ An estimate, made from the models and the rules of the simulator. It has not bee
 - What counts is how many objects there are, more than how detailed they are: from far away each one is a simple shape. The loss may be half of this or twice as much. It is felt when the processor is the limit, as at big airports.
 - Nothing is placed until you are within 10 km of the airport. Choosing fewer objects in the settings helps too.
 - The video memory is with textures on High. On Ultra it is about twice that.
-- On the disk it takes about 2.5 GB.
+- The download should have 1 to 1.5 GB, and it takes up to 2.5 GB on the disk.
 
 </details>
 

@@ -77,6 +77,8 @@ The models are painted on the graphics card when Blender can use it (NVIDIA, AMD
 
 If it does not find something, tell it where that is: `build.cmd -Sdk "D:\MSFS SDK" -Community "D:\Packages\Community"`. `play.cmd` takes the same.
 
+**To make a version:** write its number in `package.json` (`npm version 0.2.0 --no-git-tag-version`) and its text in `docs/releases/`, and run `build.cmd -Zip`, which also makes the file that people download. A tag with the same number, as `v0.2.0`, makes the page of the version on GitHub as a draft, and the file is added there by hand.
+
 `scripts/build-objects.mjs` gives each object its folder. MSFS hides a model with too many vertices for its size on the screen, so each one gets up to seven versions, and the script keeps the ones that look most like the original. It also puts in the lights, makes them flash, has the machines move, and makes one more model for each thing that a vehicle does ([how](models/README.md)). `src/sim/tool.mjs` is a make-believe package tool, which is strict about what the documentation says. The tests use it, as the real one needs the simulator.
 
 The link from outside the simulator lives in `src/main/msfs/`, the fake simulator in `src/sim/` and what both sides share in `src/shared/`. What a notice means and where objects go is in `src/shared/notam/`, tested with official notices from DECEA. Texts are written in English in the code and translated in `src/shared/pt.ts`.

@@ -1,6 +1,7 @@
 # Builds the add-on with the package tool of the MSFS 2020 SDK, checks what came out, and puts it in the Community folder.
 # -Sdk: where the SDK is. -Community: where the add-ons go. -Tool: the package tool itself. All of them are found alone when they are in the usual places.
-param([string]$Sdk = $env:MSFS_SDK, [string]$Community, [string]$Tool)
+# -Zip: also makes the file that people download, next to this one.
+param([string]$Sdk = $env:MSFS_SDK, [string]$Community, [string]$Tool, [switch]$Zip)
 $ErrorActionPreference = 'Stop'
 $pt = (Get-UICulture).Name -like 'pt*'
 function Words($en, $inPt) { if ($pt) { $inPt } else { $en } }
@@ -33,6 +34,31 @@ try {
   if ($missing) { throw ((Words 'The package tool did not make: ' 'A ferramenta do SDK nao gerou: ') + ($missing -join ', ') + (Words '. The first error above says why.' '. O primeiro erro acima diz o motivo.')) }
   $size = [math]::Round((Get-ChildItem $built -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
   Write-Host (Words "Built: $($objects.Count) objects, $size MB." "Montado: $($objects.Count) objetos, $size MB.")
+
+  if ($Zip) {
+    # The folder for Community, and next to it how to install it and the licences.
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    Write-Host (Words 'Making the file to download. It can take some minutes.' 'Fazendo o arquivo para baixar. Pode levar alguns minutos.')
+    $file = Join-Path $PSScriptRoot "open-notam-$((Get-Content 'VERSION' -Raw).Trim()).zip"
+    if (Test-Path $file) { Remove-Item $file }
+    $wanted = 0
+    $archive = [IO.Compression.ZipFile]::Open($file, 'Create')
+    try {
+      foreach ($part in @{ From = 'zip'; To = '' }, @{ From = $built; To = 'open-notam/' }) {
+        $root = (Resolve-Path $part.From).ProviderPath
+        foreach ($one in Get-ChildItem $root -Recurse -File) {
+          [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $one.FullName, $part.To + $one.FullName.Substring($root.Length + 1).Replace('\', '/'))
+          $wanted += $one.Length
+        }
+      }
+    } finally { $archive.Dispose() }
+    $archive = [IO.Compression.ZipFile]::OpenRead($file)
+    try { $inside = ($archive.Entries | Measure-Object Length -Sum).Sum } finally { $archive.Dispose() }
+    if ($inside -ne $wanted) { throw (Words "$file is not complete. Is the disk full?" "$file nao esta completo. O disco esta cheio?") }
+    $size = (Get-Item $file).Length
+    if ($size -ge 2GB) { throw (Words "$file has $([math]::Round($size / 1MB)) MB, and GitHub takes less than 2048." "$file tem $([math]::Round($size / 1MB)) MB, e o GitHub aceita menos de 2048.") }
+    Write-Host (Words "To download: $file, $([math]::Round($size / 1MB)) MB." "Para baixar: $file, $([math]::Round($size / 1MB)) MB.")
+  }
 
   if (!$Community) {
     # The simulator writes down where it keeps its packages. One place for Steam, one for the Microsoft Store.
