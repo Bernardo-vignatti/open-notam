@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Obra numa taxiway: uma escavadeira cava um buraco, o caminhão cheio sai, o vazio encosta de ré no lugar dele, e o primeiro descarrega num monte enquanto pessoas trabalham e andam em volta"><br><b>Canteiro trabalhando</b><br>A escavadeira enche um caminhão enquanto o outro descarrega, e depois eles trocam. Rolos vão e voltam, as pessoas cavam, medem, sinalizam e andam pela obra, e o que não está em uso fica estacionado, com as luzes apagadas. Aqui está um pouco mais de duas vezes mais rápido.</td>
+<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Obra numa taxiway: uma escavadeira cava um buraco, o caminhão cheio sai, o vazio encosta de ré no lugar dele, e o primeiro descarrega num monte enquanto pessoas trabalham e andam em volta"><br><b>Canteiro trabalhando</b><br>A escavadeira enche um caminhão enquanto o outro descarrega, e depois eles trocam. Rolos vão e voltam, e as pessoas cavam, medem, sinalizam e andam pela obra. Toda máquina trabalhando tem alguém na cabine, e o que não está em uso fica estacionado, vazio e com as luzes apagadas. Aqui está um pouco mais de duas vezes mais rápido.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones em volta de um buraco numa taxiway, com a caminhonete de operações ao lado"><br><b>Algo no caminho</b><br>Um buraco, cones em volta e a equipe do aeroporto.</td>

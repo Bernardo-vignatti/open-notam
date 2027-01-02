@@ -24,7 +24,7 @@ NOTAMs reais como objetos 3D no Microsoft Flight Simulator 2020. Gratuito e de c
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="Um X iluminado na frente da cabeceira de uma pista fechada, no fim da tarde"><br><b>Pistas fechadas</b><br>O X iluminado em cada ponta, como na vida real.</td>
-<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="Um basculante levanta a caçamba na vibroacabadora que recapeia uma pista, enquanto o próximo caminhão espera a vez"><br><b>Obras trabalhando</b><br>Os caminhões são carregados, saem, descarregam e voltam. As máquinas cavam, asfaltam, varrem e pintam. A cena segue o que o aviso diz.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="Um basculante levanta a caçamba na vibroacabadora que recapeia uma pista, enquanto o próximo caminhão espera a vez"><br><b>Obras trabalhando</b><br>Os caminhões são carregados, saem, descarregam e voltam. As máquinas cavam, asfaltam, varrem e pintam, com alguém na cabine. A cena segue o que o aviso diz.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="Uma posição em reparo ao lado do terminal: tapume, retroescavadeira, van, carrinho de serviço, gerador e trabalhadores, com um avião no portão vizinho"><br><b>Posições e taxiways fechadas</b><br>Tapumes, barreiras ou cones, conforme a duração.</td>
@@ -74,13 +74,13 @@ Uma estimativa, feita com os modelos e as regras do simulador. Ainda não foi me
 |---|---|---|---|
 | Uma pista ou taxiway fechada | 25 a 40 | 3 a 5% menos | até 20 MB |
 | Uma posição em reparo | 25 | 3% menos | 230 MB |
-| Obra numa pista ou taxiway | 110 | 13% menos | até 330 MB |
-| Várias ao mesmo tempo, em "Muitos" | 230 | 24% menos | 330 MB |
+| Obra numa pista ou taxiway | 110 | 13% menos | até 335 MB |
+| Várias ao mesmo tempo, em "Muitos" | 230 | 24% menos | 335 MB |
 
 - O que pesa é a quantidade de objetos, mais do que o detalhe de cada um: de longe, todos viram formas simples. A perda pode ser metade disso ou o dobro. Ela aparece quando o limite é o processador, como em aeroportos grandes.
 - Nada é colocado até você chegar a 10 km do aeroporto. Escolher menos objetos nos ajustes também ajuda.
 - A memória de vídeo é com as texturas em Alto. No Ultra é cerca do dobro.
-- No disco ele ocupa uns 2,4 GB.
+- No disco ele ocupa uns 2,5 GB.
 
 </details>
 

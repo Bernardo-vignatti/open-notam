@@ -1,5 +1,5 @@
 // Works, cranes and things in the way: what a notice says about them, and what stands there.
-import type { Job, ObjectKind, Point, Reference, Site } from '../types.ts'
+import type { Crew, Job, ObjectKind, Point, Reference, Site } from '../types.ts'
 import { readClosures } from './closures.ts'
 import { scaleOf } from './acts.ts'
 import { isSpanish, normalize } from './words.ts'
@@ -115,7 +115,7 @@ export function readSites(text: string): Site[] {
 }
 
 /** Metres each model takes ahead of its origin, behind it, and to each side. Measured on the models. */
-export const SIZE: Record<ObjectKind, { front: number; back: number; side: number }> = {
+export const SIZE: Record<ObjectKind | Crew, { front: number; back: number; side: number }> = {
   'runway-x': { front: 1.25, back: 3.2, side: 2.6 }, barrier: { front: 0.45, back: 0.45, side: 1.55 }, cone: { front: 0.25, back: 0.25, side: 0.25 }, fence: { front: 0.4, back: 0.4, side: 1.8 },
   excavator: { front: 5.9, back: 2.85, side: 1.7 }, roller: { front: 2.55, back: 2.85, side: 1.25 }, 'dump-truck': { front: 3.9, back: 4.4, side: 1.6 }, 'tipping-truck': { front: 3.9, back: 4.4, side: 1.6 }, crane: { front: 12.4, back: 5.7, side: 3.6 },
   // On the ground. Its jib goes over everything.
@@ -130,6 +130,8 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
   'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 }, 'hood-truck': { front: 5, back: 4.3, side: 1.6 }, sweeper: { front: 3.9, back: 4.3, side: 1.6 }, 'paint-truck': { front: 7.2, back: 4.9, side: 1.9 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
+  // They never stand on a site by themselves: they are inside a machine.
+  'crew-cap': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-bun': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-helmet': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-stand': { front: 0.65, back: 0.35, side: 0.5 },
 }
 
 /** What hangs over something else: the conveyor of a milling machine over the lorry it loads, the chute of a mixer over the slab it pours, a hoe over what it takes. */

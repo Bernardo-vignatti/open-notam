@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Works on a taxiway: an excavator digs a hole, the full lorry drives off, the empty one backs in to take its place, and the first one tips on a heap while people work and walk about"><br><b>A site at work</b><br>The excavator fills a lorry while the other one tips, and then they swap. Rollers go back and forth, people dig, measure, signal and walk about, and what is not in use is parked with its lamps off. Here it goes a little over twice as fast.</td>
+<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Works on a taxiway: an excavator digs a hole, the full lorry drives off, the empty one backs in to take its place, and the first one tips on a heap while people work and walk about"><br><b>A site at work</b><br>The excavator fills a lorry while the other one tips, and then they swap. Rollers go back and forth, people dig, measure, signal and walk about. Every machine at work has somebody in the cab, and what is not in use is parked, empty and with its lamps off. Here it goes a little over twice as fast.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones around a hole in a taxiway, with the operations car beside them"><br><b>Something in the way</b><br>A hole, cones around it and the airport's crew.</td>

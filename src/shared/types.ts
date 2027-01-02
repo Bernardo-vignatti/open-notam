@@ -132,6 +132,8 @@ export type ObjectKind =
   | 'workers' | 'workers-survey' | 'workers-kneel' | 'workers-rake' | 'workers-guide' | 'workers-talk' | 'workers-walk'
   | 'traffic-drum' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'skid-steer' | 'mini-excavator' | 'utility-cart' | 'hood-truck' | 'sweeper' | 'paint-truck' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board' | 'generator' | 'barricade'
   | 'cracks' | 'pit' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'new-slab' | 'trench' | 'cable-cut' | 'white-line' | 'yellow-line'
+/** Who works the machines: the people inside them (scripts/crew.ts). */
+export type Crew = 'crew-cap' | 'crew-bun' | 'crew-helmet' | 'crew-stand'
 /** `act`: what it does there, if that is not what it always does (src/shared/notam/acts.ts). One that goes about is here where its way starts. */
 export interface PlannedObject extends Placement { kind: ObjectKind; act?: string; source?: string }
 

@@ -24,7 +24,7 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="A lighted X in front of the threshold of a closed runway, late in the afternoon"><br><b>Closed runways</b><br>The lighted X at each end, as in real life.</td>
-<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A tipper raises its body into the paver that resurfaces a runway, while the next lorry waits for its turn"><br><b>Works, at work</b><br>Lorries are filled, drive off, tip and come back. Machines dig, pave, sweep and paint. The scene follows what the notice says.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A tipper raises its body into the paver that resurfaces a runway, while the next lorry waits for its turn"><br><b>Works, at work</b><br>Lorries are filled, drive off, tip and come back. Machines dig, pave, sweep and paint, with somebody in the cab. The scene follows what the notice says.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="A stand under repair beside the terminal: a fence, a backhoe loader, a van, a utility cart, a generator and workers, with an airliner at the next gate"><br><b>Closed stands and taxiways</b><br>Fences, barriers or cones, depending on how long it lasts.</td>
@@ -74,13 +74,13 @@ An estimate, made from the models and the rules of the simulator. It has not bee
 |---|---|---|---|
 | A closed runway or taxiway | 25 to 40 | 3 to 5% fewer | up to 20 MB |
 | A stand under repair | 25 | 3% fewer | 230 MB |
-| Works on a runway or a taxiway | 110 | 13% fewer | up to 330 MB |
-| Several of them at once, on "Many" | 230 | 24% fewer | 330 MB |
+| Works on a runway or a taxiway | 110 | 13% fewer | up to 335 MB |
+| Several of them at once, on "Many" | 230 | 24% fewer | 335 MB |
 
 - What counts is how many objects there are, more than how detailed they are: from far away each one is a simple shape. The loss may be half of this or twice as much. It is felt when the processor is the limit, as at big airports.
 - Nothing is placed until you are within 10 km of the airport. Choosing fewer objects in the settings helps too.
 - The video memory is with textures on High. On Ultra it is about twice that.
-- On the disk it takes about 2.4 GB.
+- On the disk it takes about 2.5 GB.
 
 </details>
 

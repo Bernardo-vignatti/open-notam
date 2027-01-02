@@ -73,7 +73,7 @@ function during(track: Track, seconds: number, { work = [], ahead = 0 }: Act, to
 export function acted(kind: ObjectKind, act: Act, moves: Moves): Moves {
   const total = secondsOf(act), { joints, seconds } = moves, gear = GEAR[kind], middle = middleOf(kind, act), goes = act.way.some(([, ...legs]) => legs.length)
   const sampled = (of: (clock: number) => number[], loss: number) => trackOf(thin(Array.from({ length: Math.round(total * FPS) + 1 }, (_, i): Key => { const t = Math.min(total, i / FPS); return [t, of(t % total)] }), loss))
-  const clip = (track: Track, name: string, what: string) => (act.always || name.startsWith('spin') ? over(track, seconds, total) : during(track, seconds, act, total, what === 'size' && !!act.hides && name.startsWith(act.hides)))
+  const clip = (track: Track, name: string, what: string) => (act.always || /^(?:spin|look)_/.test(name) ? over(track, seconds, total) : during(track, seconds, act, total, what === 'size' && !!act.hides && name.startsWith(act.hides)))
   /** Nothing at all, if that is where it is at rest. */
   const ever = (track: Track | undefined, rest: number[]) => (track && keysOf(track).some(([, v]) => off(v, rest) > 1e-3) ? track : undefined)
   const made = joints.map((joint): Joint => {
@@ -114,7 +114,7 @@ export function carriedBy(model: Model, moves: Moves): Model {
 }
 
 /** Where a joint has taken a point of the model by then, and how large it is. */
-function taken(moves: Moves, name: string | null | undefined, point: number[], now: number): number[] {
+export function taken(moves: Moves, name: string | null | undefined, point: number[], now: number): number[] {
   const joint = moves.joints.find((j) => j.name === name)
   if (!joint) return point
   const at = moves.joints.find((j) => j.name === joint.parent)?.at ?? [0, 0, 0]

@@ -9,6 +9,7 @@ import sharp from 'sharp'
 import { modelOf, TITLES } from '../src/shared/engine.ts'
 import { ACTS, ALWAYS, secondsOf } from '../src/shared/notam/acts.ts'
 import { acted, carriedBy, crooked, darker, reachOf, scaled, still, unlit } from './acts.ts'
+import { cleared, CREW, crewOf, manned, titleOf, whoIn } from './crew.ts'
 import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, withSpecks } from './lights.ts'
 import { boxOf, mostDraws, mostVertices, readModel, seenFromFar, simplify, smallestSize, trianglesOf, verticesOf, withDust, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
@@ -53,12 +54,14 @@ async function readModels(title, lights, afar) {
   }))
 }
 
-async function versionsOf(title, lights, afar) {
+async function versionsOf(title, lights, afar, cab) {
   const [whole, near, far, last] = await readModels(title, lights, afar), ball = ballOf(near)
   // Smaller pictures for everything but the two largest versions. The plain colours are tiny already.
-  const small = new Map(), masks = new Map()
+  const small = new Map(), masks = new Map(), glass = new Map()
   for (const [uri, material] of new Map([...usesOf(whole.gltf), ...usesOf(far.gltf), ...usesOf(last.gltf)])) {
-    const picture = await open(join(MODELS, uri)), { width, channels } = picture
+    let picture = await open(join(MODELS, uri))
+    const { width, channels } = picture
+    if (cab && channels === 4) glass.set(uri, picture = cleared(picture, whole, material))
     if (isPlain(uri)) { small.set(uri, picture); continue }
     const mask = channels < 4 && usesOf(whole.gltf).has(uri) ? masks.get(`${material} ${width}`) ?? used(whole, material, width) : undefined
     if (mask) masks.set(`${material} ${width}`, mask)
@@ -88,7 +91,7 @@ async function versionsOf(title, lights, afar) {
     if (sources.length && count() > room * (size > 0.05 ? 1.5 : 1.8)) all.push({ model: await best(sources, room), paint: 'small' })
   }
   for (const model of [far, last]) if (verticesOf(model) < count() * 0.7) all.push({ model, paint: 'small' })
-  return { small, versions: all.map((v, i) => ({ ...v, size: i === all.length - 1 ? 0 : Math.max(0.01, smallestSize(verticesOf(v.model) / ROOM)) })) }
+  return { small, glass, versions: all.map((v, i) => ({ ...v, size: i === all.length - 1 ? 0 : Math.max(0.01, smallestSize(verticesOf(v.model) / ROOM)) })) }
 }
 
 /** From its middle to its corners, in metres. */
@@ -108,7 +111,7 @@ function moving(versions, moves) {
 async function doing(kind, act, versions, moves, glow) {
   if (act.size) return { versions: versions.map((v) => ({ ...v, model: darker(scaled(v.model, act.size), act.dark ?? 1) })), glow: [] }
   if ('parked' in act) return { versions: versions.map((v) => ({ ...v, model: unlit(moves ? still(v.model, moves, act.parked) : v.model) })), glow: [] }
-  const wrong = act.way && moves ? crooked(kind, versions[0].model, moves) : []
+  const wrong = act.way && moves?.joints.some((j) => !j.name.startsWith('look_')) ? crooked(kind, versions[0].model, moves) : []
   if (wrong.length) throw new Error(`${kind}: ${wrong.join(', ')}`)
   const all = acted(kind, act, moves ?? { seconds: 1, joints: [] }), made = moving(versions.map((v) => ({ ...v, model: carriedBy(v.model, all) })), all)
   // The simulator looks at the room an object takes at rest, to hide it and to choose its version. Here that is all of its way.
@@ -126,18 +129,21 @@ async function doing(kind, act, versions, moves, glow) {
 async function build(kind) {
   const title = TITLES[kind], lights = lightsOf(kind, given(title, 'LAMPS') ?? []), moves = given(title, 'MOVES')
   const afar = fromAfar(lights, (joint) => moves?.joints.find((j) => j.name === joint)?.parent ?? undefined)
-  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights, afar), pictures = new Map(), glow = glowOf(turnsOf(afar)), times = AFAR[kind]
+  const dir = join(OBJECTS, title), { versions, small, glass } = await versionsOf(title, lights, afar, CREW[kind]), pictures = new Map(), glow = glowOf(turnsOf(afar)), times = AFAR[kind]
   const lit = versions.map((v) => ({ ...v, model: withLights(v.model, lights) })), variants = []
+  // The same with somebody in it, and what their heads do.
+  const crew = await crewOf(kind, MODELS), withPeople = await Promise.all(lit.map(async (v) => ({ ...v, model: await crew.add(v.model, v.size) }))), heads = { ...(moves ?? { seconds: 12 }), joints: [...(moves?.joints ?? []), ...crew.joints(moves?.seconds ?? 12)] }
+  const ready = (name) => (manned(kind, name) ? [withPeople, heads] : [lit, moves])
   // What it does by itself.
   if (!ALWAYS.includes(kind)) {
-    const own = moves ? moving(lit, moves) : { versions: lit }
+    const [all, joints] = ready(), own = joints ? moving(all, joints) : { versions: all }
     if (times) {
       const reach = times * sizeOf(versions[0].model)
       for (const v of own.versions) { v.model = seenFromFar(v.model, reach); v.seen = v.size; v.size *= times }
     }
     variants.push({ name: title, folder: 'model', ...own, glow })
   }
-  for (const [name, act] of Object.entries(ACTS[kind] ?? {})) variants.push({ name: modelOf({ kind, act: name }), folder: `model.${name}`, ...await doing(kind, act, 'parked' in act ? versions : lit, moves, glow) })
+  for (const [name, act] of Object.entries(ACTS[kind] ?? {})) variants.push({ name: modelOf({ kind, act: name }), folder: `model.${name}`, ...await doing(kind, act, ...('parked' in act ? [versions, moves] : ready(name)), glow) })
 
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(join(dir, 'texture'), { recursive: true })
@@ -147,8 +153,8 @@ async function build(kind) {
       const vertices = verticesOf(model), draws = model.pieces.length
       if (vertices > mostVertices(seen) || draws > mostDraws(seen)) throw new Error(`${v.name} LOD${i}: ${vertices} vertices in ${draws} draws are too many at ${(seen * 100).toFixed(1)}% of the screen`)
       const files = writeModel(model, `${v.name}_LOD${i}`, (uri) => {
-        const name = paint === 'small' && !isPlain(uri) ? uri.replace(`${title}_`, `${title}_SMALL_`) : uri
-        pictures.set(name, { uri, ready: (paint === 'small' || isPlain(uri)) && small.get(uri) })
+        const tiny = paint === 'small' && !isPlain(uri), name = tiny ? uri.replace(/^OpenNOTAM_[^_]+_/, '$&SMALL_') : uri, theirs = crew.pictures.get(uri)
+        pictures.set(name, { uri, ready: theirs ? (tiny ? theirs.small : theirs.full) : paint === 'small' || isPlain(uri) ? small.get(uri) : glass.get(uri) })
         return `../texture/${name}`
       }, v.moves)
       for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, v.folder, name), content)
@@ -190,8 +196,8 @@ else parentPort.postMessage(await build(workerData))
 async function main() {
   // Of the scripts here, and of the model itself, which has a stamp of its own. Next to the objects, where the package tool does not look.
   const NOTES = join(OBJECTS, '../made.json'), before = process.argv.includes('--changed') && existsSync(NOTES) ? JSON.parse(readFileSync(NOTES, 'utf8')) : {}, notes = {}
-  const scripts = stampOf(['build-objects.mjs', 'acts.ts', 'lights.ts', 'lods.ts', 'looks.ts', 'moves.ts', 'pictures.ts', '../src/shared/notam/acts.ts'].map((file) => join('scripts', file)))
-  const stampFor = (kind) => { const file = join(MODELS, `${TITLES[kind]}_STAMP.txt`); return existsSync(file) ? `${scripts} ${readFileSync(file, 'utf8')}` : undefined }
+  const scripts = stampOf(['build-objects.mjs', 'acts.ts', 'crew.ts', 'lights.ts', 'lods.ts', 'looks.ts', 'moves.ts', 'pictures.ts', '../src/shared/notam/acts.ts'].map((file) => join('scripts', file)))
+  const stampFor = (kind) => { const files = [TITLES[kind], ...whoIn(MODELS, kind).map(titleOf)].map((title) => join(MODELS, `${title}_STAMP.txt`)); return files.every(existsSync) ? [scripts, ...files.map((file) => readFileSync(file, 'utf8'))].join(' ') : undefined }
   const done = new Set(kinds.filter((kind) => before[kind] && before[kind] === stampFor(kind) && existsSync(join(OBJECTS, TITLES[kind], 'sim.cfg'))))
   if (existsSync(OBJECTS)) for (const title of readdirSync(OBJECTS)) if (!kinds.some((kind) => done.has(kind) && TITLES[kind] === title)) rmSync(join(OBJECTS, title), { recursive: true, force: true })
   mkdirSync(OBJECTS, { recursive: true })

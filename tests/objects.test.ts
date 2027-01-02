@@ -9,7 +9,10 @@ import { mostDraws, mostVertices, readModel, seenFromFar, simplify, smallestSize
 import { ballOf, difference, look, weather } from '../scripts/looks.ts'
 import type { Moves } from '../scripts/moves.ts'
 import { fill, shrink, used } from '../scripts/pictures.ts'
+import { titleOf } from '../scripts/crew.ts'
 import { TITLES } from '../src/shared/engine.ts'
+import type { Crew } from '../src/shared/types.ts'
+import { POSES, somebody } from './fixtures/somebody.ts'
 
 /** A hill of `side` by `side` squares, 4 m wide, next to a small pane of glass. In plain colours, all in one picture, or painted. */
 function hill(side: number, title: string, plain = false, pane_ = 'pane'): Model {
@@ -162,6 +165,13 @@ describe('the package', () => {
     }
     const moves: Moves = { seconds: 2, joints: [{ name: 'drum', parent: null, at: [0, 0, 3], turn: { times: [0, 1, 2], values: [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, -1] } }] }
     writeFileSync(join(models, 'OpenNOTAM_Paver_MOVES.json'), JSON.stringify(moves))
+    // One drives the pickup, and another works the paver.
+    for (const [who, seat] of [['crew-cap', 'pickup'], ['crew-helmet', 'paver'], ['crew-bun', ''], ['crew-stand', '']] as [Crew, string][]) {
+      const title = titleOf(who)
+      writeFileSync(join(models, `${title}_MOVES.json`), JSON.stringify({ ...POSES, seats: POSES.seats.filter((s) => s.name === seat).map((s) => ({ ...s, at: [0, 0.2, 0] })) }))
+      for (const lod of [0, 1]) save(somebody(title), `${title}_LOD${lod}`, models)
+      await sharp({ create: { width: 1024, height: 1024, channels: 3, background: 'navy' } }).png().toFile(join(models, `${title}_ALBEDO.png`))
+    }
     run('cone', 'pickup', 'paver')
   }, 60_000)
 
@@ -177,8 +187,10 @@ describe('the package', () => {
   it('has the same animation in every version of a machine, and has it start by itself', () => {
     const dir = join(objects, 'OpenNOTAM_Paver'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Paver.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
     expect(xml).toMatch(/<\/LODS>\r\n\t<Animation name="work" guid="[0-9a-f-]{36}" type="Standard" typeParam="AutoPlay,Random"\/>/)
-    for (const { nodes, scenes, animations } of files) {
-      expect(scenes[0].nodes.map((n: number) => nodes[n].name)).toEqual(['hill', 'drum'])
+    for (const [i, { nodes, scenes, animations }] of files.entries()) {
+      // Whoever works it is in the versions that are near enough to tell, with a head that turns.
+      expect(scenes[0].nodes.map((n: number) => nodes[n].name)).toEqual(['hill', ...(i < 3 ? ['body_look_0'] : []), 'drum', 'look_0'])
+      expect(nodes.find((n: { name: string }) => n.name === 'look_0').children?.map((n: number) => nodes[n].name)).toEqual(i < 2 ? ['head_look_0'] : undefined)
       expect(nodes.find((n: { name: string }) => n.name === 'drum').children.map((n: number) => nodes[n].name)).toEqual(['pane_drum'])
       expect(animations).toHaveLength(1)
     }
@@ -194,15 +206,19 @@ describe('the package', () => {
     expect(goes.xml).toMatch(/<Behaviors>\r\n\t\t<Component ID="Work">\r\n\t\t\t<Animation Name="work" Guid="\{[0-9a-f-]{36}\}" Length="100" Type="Sim" TypeParam="AutoPlay">\r\n\t\t\t\t<Parameter>\r\n\t\t\t\t\t<Code>\(E:SIMULATION TIME, second\) 108 % 108 \/ 100 \*<\/Code>/)
     expect(goes.xml.match(/<Behaviors>/g)).toHaveLength(1)
     expect(goes.xml).toContain('Node="flash_0"')
-    for (const { nodes, scenes, animations } of goes.files) { expect(scenes[0].nodes.map((n: number) => nodes[n].name)).toEqual(['way']); expect(animations[0].channels.map((c: { target: { path: string } }) => c.target.path)).toEqual(['translation']) }
+    for (const { nodes, scenes, animations } of goes.files) { expect(scenes[0].nodes.map((n: number) => nodes[n].name)).toEqual(['way']); expect(animations[0].channels.map((c: { target: { path: string } }) => c.target.path)).toEqual(['translation', 'rotation']) }
     // It takes more room, and would change version and go out of sight too soon.
     expect(goes.sizes[0]).toBeGreaterThan(always.sizes[0] * 1.02)
     expect(off.sizes).toEqual(always.sizes)
     // Parked, with its lamps out.
     expect(off.xml).not.toMatch(/Behaviors|Animation/)
     for (const { nodes, materials } of off.files) { expect(nodes.every((n: { name: string; extensions?: object }) => !n.name.startsWith('flash_') && !('ASOBO_macro_light' in (n.extensions ?? {})))).toBe(true); expect(materials.every((m: { emissiveTexture?: object }) => !m.emissiveTexture)).toBe(true) }
-    const asked = (g: { images: { uri: string }[] }) => g.images.map((i) => i.uri)
-    expect(new Set([...goes.files, ...off.files].flatMap(asked))).toEqual(new Set(always.files.flatMap(asked)))
+    // Somebody drives it, and there is nobody in it when it only stands there or is switched off.
+    const asked = (all: { images: { uri: string }[] }[]) => new Set(all.flatMap((g) => g.images.map((i) => i.uri))), theirs = [...asked(goes.files)].filter((uri) => uri.includes('Crew'))
+    expect(theirs).toEqual(['../texture/OpenNOTAM_CrewCap_ALBEDO.png', '../texture/OpenNOTAM_CrewCap_SMALL_ALBEDO.png'])
+    expect(asked(goes.files)).toEqual(new Set([...asked(always.files), ...theirs]))
+    expect(asked(off.files)).toEqual(asked(always.files))
+    expect(goes.files[0].nodes.find((n: { name: string }) => n.name === 'look_0').children.map((n: number) => goes.files[0].nodes[n].name)).toEqual(['head_look_0'])
   })
 
   it('passes the strict make-believe package tool', () => {
@@ -232,11 +248,13 @@ describe('the package', () => {
   })
 
   it('has every picture the models ask for, and no other', async () => {
-    const car = join(objects, 'OpenNOTAM_Pickup'), asked = new Set(readdirSync(join(car, 'model')).filter((f) => f.endsWith('.gltf')).flatMap((f) => readModel(join(car, 'model', f)).gltf.images!.map((i) => i.uri)))
+    const car = join(objects, 'OpenNOTAM_Pickup'), asked = new Set(['model', 'model.rounds'].flatMap((folder) => readdirSync(join(car, folder)).filter((f) => f.endsWith('.gltf')).flatMap((f) => readModel(join(car, folder, f)).gltf.images!.map((i) => i.uri))))
     for (const uri of asked) expect(existsSync(join(car, 'model', uri)), uri).toBe(true)
     expect(readdirSync(join(car, 'texture')).sort()).toEqual([...asked].map((uri) => uri.replace('../texture/', '')).sort())
     const width = async (name: string) => (await sharp(join(car, 'texture', name)).metadata()).width
     expect(await Promise.all(['OpenNOTAM_Pickup_ALBEDO.png', 'OpenNOTAM_Pickup_COMP.png', 'OpenNOTAM_Pickup_SMALL_ALBEDO.png', 'OpenNOTAM_Pickup_SMALL_GLASS_ALBEDO.png', 'OpenNOTAM_Pickup_FAR_ALBEDO.png'].map(width))).toEqual([2048, 2048, 512, 256, 32])
+    // Behind glass nobody sees all the detail of who drives.
+    expect(await Promise.all(['OpenNOTAM_CrewCap_ALBEDO.png', 'OpenNOTAM_CrewCap_SMALL_ALBEDO.png'].map(width))).toEqual([512, 256])
     // What is transparent keeps its colour, or a dark line would show around it.
     const glass = await sharp(join(car, 'texture/OpenNOTAM_Pickup_SMALL_GLASS_ALBEDO.png')).raw().toBuffer()
     expect([...glass.subarray(0, 4), ...glass.subarray(255 * 4, 256 * 4)]).toEqual([200, 100, 50, 255, 200, 100, 50, 0])
@@ -251,6 +269,7 @@ describe('the package', () => {
 
   it('has a model for every kind of object', () => {
     const folders = readdirSync('models', { withFileTypes: true }).filter((d) => d.isDirectory() && (existsSync(join('models', d.name, 'model.py')) || existsSync(join('models', d.name, 'lod0.sculta')))).map((d) => d.name)
-    expect(Object.keys(TITLES).sort()).toEqual(folders.sort())
+    // Those who work the machines are in them, and never by themselves.
+    expect(Object.keys(TITLES).sort()).toEqual(folders.filter((name) => !name.startsWith('crew-')).sort())
   })
 })

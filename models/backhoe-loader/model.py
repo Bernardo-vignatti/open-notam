@@ -214,9 +214,12 @@ part("roof", "paint_yellow", top, detail=1.3, sharp=40)
 part("handles", "plastic_black", cab_bend([box(0.018, 0.09, 0.026, (0.688 * k, 0.16, 1.52), 0.005) for k in SIDES]))
 part("wiper", "plastic_black", wiper(at_, 0.10, 0.02, 0.34, (0.05, 0.10), (-0.02, 0.68)))
 part("cab_floor", "plastic_dash", cab_bend(box(1.28, 1.46, 0.03, (0, 0.28, 1.125)), fine=False), detail=0.5)
+# The driver works the hoe, so the seat is turned to it, with its armrests
 soft, stand = driver_seat(0, 0.48, 1.60, 0.480)
+for m in soft + stand:
+    m.transform(Matrix.Translation((0, 0.48, 0)) @ Matrix.Rotation(math.pi, 4, "Z") @ Matrix.Translation((0, -0.48, 0)))
 part("seat", "fabric_seat", soft, detail=0.6)
-part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.33, (0, 0.48, 1.30)), [bevel(box(0.10, 0.40, 0.14, (0.32 * k, 0.40, 1.60)), (lambda p, d: True, 0.025), segs=2) for k in SIDES], [box(0.08, 0.09, 0.42, (0.32 * k, 0.46, 1.335)) for k in SIDES], detail=0.5)
+part("seat_base", "plastic_black", stand, box(0.34, 0.34, 0.33, (0, 0.48, 1.30)), [bevel(box(0.10, 0.40, 0.14, (0.32 * k, 0.56, 1.60)), (lambda p, d: True, 0.025), segs=2) for k in SIDES], [box(0.08, 0.09, 0.42, (0.32 * k, 0.50, 1.335)) for k in SIDES], detail=0.5)
 part("dash", "plastic_dash", bevel(box(0.46, 0.18, 0.34, (0, -0.34, 1.52)), (lambda p, d: True, 0.04), segs=2), tube([(0, -0.34, 1.40), (0, -0.36, 1.13)], 0.06, 12), detail=0.6)
 steering(0, -0.14, 1.800, 34, 0.185, (0, -0.3, 1.6))
 instruments(0, -0.2540, 1.640, 12, 0.300, 0.080)

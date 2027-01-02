@@ -250,10 +250,10 @@ def bench(x, y, wide):
 
 soft, stand = [], []
 for k in SIDES:
-    a, b = driver_seat(0.36 * k, -0.300, 0.905, 0.500, 0.560)
+    a, b = driver_seat(0.36 * k, -0.280, 0.785, 0.500, 0.560)
     soft, stand = soft + a, stand + b
 part("seats", "fabric_seat", soft, [m for x in (0.40, -0.40) for m in bench(x, 0.31, 0.72)], detail=0.6, sharp=50)
-part("seat_base", "metal_black", stand, [box(0.36, 0.40, 0.22, (0.36 * k, -0.32, 0.73)) for k in SIDES] + [box(1.40, 0.36, 0.22, (0, 0.29, 0.73))], detail=0.3)
+part("seat_base", "metal_black", stand, [box(0.36, 0.40, 0.11, (0.36 * k, -0.30, 0.675)) for k in SIDES] + [box(1.40, 0.36, 0.22, (0, 0.29, 0.73))], detail=0.3)
 dash = prism(fillet([(-1.085, 0.86), (-0.78, 0.86), (-0.72, 1.03, 0.05), (-0.78, 1.20, 0.05), (-0.88, 1.235, 0.05), (-1.075, 1.215)]), "x", -0.82, 0.82)
 part("dash", "plastic_dash", bend(union(dash, box(0.42, 0.20, 0.09, (0.36, -0.83, 1.235), 0.035, 3), box(0.26, 0.60, 0.42, (0, -0.58, 0.83), 0.04, 2)), fine=False), detail=0.6)
 part("screens", "plastic_gloss", [box(0.24, 0.016, 0.14, (0, -0.760, 1.145), 0.006)])

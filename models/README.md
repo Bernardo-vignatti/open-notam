@@ -17,6 +17,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `figure.py` | Shapes that melt into one another, creases, and small parts of people. |
 | `people.py` | People at work: a body with its own face and build, a pose (where the feet are and what each hand holds), clothes that fall over it, and the gear. Each arm takes the most comfortable way to hold the thing, and the build fails when a wrist would have to do what nobody can. `ARMS=1` prints the angles, and `FAST=1` skips the fall of the cloth. |
 | `acts.py` | What people do: poses at some moments, how one becomes the next, what the hands hold on the way, breathing, and how somebody walks. |
+| `seats.py`, `crew-*/` | The four people who drive, and how each one sits in every seat. They are not placed alone: see [In the cabs](#in-the-cabs). |
 | `human/` | The body they all start from, `base.npz`: a selection of [MakeHuman](https://github.com/makehumancommunity/makehuman)'s free human (CC0), packed by `pack.py`. |
 | `ground.py` | Damage to a pavement, repairs, and lines just painted. Each is carved as a relief, and the relief becomes the picture on a thin sheet over the simulator's ground, with real stones and earth on top. |
 | `lib.sculta` | Finishes and parts the Sculta ones share: paints, tyres, bolts, lamps. |
@@ -27,7 +28,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 55 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
+`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 55, and the four people for the cabs, take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
 
 `npm run tools` installs what it needs in `.tools/`, as long as there is a Python 3.11: [Blender as a library](https://pypi.org/project/bpy/) 4.5.18 and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2. To use your own, set `PYTHON` and `MSFS_EXPORTER`, which is its `addons` folder. They are painted on the graphics card when Blender can use it. `GPU=0` keeps them on the processor.
 
@@ -107,6 +108,16 @@ The tests go through every kind of works, size, width and stage, at thirty momen
 People bend, so they are not pieces but a skin over 24 bones each. Every point of the body and of the clothes follows up to four bones, and a shovel or a clipboard is a bone of its own, which the hands follow. A `model.py` says what somebody does with `Act(worker, seconds, *keys, tools=..., holds=...)`: a pose at each of some moments, made like the one at rest, and where the tools are then. The build fails when an arm does not reach or a wrist would have to do what nobody can. `Walk` adds the feet: each one stays where it was put down until it is its turn again. `alive(...)` writes it all, for everybody in the model.
 
 MSFS takes the bones of a skin as they are in the model at rest, and ignores any other way they may have been made, so at rest no bone is turned. All the skin and its bones are under one node, or it would vanish at the edge of the screen. From afar the same animation moves a simpler skin.
+
+### In the cabs
+
+Whoever drives or operates a machine is only there while it works or moves. What is parked with its lamps off is empty, and so are the pickup and the airport cart that just stand there.
+
+Four people do it all: `crew-cap`, `crew-bun`, `crew-helmet` and `crew-stand`, who works on their feet at the desk of the milling machine. `SEATS` in `seats.py` says, for each seat, where the cushion, the wheel, the levers and the pedals are. The pose comes from that, and the build fails when an arm does not reach. The one "movement" of these models is to sit in one seat after the other.
+
+`npm run objects` takes the pose of a seat, bends the body to it and puts it in the versions of the machine that are at work (`scripts/crew.ts`). In that way nobody needs bones in the simulator: a driver is one thing more to draw, and a second one up close, the head, which looks ahead, in the mirrors and at the work. From afar they are simpler, and below 5% of the screen they are not there. The glass of the cabs is made clearer at the same time, or nobody would be seen behind the dust.
+
+To change who is in a machine, or to give a new one a driver, see `CREW` in `scripts/crew.ts` and `SEATS`.
 
 To see one: `TIMES=0,18,15 python preview.py <folder> out-%04d.png 960 540 12 9,13,6 0,-2.5,1.6 30 day Excavator`, 15 pictures for each of its 18 seconds.
 
