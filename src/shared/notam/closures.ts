@@ -3,7 +3,7 @@
 // A sentence is read word by word, as a list of places ("TWY A, B BTN C AND D, RWY 10/28") up to a word that closes them (CLSD). When only a part of a place
 // is closed and it is not clear which, the closure says so, as `between` two unknown places. It never closes more than what was written.
 import type { Closure, Reference } from '../types.ts'
-import { inEnglish } from './schedule.ts'
+import { inEnglish, sunWords, TIME } from './schedule.ts'
 import { normalize } from './words.ts'
 
 type Kind = Closure['kind']
@@ -315,13 +315,16 @@ export function readClosures(text: string): Closure[] {
   return found.filter((c) => c.name || !found.some((o) => o.kind === c.kind && o.name && o.name !== '?'))
 }
 
-/** Hours written in the text instead of in item D: "CLSD DLY 0200-0800", "EXC MON WED 1400-1600". */
+/** Hours written in the text instead of in item D: "CLSD DLY 0200-0800", "EXC MON WED 1400-1600", "CLSD SS-SR". */
 export function hoursInText(text: string): { when: 'only' | 'except'; schedule: string } | null {
   const body = inEnglish(normalize(text).split(' RMK')[0]).replace(/ EXC (?:DE|DAS|DOS|AOS|ON|NOS|NAS) /g, ' EXC ')
-  const days = '(?:DLY|(?:MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SAB|DOM)\\b)'
-  const find = (t: string, between: string) => new RegExp(` (?:CLSD|NAVBL|BLOCKED)\\b${between} (EXC )?((?:${days}[A-Z\\d ,-]*?)?\\b\\d{4}-\\d{4}(?: \\d{4}-\\d{4})*)(?=[ .,;]|$)`).exec(t)
+  const day = '(?:MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SAB|DOM)', days = `(?:DLY|${day}\\b)`
+  const find = (t: string, between: string, hours = '\\d{4}-\\d{4}') => new RegExp(` (?:CLSD|NAVBL|BLOCKED)\\b${between} (EXC )?((?:${days}[A-Z\\d ,-]*?)?\\b${hours}(?: ${hours})*)(?=[ .,;]|$)`).exec(t)
   // "De 0300 a 0800" and "from 03:00 to 08:00", in the same sentence.
-  const hour = '((?:[01]\\d|2[0-4])[0-5]\\d)(?:Z| ?UTC)?', range = new RegExp(`(?: (?:FM|DE|DAS|BTN))?(?: (?:AS|LAS))? ${hour} ?(?:-|A|AS|TO|UNTIL|Y|E|AND)(?: (?:AS|LAS))? ?${hour}(?=[ .,;]|$)`, 'g')
-  const m = find(body, '.*?') ?? find(body.replace(/\b(\d\d):(\d\d)\b/g, '$1$2').replace(range, ' $1-$2'), '[^.;]*?')
+  const hour = '((?:[01]\\d|2[0-4])[0-5]\\d|(?:SR|SS|BCMT|ECET)(?:[PM]\\d{1,3})?)(?:Z| ?UTC)?', range = new RegExp(`(?: (?:FM|DE|DAS|DO|BTN))?(?: (?:AS|LAS))? ${hour} ?(?:-|A|AS|AO|TO|UNTIL|Y|E|AND)(?: (?:AS|LAS|O))? ?${hour}(?=[ .,;]|$)`, 'g')
+  const spoken = (t: string) => t.replace(/\b(\d\d):(\d\d)\b/g, '$1$2').replace(range, ' $1-$2')
+  // The sun counts only right after CLSD, or after the reason: HN and SS are also taxiways, and the lights of other places have hours too.
+  const sun = find(spoken(sunWords(body)), `(?: DUE(?: (?!(?:DLY|EXC|BTN|FM|AND|RWY|TWY|STAND|APN|AD|${day})\\b)[A-Z]+){1,6}?)?(?: (?:ONLY|DURING|DRG|DURANTE|PERIODO|HORARIO|HR|NO|O|DO|DE))*`, `${TIME}-${TIME}`)
+  const m = (sun && /[A-Z]-|-[A-Z]/.test(sun[2]) ? sun : null) ?? find(body, '.*?') ?? find(spoken(body), '[^.;]*?')
   return m && { when: m[1] ? 'except' : 'only', schedule: m[2] }
 }

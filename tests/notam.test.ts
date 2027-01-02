@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { statusAt } from '../src/shared/notam/active.ts'
+import { changesAt, lasts, statusAt } from '../src/shared/notam/active.ts'
 import { hoursInText, readClosures } from '../src/shared/notam/closures.ts'
 import { parsePasted, parseTime } from '../src/shared/notam/parse.ts'
-import { covers, parseSchedule } from '../src/shared/notam/schedule.ts'
+import { covers, parseSchedule, spans } from '../src/shared/notam/schedule.ts'
 import { readSites, worksIn } from '../src/shared/notam/works.ts'
+import { nextSun, type SunEvent } from '../src/shared/notam/sun.ts'
 import type { Closure, Notam } from '../src/shared/types.ts'
 
 const at = (s: string) => Date.parse(`${s}Z`)
@@ -191,7 +192,6 @@ describe('hours', () => {
     expect(on('DLY BTN 1200-2100', '2027-01-04T12:30', '2027-01-04T21:30')).toEqual([true, false])
     expect(on('02 1300-1500, 03 1230-1330', '2027-01-02T14:00', '2027-01-03T14:00', '2027-01-03T13:00', '2027-01-04T13:00')).toEqual([true, false, true, false])
     expect(on('30-02 1000-1200', '2027-01-31T11:00', '2027-02-02T11:00', '2027-02-03T11:00')).toEqual([true, true, false])
-    expect(parseSchedule('DLY BTN CCCM-FCCV')).toBeNull()
   })
   it('have the days in Spanish, and MAR is March next to a number', () => {
     expect(parseSchedule('LUN MAR MIE 0900-1200')![0].weekdays).toEqual([1, 2, 3])
@@ -206,11 +206,63 @@ describe('hours', () => {
     expect(['2027-01-04T11:00', '2027-01-04T12:30', '2027-01-04T16:59', '2027-01-03T11:00'].map((t) => covers(rules, at(t)))).toEqual([true, false, true, false])
   })
   it('that are not understood are unclear, not guessed', () => {
-    for (const d of ['SR-SS', 'MON-FRI', '0900-2561', 'DAY AFTER HOLIDAY 0900-1000']) expect(parseSchedule(d), d).toBeNull()
+    for (const d of ['DLY HS', 'MON-FRI', '0900-2561', 'DAY AFTER HOLIDAY 0900-1000']) expect(parseSchedule(d), d).toBeNull()
   })
   it('are found in the text when item D is empty', () => {
     const n = { id: '', icao: '', from: null, to: null, schedule: '', text: 'RWY 17L/35R CLSD DLY 0200-0800' }
     expect([statusAt(n, at('2027-01-01T03:00')), statusAt(n, at('2027-01-01T08:00'))]).toEqual(['active', 'later'])
+  })
+})
+
+/** Event, place, from when to look for it, and when it is. */
+const SUN: [SunEvent, { lat: number; lon: number }, string, string][] = [
+  ['SR', { lat: -27.67, lon: -48.55 }, '2027-01-04T00:00', '2027-01-04T08:24:01'], ['ECET', { lat: -27.67, lon: -48.55 }, '2027-01-04T00:00', '2027-01-04T22:40:24'],
+  ['SS', { lat: -27.67, lon: -48.55 }, '2027-06-21T00:00', '2027-06-21T20:27:40'], ['BCMT', { lat: -27.67, lon: -48.55 }, '2027-06-21T00:00', '2027-06-21T09:38:36'],
+  ['SR', { lat: 2.84, lon: -60.69 }, '2027-03-20T00:00', '2027-03-20T10:07:01'], ['ECET', { lat: 2.84, lon: -60.69 }, '2027-03-20T00:00', '2027-03-20T22:34:11'],
+  ['SS', { lat: 2.84, lon: -60.69 }, '2027-09-23T00:00', '2027-09-23T21:58:19'], ['BCMT', { lat: 2.84, lon: -60.69 }, '2027-09-23T00:00', '2027-09-23T09:31:13'],
+  ['SR', { lat: -53.0, lon: -70.85 }, '2027-01-04T00:00', '2027-01-04T08:25:47'], ['ECET', { lat: -53.0, lon: -70.85 }, '2027-01-04T00:00', '2027-01-04T02:00:39'],
+  ['SS', { lat: -53.0, lon: -70.85 }, '2027-07-01T00:00', '2027-07-01T20:36:48'], ['BCMT', { lat: -53.0, lon: -70.85 }, '2027-07-01T00:00', '2027-07-01T12:15:54'],
+  ['SR', { lat: 47.45, lon: -122.31 }, '2027-02-10T00:00', '2027-02-10T15:22:35'], ['ECET', { lat: 47.45, lon: -122.31 }, '2027-02-10T00:00', '2027-02-10T01:55:30'],
+  ['SS', { lat: 47.45, lon: -122.31 }, '2027-11-05T00:00', '2027-11-05T00:47:33'], ['BCMT', { lat: 47.45, lon: -122.31 }, '2027-11-05T00:00', '2027-11-05T14:26:26'],
+  ['SR', { lat: -37.0, lon: 174.79 }, '2027-04-15T00:00', '2027-04-15T18:46:48'], ['ECET', { lat: -37.0, lon: 174.79 }, '2027-04-15T00:00', '2027-04-15T06:21:52'],
+  ['SS', { lat: -37.0, lon: 174.79 }, '2027-12-22T00:00', '2027-12-22T07:40:15'], ['BCMT', { lat: -37.0, lon: 174.79 }, '2027-12-22T00:00', '2027-12-22T16:27:25'],
+  ['SR', { lat: 60.32, lon: 24.96 }, '2027-03-01T00:00', '2027-03-01T05:20:17'], ['ECET', { lat: 60.32, lon: 24.96 }, '2027-03-01T00:00', '2027-03-01T16:28:20'],
+  ['SS', { lat: 60.32, lon: 24.96 }, '2027-10-10T00:00', '2027-10-10T15:26:21'], ['BCMT', { lat: 60.32, lon: 24.96 }, '2027-10-10T00:00', '2027-10-10T04:04:43'],
+]
+
+describe('the sun', () => {
+  const florianopolis = { lat: -27.67, lon: -48.55 }, puntaArenas = { lat: -53, lon: -70.85 }, auckland = { lat: -37, lon: 174.79 }, svalbard = { lat: 78.25, lon: 15.47 }
+  const day = at('2027-01-04T00:00'), clock = (t: number) => new Date(t).toISOString().slice(8, 16), on = (d: string, place?: typeof svalbard) => spans(parseSchedule(d)!, day, place)?.map((s) => s.map(clock).join(' ')) ?? null
+  it('rises and sets when the almanac says', () => {
+    // From PyEphem, which has nothing to do with this code. Within a minute.
+    for (const [event, place, from, want] of SUN) expect(Math.abs((nextSun(event, place, at(from)) as number) - at(want)), `${event} ${from}`).toBeLessThan(60_000)
+  })
+  it.each([
+    ['SR-SS', florianopolis, ['04T08:23 04T22:13']], ['HJ', florianopolis, ['04T08:23 04T22:13']], ['DLY SS-SR', florianopolis, ['04T22:13 05T08:24']], ['HN', florianopolis, ['04T22:13 05T08:24']],
+    // The day of the sun is not the day of UTC.
+    ['DLY BTN CCCM-FCCV', puntaArenas, ['04T07:35 05T01:59']], ['SS-SR', auckland, ['04T07:43 04T17:07']],
+    ['SR MINUS30-SS PLUS30', florianopolis, ['04T07:53 04T22:43']], ['30 MIN BFR SR TO 30 MIN AFT SS', florianopolis, ['04T07:53 04T22:43']], ['SR-30MIN TO SS+30MIN', florianopolis, ['04T07:53 04T22:43']],
+    ['0530-SS', florianopolis, ['04T05:30 04T22:13']], ['SS-0110', florianopolis, ['04T22:13 05T01:10']], ['MON-FRI SR-1200 1500-SS', florianopolis, ['04T08:23 04T12:00', '04T15:00 04T22:13']],
+    // The sun sets after 2130 there.
+    ['SS-2130', florianopolis, []],
+    // It does not rise in January.
+    ['SR-SS', svalbard, []], ['SS-SR', svalbard, ['04T00:00 05T00:00']], ['SS-2130', svalbard, null],
+    ['SR-SS', undefined, null],
+  ] as const)('%s', (d, place, want) => expect(on(d, place)).toEqual(want))
+  it('says when a notice starts and ends', () => {
+    const n = { id: '', icao: '', from: null, to: null, schedule: 'SS-SR', text: 'TWY A CLSD' }
+    expect(['04T03:00', '04T12:00', '04T23:00'].map((t) => statusAt(n, at(`2027-01-${t}`), florianopolis))).toEqual(['active', 'later', 'active'])
+    expect(clock(changesAt(n, at('2027-01-04T12:00'), florianopolis)!)).toBe('04T22:13')
+    expect(lasts(n)).toBe('hours')
+    // Without the place there is no telling, and nothing is guessed.
+    expect(statusAt(n, at('2027-01-04T12:00'))).toBe('unclear')
+  })
+  it.each([
+    ['TWY A CLSD SS-SR', 'only', 'SS-SR'], ['TWY A CLSD DUE WIP HJ', 'only', 'SR-SS'], ['RWY 10/28 CLSD EXC SR-SS', 'except', 'SR-SS'], ['RWY 10/28 CLSD DUE MAINT 2200-SR', 'only', '2200-SR'], ['RWY 10/28 CLSD FM SUNSET TO SUNRISE', 'only', 'SS-SR'],
+    ['TWY A FECHADA DO PÔR AO NASCER DO SOL', 'only', 'SS-SR'], ['RWY 10/28 FECHADA ENTRE O PÔR DO SOL E O NASCER DO SOL', 'only', 'SS-SR'], ['PISTA 10/28 CERRADA DESDE LA PUESTA HASTA LA SALIDA DEL SOL', 'only', 'SS-SR'],
+  ])('%s', (text, when, schedule) => expect(hoursInText(text)).toEqual({ when, schedule }))
+  it('is not in the taxiways HJ and HN, nor in the lights of another place', () => {
+    for (const text of ['TWY B CLSD BTN TWY HJ AND TWY HN', 'TWY HN CLSD', 'TWY B CLSD BTN A AND HN', 'RWY 01/19 N END CLSD DUE WIP. VEE-BARS HJ, 5 GREEN LIGHTS HN']) expect(hoursInText(text), text).toBeNull()
   })
 })
 

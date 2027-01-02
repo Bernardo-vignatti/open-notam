@@ -1,35 +1,36 @@
-import type { Closure, Notam, NotamView, Stage } from '../types.ts'
+import type { Closure, Notam, NotamView, Point, Stage } from '../types.ts'
 import { hoursInText } from './closures.ts'
-import { covers, parseSchedule } from './schedule.ts'
+import { covers, parseSchedule, spans } from './schedule.ts'
 
-export function statusAt(notam: Notam, now: number): NotamView['status'] {
+/** `place`: where the sun rises and sets, for the notices that depend on it. */
+export function statusAt(notam: Notam, now: number, place?: Point): NotamView['status'] {
   if (notam.to !== null && now > notam.to) return 'over'
   const inText = notam.schedule ? null : hoursInText(notam.text)
   const rules = parseSchedule(notam.schedule || inText?.schedule || '')
   if (!rules) return 'unclear'
   if (notam.from !== null && now < notam.from) return 'later'
-  const covered = covers(rules, now)
+  const covered = covers(rules, now, place)
+  if (covered === null) return 'unclear'
   return (inText?.when === 'except' ? !covered : covered) ? 'active' : 'later'
 }
 
 const DAY = 86_400_000
 
 /** When the status of a notice changes next. Null when it does not in the next ten days. */
-export function changesAt(notam: Notam, now: number): number | null {
-  const { from, to, schedule, text } = notam, status = statusAt(notam, now)
+export function changesAt(notam: Notam, now: number, place?: Point): number | null {
+  const { from, to, schedule, text } = notam, status = statusAt(notam, now, place)
   if (status === 'over' || status === 'unclear') return null
   const rules = parseSchedule(schedule || hoursInText(text)?.schedule || '') ?? [], midnight = Math.floor(now / DAY) * DAY
-  const hours = rules.flatMap((r) => r.times.flat())
-  const edges = Array.from({ length: 11 }, (_, day) => hours.map((minute) => midnight + day * DAY + minute * 60_000)).flat()
+  const edges = rules.length ? Array.from({ length: 12 }, (_, day) => spans(rules, midnight + (day - 1) * DAY, place) ?? []).flat(2) : []
   // It is still active at the last moment, and no longer after it.
-  return [...edges, ...(from === null ? [] : [from]), ...(to === null ? [] : [to + 1])].sort((a, b) => a - b).find((t) => t > now && statusAt(notam, t) !== status) ?? null
+  return [...edges, ...(from === null ? [] : [from]), ...(to === null ? [] : [to + 1])].sort((a, b) => a - b).find((t) => t > now && statusAt(notam, t, place) !== status) ?? null
 }
 
 /** How long it stays closed at a time: some hours, some days, or for so long that it may as well be permanent. */
 export function lasts({ from, to, schedule, text }: Notam): Closure['lasts'] {
   const inText = schedule ? null : hoursInText(text)
   const rules = inText?.when === 'except' ? [] : parseSchedule(schedule || inText?.schedule || '')
-  if (rules?.some((r) => r.times.some(([a, b]) => a > 0 || b < 1439))) return 'hours'
+  if (rules?.some((r) => r.times.some(([a, b]) => typeof a !== 'number' || typeof b !== 'number' || a > 0 || b < 1439))) return 'hours'
   if (from === null) return 'days'
   if (to === null) return 'months'
   return to - from <= DAY ? 'hours' : to - from > 30 * DAY ? 'months' : 'days'

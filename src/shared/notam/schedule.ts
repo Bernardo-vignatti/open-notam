@@ -1,5 +1,7 @@
 // Item D of a NOTAM: the days and hours it is active, in UTC.
-// DLY 0300-0800 · MON-FRI 0900-1200 1300-1700 · JAN 11-15 FEB 15-19 0445-0745 · MAR 01-MAY 08 MON-SAT 0920-1020 EXC MAR 26
+// DLY 0300-0800 · DLY SR-SS · SS-2130 · MON-FRI 0900-1200 1300-1700 · JAN 11-15 FEB 15-19 0445-0745 · MAR 01-MAY 08 MON-SAT 0920-1020 EXC MAR 26
+import type { Point } from '../types.ts'
+import { nextSun, type SunEvent } from './sun.ts'
 
 const MONTHS: Record<string, number> = {
   JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12,
@@ -10,11 +12,13 @@ const DAY = 86_400_000
 
 /** Month × 100 + day, so two dates compare as numbers. A day alone, as in "02 1300-1500, 03 1230-1330", is of any month: the notice itself says from when to when. */
 type Date4 = number
+/** Minutes of the day, or so many minutes after the sun rises or sets. */
+type Time = number | { sun: SunEvent; plus: number }
 export interface Rule {
   dates: [Date4, Date4][]
   weekdays: number[]
-  /** Minutes of the day. The end may be on the next day. */
-  times: [number, number][]
+  /** The end may be on the next day. */
+  times: [Time, Time][]
   except: [Date4, Date4][]
 }
 
@@ -28,14 +32,28 @@ export function inEnglish(text: string): string {
   return WEEK.reduce((out, [from, to]) => out.replace(from, to), t)
 }
 
-const WORDS = /\d{4}-\d{4}|[A-Z]+|\d+|-/y
+/** The ways to write sunrise and sunset, as SR, SS, BCMT and ECET. "SR PLUS 30" and "30 MIN BFR SS" become SRP30 and SSM30. */
+export function sunWords(text: string): string {
+  const min = '(?: ?(?:MIN|MINS|MINUTES|MINUTOS))', one = '(SR|SS|BCMT|ECET)'
+  return text
+    .replace(/\b(?:O |THE )?(?:NASCER|SALIDA)(?: D[OE]L? SOL)\b|\bSUNRISE\b|\bORTO\b/g, 'SR').replace(/\b(?:O |LA |THE )?(?:POR|PUESTA)(?: D[OE]L? SOL)\b|\bSUNSET\b|\bOCASO\b/g, 'SS')
+    // "Do pôr ao nascer do sol" says the sun only once.
+    .replace(/\b(?:O )?POR (AO?|E|ATE)(?: O)? SR\b/g, 'SS $1 SR').replace(/\b(?:O )?NASCER (AO?|E|ATE)(?: O)? SS\b/g, 'SR $1 SS').replace(/\b(?:LA )?PUESTA (A|Y|HASTA|UNTIL)(?: LA)? SR\b/g, 'SS $1 SR').replace(/\b(?:LA )?SALIDA (A|Y|HASTA|UNTIL)(?: LA)? SS\b/g, 'SR $1 SS')
+    .replace(/\b(?:CCCM|CCM|MCTB|DAWN)\b/g, 'BCMT').replace(/\b(?:FCCV|FCV|ECTE|DUSK)\b/g, 'ECET').replace(/\bHJ\b/g, 'SR-SS').replace(/\bHN\b/g, 'SS-SR')
+    .replace(new RegExp(`\\b(\\d{1,3})${min} (BFR|BEFORE|PRIOR TO|PRIOR|ANTES D?[EOA]?L?|AFT|AFTER|APOS|DESPUES DE?L?)(?: THE| O| LA)? ?${one}\\b`, 'g'), (_, n: string, side: string, sun: string) => `${sun}${/^(?:B|P|AN)/.test(side) ? 'M' : 'P'}${n}`)
+    .replace(new RegExp(`\\b${one} ?(?:\\+|PLUS|MAIS|MAS) ?(\\d{1,3})(?!\\d)${min}?`, 'g'), '$1P$2').replace(new RegExp(`\\b${one} ?(?:-|MINUS|MENOS) ?(\\d{1,3})(?!\\d)${min}?`, 'g'), '$1M$2')
+}
+
+/** An hour, or the sun. */
+export const TIME = '(?:\\d{4}|(?:SR|SS|BCMT|ECET)(?:[PM]\\d{1,3})?)'
+const SPAN = new RegExp(`^(${TIME})-(${TIME})$`), WORDS = new RegExp(`${TIME}-${TIME}(?![A-Z\\d])|[A-Z]+|\\d+|-`, 'y')
 
 function words(text: string): string[] | null {
-  const clean = inEnglish(text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+  const clean = inEnglish(sunWords(text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
     .replace(/\b(EXCETO|EXCEPT|EXCEPTO)\b/g, 'EXC')
     // Chile writes "DLY BTN 1200-2100".
-    .replace(/\b(?:BTN|BETWEEN|ENTRE) (\d{4}) (?:AND|Y|E) (\d{4})\b/g, '$1-$2').replace(/\b(?:BTN|BETWEEN|ENTRE|FM|FROM|DE|DAS)\b/g, ' ')
-    .replace(/\s*(?:\b(?:TIL|TILL|TO|ATE|A|AL|HASTA)\b)\s*/g, '-').replace(/\b(E|Y|AND)\b/g, ' ').replace(/[,;.]/g, ' ').replace(/\s*-\s*/g, '-')
+    .replace(new RegExp(`\\b(?:BTN|BETWEEN|ENTRE) (${TIME}) (?:AND|Y|E) (${TIME})\\b`, 'g'), '$1-$2').replace(/\b(?:BTN|BETWEEN|ENTRE|FM|FROM|DE|DAS|DO|DESDE)\b/g, ' ')
+    .replace(/\s*(?:\b(?:TIL|TILL|TO|ATE|A|AO|AL|HASTA)\b)\s*/g, '-').replace(/\b(E|Y|AND)\b/g, ' ').replace(/[,;.]/g, ' ').replace(/\s*-\s*/g, '-')
   const out: string[] = []
   for (let i = 0; i < clean.length;) {
     if (/\s/.test(clean[i])) { i++; continue }
@@ -51,6 +69,10 @@ function words(text: string): string[] | null {
 const minutes = (hhmm: string) => {
   const m = Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(2))
   return m <= 1440 && Number(hhmm.slice(2)) < 60 ? m : NaN
+}
+const time = (word: string): Time => {
+  const m = /^([A-Z]+?)(?:([PM])(\d+))?$/.exec(word)
+  return m ? { sun: m[1] as SunEvent, plus: Number(m[3] ?? 0) * (m[2] === 'M' ? -1 : 1) } : minutes(word)
 }
 
 /** Null when any part of it is not understood: a wrong guess would close an open runway. */
@@ -91,7 +113,7 @@ export function parseSchedule(text: string): Rule[] | null {
         // "EXC NOV 20 DEC 25", but not the "JAN 05 0900-1000" that comes after.
         last.except.push(d.value)
         i = d.next
-        if (/^\d{4}-/.test(w[i] ?? '') || w[i] in DAYS) {
+        if (SPAN.test(w[i] ?? '') || w[i] in DAYS) {
           // Those were the days of the next rule.
           if (last.except.length < 2) return null
           dates = [last.except.pop()!]
@@ -103,8 +125,8 @@ export function parseSchedule(text: string): Rule[] | null {
       if (i === from) return null
       continue
     }
-    if (/^\d{4}-\d{4}$/.test(word) || word === 'H24') {
-      const [a, b] = word.split('-').map(minutes)
+    if (SPAN.test(word)) {
+      const [a, b] = word.split('-').map(time)
       if (Number.isNaN(a) || Number.isNaN(b)) return null
       if (open) rules.push({ dates, weekdays, times: [], except: [] })
       if (!rules.length) rules.push({ dates: [], weekdays: [], times: [], except: [] })
@@ -158,13 +180,44 @@ function dayMatches(rule: Rule, at: number): boolean {
   return (!rule.dates.length || rule.dates.some((r) => within(d, r))) && (!rule.weekdays.length || rule.weekdays.includes(day.getUTCDay())) && !rule.except.some((r) => within(d, r))
 }
 
-/** Whether the rules cover this moment. No rules means always. */
-export function covers(rules: Rule[], now: number): boolean {
+/** "SS-2130" is nothing when the sun sets after 2130, and not almost a whole day. */
+const LONGEST = 18 * 3_600_000
+/** From when to when, for what starts on the UTC day of `midnight`. Null when it takes the sun of a place, and there is no place or the sun does not get there. */
+function spansOn([a, b]: [Time, Time], midnight: number, place?: Point): [number, number][] | null {
+  const end = (start: number): number | null => {
+    if (typeof b === 'number') { const t = midnight + b * 60_000; return t > start ? t : t + DAY }
+    const t = nextSun(b.sun, place!, start + 60_000 - b.plus * 60_000)
+    return typeof t === 'number' ? t + b.plus * 60_000 : null
+  }
+  if (typeof a === 'number') { const start = midnight + a * 60_000, to = typeof b === 'number' || place ? end(start) : null; return to === null ? null : typeof b !== 'number' && to - start > LONGEST ? [] : [[start, to]] }
+  if (!place) return null
+  const out: [number, number][] = [], plus = a.plus * 60_000
+  for (let from = midnight - plus; ;) {
+    const t = nextSun(a.sun, place, from)
+    if (typeof t !== 'number') {
+      if (out.length) return out
+      // Near the poles the sun may stay up, or down, for weeks: "SR-SS" is then the whole day, or nothing.
+      const rises = (sun: SunEvent) => sun === 'SR' || sun === 'BCMT'
+      return typeof b === 'number' || rises(a.sun) === rises(b.sun) ? null : (t === 'above') === rises(a.sun) ? [[midnight, midnight + DAY]] : []
+    }
+    if (t + plus >= midnight + DAY) return out
+    const to = end(t + plus)
+    if (to === null) return null
+    if (typeof b !== 'number' || to - t - plus <= LONGEST) out.push([t + plus, to])
+    from = t + 60_000
+  }
+}
+
+/** The moments when it starts and ends, for what starts on the UTC day of `midnight`. Null when there is no telling. */
+export function spans(rules: Rule[], midnight: number, place?: Point): [number, number][] | null {
+  const all = rules.filter((rule) => dayMatches(rule, midnight)).flatMap((rule) => rule.times.map((t) => spansOn(t, midnight, place)))
+  return all.some((s) => s === null) ? null : all.flatMap((s) => s!)
+}
+
+/** Whether the rules cover this moment. No rules means always. Null when that depends on the sun of an unknown place. */
+export function covers(rules: Rule[], now: number, place?: Point): boolean | null {
   if (!rules.length) return true
-  const midnight = Math.floor(now / DAY) * DAY, minute = (now - midnight) / 60_000
-  return rules.some((rule) => rule.times.some(([a, b]) => {
-    if (b > a) return minute >= a && minute < b && dayMatches(rule, midnight)
-    // Past midnight: the evening of a day, and the early hours that belong to the day before.
-    return (minute >= a && dayMatches(rule, midnight)) || (minute < b && dayMatches(rule, midnight - DAY))
-  }))
+  // What started yesterday may still go on.
+  const midnight = Math.floor(now / DAY) * DAY, days = [midnight - DAY, midnight].map((day) => spans(rules, day, place))
+  return days.some((d) => d === null) ? null : days.some((d) => d!.some(([from, to]) => now >= from && now < to))
 }

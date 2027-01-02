@@ -158,7 +158,7 @@ export class Engine {
       const closures = readClosures(notam.text).map((c) => ({ ...c, ...own })), sites = readSites(notam.text).map((s) => ({ ...s, source, lasts: own.lasts }))
       const about = new Set<Group>([...closures, ...sites].map(groupOf))
       if (closures.length && own.works) about.add('works')
-      return { key, notam, status: statusAt(notam, now), next: changesAt(notam, now), closures, sites, shown: !choices.hidden.includes(key), off: [...about].filter((g) => !choices.show[g]), objects: 0, placed: {}, problems: [] }
+      return { key, notam, status: statusAt(notam, now, airport), next: changesAt(notam, now, airport), closures, sites, shown: !choices.hidden.includes(key), off: [...about].filter((g) => !choices.show[g]), objects: 0, placed: {}, problems: [] }
     })
     const active = views.filter((v) => v.status === 'active' && v.shown), { limit, upTo } = AMOUNT[choices.amount]
     const wanted = <T extends Closure | Site>(all: T[]) => all.filter((x) => choices.show[groupOf(x)])
