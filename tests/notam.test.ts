@@ -287,3 +287,34 @@ E) TWY B CLSD (SEE CHART))`)
     expect(parsePasted('  ')).toEqual([])
   })
 })
+
+describe('notices as the FAA writes them', () => {
+  const at = (s: string) => Date.parse(`${s}Z`), read = (text: string) => parsePasted(text).map((n) => [n.id, n.icao, n.from, n.to, n.text])
+
+  it('reads each one of a list, with its airport and its dates', () => {
+    expect(read('!JFK 01/123 JFK RWY 04L/22R CLSD 2701021100-2701022200\n!SEA 01/030 SEA TWY B, TWY A BTN TWY A1 AND\nTWY A4 CLSD 2701011200-2703312200EST\r\n\r\n!ORD 01/012 ORD TWY K CLSD 2701011200-PERM')).toEqual([
+      ['JFK 01/123', 'KJFK', at('2027-01-02T11:00'), at('2027-01-02T22:00'), 'RWY 04L/22R CLSD'],
+      ['SEA 01/030', 'KSEA', at('2027-01-01T12:00'), at('2027-03-31T22:00'), 'TWY B, TWY A BTN TWY A1 AND TWY A4 CLSD'],
+      ['ORD 01/012', 'KORD', at('2027-01-01T12:00'), null, 'TWY K CLSD'],
+    ])
+  })
+  it('knows the airports that do not start with K', () => {
+    const icao = (place: string) => parsePasted(`!${place} 01/001 ${place} AD AP CLSD 2701011200-2701312200`)[0].icao
+    expect(['ANC', 'HNL', 'SJU', 'GUM', 'KATL', '1B9', 'DEN'].map(icao)).toEqual(['PANC', 'PHNL', 'TJSJ', 'PGUM', 'KATL', '1B9', 'KDEN'])
+  })
+  it('follows the hours in the text', () => {
+    const [n] = parsePasted('!LAX 01/010 LAX RWY 07L/25R CLSD DLY 0700-1400 2701010700-2701311400')
+    expect(['2027-01-05T06:59', '2027-01-05T07:00', '2027-01-05T14:01', '2027-02-01T08:00'].map((t) => statusAt(n, at(t)))).toEqual(['later', 'active', 'later', 'over'])
+  })
+})
+
+describe('a notice that ends another', () => {
+  const one = (head: string, text: string) => `(${head}\nA) SBGR B) 2701010000 C) 2701100000\nE) ${text})`
+  it('cancels it', () => {
+    expect(parsePasted([one('A0001/27 NOTAMN', 'TWY B CLSD'), one('A0002/27 NOTAMC A0001/27', 'TWY B CLSD CNL'), one('A0005/27 NOTAMN', 'TWY C CLSD')].join('\n\n')).map((n) => n.id)).toEqual(['A0005/27'])
+  })
+  it('takes its place, in any order', () => {
+    const both = [one('A0003/27 NOTAMR A0001/27', 'TWY C CLSD'), one('A0001/27 NOTAMN', 'TWY B CLSD')]
+    for (const order of [both, [...both].reverse()]) expect(parsePasted(order.join('\n\n')).map((n) => n.text)).toEqual(['TWY C CLSD'])
+  })
+})
