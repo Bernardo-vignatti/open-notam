@@ -81,7 +81,7 @@ part("carrier", "paint_dark", bevel(prism(FRAME, "x", -0.52, 0.52), (lambda p, d
 plates = [(-3.02, 2.60), (-0.195, 0.94), (3.72, 3.62)]
 deck = [bevel(box(2.68, long, 0.05, (0, y, 1.408)), (lambda p, d: abs(d.z) > 0.9, 0.05), (lambda p, d: True, 0.006), segs=2) for y, long in plates]
 part("deck", "paint_yellow", deck, [box(0.02, long - 0.12, 0.10, (1.335 * k, y, 1.355)) for k in SIDES for y, long in plates])
-part("grip", "metal_galvanised", [box(0.62, 0.030, 0.006, (0.98 * k, y, 1.435)) for k in SIDES for y in (*np.arange(-4.1, -2.0, 0.30), *np.arange(-0.60, 0.22, 0.30), *np.arange(2.3, 5.4, 0.30)) if k > 0 or abs(y + 2.35) > 0.12], detail=0.5)
+part("grip", "metal_galvanised", [box(0.62, 0.030, 0.006, (0.98 * k, y, 1.435)) for k in SIDES for y in (*np.arange(-4.1, -2.0, 0.40), *np.arange(-0.60, 0.22, 0.40), *np.arange(2.3, 5.4, 0.40)) if k > 0 or abs(y + 2.35) > 0.12], detail=0.5)
 boxes, lids, grips = [], [], []
 for k in SIDES:
     for y, long in ((-1.02, 0.52), (0.55, 1.02)):
@@ -94,12 +94,12 @@ cover = bevel(box(1.34, 1.14, 0.66, (0, -2.90, 1.760)), (lambda p, d: p.z > 2.05
 part("engine_c", "paint_yellow", cut(cover, [box(0.06, 0.84, 0.40, (0.67 * k, -2.90, 1.74), 0.01) for k in SIDES], box(1.6, 0.008, 0.9, (0, -2.40, 1.76))), detail=1.2)
 part("louvres", "metal_black", [move(rot(box(0.050, 0.838, 0.006), 0, 35 * k), 0.665 * k, -2.90, 1.575 + 0.041 * i) for k in SIDES for i in range(9)], detail=0.6)
 part("stack", "metal_rusty", tube([(-0.95, -2.35, 1.43), (-0.95, -2.35, 2.66), (-0.95, -2.24, 2.82)], 0.055, 16, 0.10), detail=0.8)
-part("stack_guard", "metal_aluminium", cut(pipe(0.085, 0.079, 0.80, "z", (-0.95, -2.35, 2.05), 14), [box(0.4, 0.075, 0.035, (-0.95, -2.35, 1.75 + 0.10 * i)) for i in range(7)]), [pipe(0.082, 0.053, 0.02, "z", (-0.95, -2.35, z), 14) for z in (1.66, 2.44)])
+part("stack_guard", "metal_aluminium", cut(pipe(0.085, 0.079, 0.80, "z", (-0.95, -2.35, 2.05), 14), [box(0.4, 0.075, 0.035, (-0.95, -2.35, 1.77 + 0.14 * i)) for i in range(5)]), [pipe(0.082, 0.053, 0.02, "z", (-0.95, -2.35, z), 14) for z in (1.66, 2.44)])
 part("tank", "metal_aluminium", pillow(rect(0.44, 0.46, (1.06, 0.80), 0.10, 5), "y", 4.38, 4.78, 0.02, 2), [box(0.36, 0.06, 0.10, (0.68, y, 0.95)) for y in (4.45, 4.70)], detail=0.6)
 part("ladder", "metal_galvanised", [box(0.03, 0.03, 0.92, (1.37, -0.25 + 0.36 * j, 0.99)) for j in (0, 1)], [box(0.05, 0.36, 0.025, (1.37, -0.07, 0.60 + 0.24 * i)) for i in range(4)], [box(0.05, 0.05, 0.04, (1.345, -0.25 + 0.36 * j, 1.39)) for j in (0, 1)])
-lip = lambda y, r0, r1, a=-2, b=182, n=14: circle(r1, (y, R), n, a, b) + circle(r0, (y, R), n, a, b)[::-1]  # noqa: E731
+lip = lambda y, r0, r1, a=-2, b=182, n=11: circle(r1, (y, R), n, a, b) + circle(r0, (y, R), n, a, b)[::-1]  # noqa: E731
 part("fenders", "plastic_black", [prism(lip(y, 0.700, 0.716), "x", 0.86 * k, 1.345 * k) for k in SIDES for y in AXLES], [prism(lip(y, 0.690, 0.735), "x", 1.335 * k, 1.355 * k) for k in SIDES for y in AXLES], [box(0.42, 0.05, 0.05, (0.70 * k, y, R + 0.655)) for k in SIDES for y in AXLES], detail=0.7)
-part("axles", "metal_black", [cyl(0.095, 2.48, "x", (0, y, R), 14) for y in AXLES], [cyl(0.235, 0.22, "x", (1.06 * k, y, R + 0.02), 16) for k in SIDES for y in AXLES], [ball(0.27, (0, y, R), 10) for y in AXLES], [tube([(0.55 * k, y + 0.05, R + 0.05), (0.50 * k, y + 0.10, 1.10)], 0.06, 8) for k in SIDES for y in AXLES], tube([(0, AXLES[0], R), (0, AXLES[1], R)], 0.05), tube([(0, AXLES[1], R), (0, AXLES[2], R)], 0.05), tube([(0, AXLES[2], R), (0, AXLES[3], R)], 0.05), detail=0.4)
+part("axles", "metal_black", [cyl(0.095, 2.48, "x", (0, y, R), 10) for y in AXLES], [cyl(0.235, 0.22, "x", (1.06 * k, y, R + 0.02), 12) for k in SIDES for y in AXLES], [ball(0.27, (0, y, R), 8) for y in AXLES], [tube([(0.55 * k, y + 0.05, R + 0.05), (0.50 * k, y + 0.10, 1.10)], 0.06, 8) for k in SIDES for y in AXLES], tube([(0, AXLES[0], R), (0, AXLES[1], R)], 0.05), tube([(0, AXLES[1], R), (0, AXLES[2], R)], 0.05), tube([(0, AXLES[2], R), (0, AXLES[3], R)], 0.05), detail=0.4)
 part("side_tape", "reflect_red", [box(0.004, 0.40, 0.045, (1.3475 * k, y, 1.36)) for k in SIDES for y in (-2.82, -0.20, 2.78, 4.50, 5.20)])
 part("chevron", "stripe_red_white", box(1.40, 0.006, 0.13, (0, 5.552, 0.92)))
 for name, look, x, w in (("tails", "lamp_tail", 1.05, 0.14), ("turn_r", "lamp_amber", 0.91, 0.11), ("reverse", "lamp_white", 0.80, 0.09)):
@@ -109,9 +109,9 @@ part("plate_r", "plastic_plate", box(0.42, 0.008, 0.13, (0, 5.453, 1.18), 0.003)
 # --- Outriggers, out and carrying the weight, on boards
 part("outer_beams", "paint_yellow", [bevel(box(1.92, 0.30, 0.32, (2.02 * k, y, 1.06)), (lambda p, d: True, 0.014), segs=2) for k in SIDES for y in LEGS])
 part("beam_tape", "stripe_red_white", [box(0.36, 0.304, 0.324, (2.52 * k, y, 1.06)) for k in SIDES for y in LEGS])
-part("jacks", "paint_yellow", [turned([(-0.40, 0), (-0.40, 0.135), (0.36, 0.135), (0.40, 0.11), (0.40, 0)], 26, "z", (OUT * k, y, 0.98)) for k in SIDES for y in LEGS])
+part("jacks", "paint_yellow", [turned([(-0.40, 0), (-0.40, 0.135), (0.36, 0.135), (0.40, 0.11), (0.40, 0)], 22, "z", (OUT * k, y, 0.98)) for k in SIDES for y in LEGS])
 part("jack_rods", "chrome_rod", [cyl(0.085, 0.42, "z", (OUT * k, y, 0.42), 22) for k in SIDES for y in LEGS])
-part("pads", "metal_black", [turned([(0.155, 0), (0.155, 0.27), (0.20, 0.28), (0.215, 0.26), (0.235, 0.14), (0.285, 0.12), (0.285, 0)], 24, "z", (OUT * k, y, 0)) for k in SIDES for y in LEGS])
+part("pads", "metal_black", [turned([(0.155, 0), (0.155, 0.27), (0.20, 0.28), (0.215, 0.26), (0.235, 0.14), (0.285, 0.12), (0.285, 0)], 20, "z", (OUT * k, y, 0)) for k in SIDES for y in LEGS])
 part("mats", "wood_mat", [bevel(box(0.236, 0.98, 0.155, (OUT * k - 0.375 + 0.25 * i, y + 0.006 * (i % 2), 0.0775)), (lambda p, d: True, 0.010), segs=1) for k in SIDES for y in LEGS for i in range(4)], [box(0.98, 0.06, 0.012, (OUT * k, y + 0.40 * j, 0.160)) for k in SIDES for y in LEGS for j in SIDES], sharp=50)
 
 # --- Driver's cab
@@ -174,7 +174,7 @@ lever(0, -5.180, 1.300, 0.240)
 part("glove", "plastic_black", bevel(box(0.460, 0.040, 0.150, (-0.700, -5.4060, 1.330)), (lambda p, d: True, 0.005), segs=1), detail=0.5)
 
 # --- Superstructure
-part("turntable", "metal_worn", turned([(1.31, 0), (1.31, 0.50), (1.37, 0.50), (1.37, 0.70), (1.50, 0.70), (1.505, 0.76), (1.585, 0.76), (1.59, 0.70), (1.63, 0.70), (1.63, 0)], 38, "z", (0, 1.0, 0)), [cyl(0.014, 0.02, "z", (0.73 * cos(a), 1.0 + 0.73 * sin(a), 1.592), 6) for a in range(0, 360, 20)], detail=0.6)
+part("turntable", "metal_worn", turned([(1.31, 0), (1.31, 0.50), (1.37, 0.50), (1.37, 0.70), (1.50, 0.70), (1.505, 0.76), (1.585, 0.76), (1.59, 0.70), (1.63, 0.70), (1.63, 0)], 32, "z", (0, 1.0, 0)), [cyl(0.014, 0.02, "z", (0.73 * cos(a), 1.0 + 0.73 * sin(a), 1.592), 6) for a in range(0, 360, 20)], detail=0.6)
 carried_by("top")
 cheek = fillet([(-0.95, 1.62), (3.95, 1.62), (3.95, 2.20, 0.10), (3.42, 2.98, 0.12), (2.72, 2.98, 0.12), (1.60, 2.20, 0.25), (-0.95, 2.05, 0.10)], segs=4)
 part("side_plates", "paint_yellow", [prism(cheek, "x", 0.56 * k - 0.030, 0.56 * k + 0.030) for k in SIDES], [frame(cheek, offset(cheek, -0.035), "x", 0.56 * k - 0.055, 0.56 * k + 0.055) for k in SIDES], [box(1.06, 4.85, 0.06, (0, 1.48, 1.655)), box(1.06, 0.07, 0.62, (0, 2.60, 1.99)), box(1.06, 0.30, 0.10, (0, 3.93, 1.67)), box(1.06, 0.07, 0.36, (0, 0.55, 1.87))], [cyl(0.17, 0.13, "x", (0.56 * k, *FOOT), 22, 0.01) for k in SIDES], [cyl(0.15, 0.13, "x", (0.56 * k, -0.45, 1.88), 22, 0.01) for k in SIDES], [box(0.36, 0.12, 0.09, (-0.76, y, 1.70)) for y in (1.2, 2.7)], detail=1.2)
@@ -187,7 +187,7 @@ part("weights", "paint_grey", [cut(pillow(heap_plan(1.35, 3.99, 4.90), "z", 1.72
 part("weight_rods", "metal_zinc", [cyl(0.030, 0.10, "z", (0.95 * k, 4.38, 2.98), 14) for k in SIDES], [box(0.14, 0.14, 0.02, (0.95 * k, 4.38, 2.974)) for k in SIDES], [cyl(0.045, 0.05, "z", (0.95 * k, 4.38, 3.01), 6) for k in SIDES])
 part("weight_mark", "stripe_red_white", box(1.60, 0.006, 0.17, (0, 4.902, 2.505)))
 part("weight_words", "paint_decal", [move(rot(letters("60 T", 0.15), z=180), 0, 4.9015, 2.19)])
-part("drum", "metal_worn", cyl(0.235, 0.86, "x", (0, 3.52, 2.13), 34), cyl(0.06, 1.24, "x", (0, 3.52, 2.13), 18), [cyl(0.36, 0.035, "x", (0.43 * k, 3.52, 2.13), 38) for k in SIDES], detail=0.7)
+part("drum", "metal_worn", cyl(0.235, 0.86, "x", (0, 3.52, 2.13), 28), cyl(0.06, 1.24, "x", (0, 3.52, 2.13), 18), [cyl(0.36, 0.035, "x", (0.43 * k, 3.52, 2.13), 30) for k in SIDES], detail=0.7)
 part("wraps", "metal_zinc", outwards(turned([(-0.41 + 0.82 * i / 24, 0.236 + (0.022 if i % 2 else 0.006)) for i in range(25)] + [(0.41, 0.230), (-0.41, 0.230)], 14, "x", (0, 3.52, 2.13))), detail=0.6)
 
 # --- Operator's cab, that hangs at the side of the boom
@@ -227,9 +227,9 @@ part("glands", "metal_black", dark)
 part("pins", "metal_zinc", pin(-0.66, 0.66, FOOT, 0.075), pin(-0.66, 0.66, (-0.45, 1.88), 0.070), pin(-0.285, 0.285, eye, 0.060), [on_boom(cyl(r, 0.47, "x", (0, y, z), 18)) for y, z, r in ((-0.62, 33.10, 0.04), (0.30, 33.38, 0.035))])
 chords = [(0.60, -0.30), (0.60, 0.30), (0.98, 0.0)]
 rung = lambda i: 1.6 + 0.65 * i  # noqa: E731
-lace = [tube([(x, y, 1.6), (x, y, 9.4)], 0.032, 9) for x, y in chords]
-lace += [tube([(0.60, -0.30 if i % 2 == 0 else 0.30, rung(i)), (0.60, 0.30 if i % 2 == 0 else -0.30, rung(i + 1))], 0.016, 6) for i in range(12)]
-lace += [tube([(0.60, 0.30 * s, rung(i)), (0.98, 0, rung(i + 0.5)), (0.60, 0.30 * s, rung(i + 1))], 0.016, 6) for i in range(12) for s in SIDES]
+lace = [tube([(x, y, 1.6), (x, y, 9.4)], 0.032, 7) for x, y in chords]
+lace += [tube([(0.60, -0.30 if i % 2 == 0 else 0.30, rung(i)), (0.60, 0.30 if i % 2 == 0 else -0.30, rung(i + 1))], 0.016, 5) for i in range(12)]
+lace += [tube([(0.60, 0.30 * s, rung(i)), (0.98, 0, rung(i + 0.5)), (0.60, 0.30 * s, rung(i + 1))], 0.016, 5) for i in range(12) for s in SIDES]
 part("jib", "paint_yellow", [on_boom(m) for m in lace], detail=0.8)
 part("jib_lugs", "metal_black", [on_boom(box(0.18, 0.12, 0.12, (0.50, 0.30, z), 0.01)) for z in (2.4, 5.6, 8.8)])
 words = []
@@ -244,11 +244,11 @@ part("words", "paint_decal", words)
 part("head", "paint_yellow", [on_boom(prism(fillet([(-0.86, 32.80), (0.42, 32.75), (0.42, 33.55), (-0.10, 33.75), (-0.86, 33.42)], 0.10, 4), "x", 0.20 * k - 0.022, 0.20 * k + 0.022)) for k in SIDES], [on_boom(box(0.38, 0.16, 0.06, (0, 0.06, 33.60)))])
 groove = lambda r: [(-0.026, 0), (-0.026, r), (-0.014, r), (0, r - 0.02), (0.014, r), (0.026, r), (0.026, 0)]  # noqa: E731
 FALLS = (-0.10, -0.035, 0.03, 0.095)
-part("sheaves", "metal_worn", [on_boom(turned(groove(0.21), 22, "x", (x, -0.62, 33.10))) for x in FALLS], [on_boom(turned(groove(0.19), 22, "x", (0, 0.30, 33.38)))], detail=0.6)
+part("sheaves", "metal_worn", [on_boom(turned(groove(0.21), 18, "x", (x, -0.62, 33.10))) for x in FALLS], [on_boom(turned(groove(0.19), 18, "x", (0, 0.30, 33.38)))], detail=0.6)
 part("ropes", "metal_black", tube([(0, 3.52 + 0.25, 2.13), (0, by(0.72, 0.2), bz(0.72, 0.2)), (0, by(0.66, 10.2), bz(0.66, 10.2)), (0, by(0.50, 33.40), bz(0.50, 33.40)), (0, by(0.30, 33.58), bz(0.30, 33.58)), (0, by(-0.30, 33.32), bz(-0.30, 33.32))], 0.012, 6), detail=0.5)
 carried_by("hook")
-part("falls", "metal_black", [tube([(x, hy + 0.2 * j, hz), (x, hy + 0.2 * j, hook_z + 0.35)], 0.012, 6) for x in FALLS for j in SIDES], detail=0.5)
-part("hook_sheaves", "metal_worn", [cyl(0.215, 0.05, "x", (x, hy, hook_z + 0.33), 28) for x in FALLS], detail=0.6)
+part("falls", "metal_black", [tube([(x, hy + 0.2 * j, hz), (x, hy + 0.2 * j, hook_z + 0.35)], 0.012, 5) for x in FALLS for j in SIDES], detail=0.5)
+part("hook_sheaves", "metal_worn", [cyl(0.215, 0.05, "x", (x, hy, hook_z + 0.33), 22) for x in FALLS], detail=0.6)
 part("hook_block", "paint_yellow", [bevel(prism(fillet([(hy - 0.27, hook_z + 0.36), (hy - 0.15, hook_z - 0.12), (hy + 0.15, hook_z - 0.12), (hy + 0.27, hook_z + 0.36), (hy + 0.16, hook_z + 0.62), (hy - 0.16, hook_z + 0.62)], 0.07, 4), "x", 0.165 * k - 0.022, 0.165 * k + 0.022), (lambda p, d: abs(d.x) < 0.3, 0.006), segs=1) for k in SIDES], [box(0.36, 0.20, 0.12, (0, hy, hook_z - 0.10), 0.015)])
 part("hook_bolts", "metal_zinc", cyl(0.045, 0.42, "x", (0, hy, hook_z + 0.33), 18))
 part("hook_mark", "stripe_yellow_black", [box(0.004, 0.22, 0.16, (0.189 * k, hy, hook_z + 0.10)) for k in SIDES])
@@ -268,7 +268,7 @@ carried_by(None)
 # --- Wheels, 2 cm off the ground, as on a real lift
 at = standing(1.115, AXLES, R + 0.02)
 part("tyre", "rubber_tyre", big_tyre(0.625, 0.215, 0.33, 24), at=at, sharp=40)
-part("tread", "rubber_tyre", chevrons(0.625, 0.215, 10, 0.022, 0.060), at=at, detail=0.7)
+part("tread", "rubber_tyre", chevrons(0.625, 0.215, 9, 0.022, 0.060), at=at, detail=0.7)
 part("rim", "metal_rim", dished_rim(0.33, 0.215, 0.06, 18), at=at)
 part("hub", "paint_dark", cyl(0.115, 0.10, "x", (0.165, 0, 0), 15, 0.02), cyl(0.085, 0.05, "x", (0.225, 0, 0), 12, 0.012), at=at)
 part("nut", "metal_zinc", ring_bolts(0.165, 0.150, 7, 0.018), at=at)
