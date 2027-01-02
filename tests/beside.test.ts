@@ -27,6 +27,7 @@ describe('what a notice says of works that close nothing', () => {
   it.each([
     ['WIP ADJ TWY B', 'general, taxiway B'], ['TWY A WIP CONST ADJ', 'general, taxiway A'], ['MEN AND EQUIPMENT ALONG TWY A NORTH SIDE', 'general, taxiway A, 0'], ['MAINT WORKS ON TWY K SHOULDER', 'general, taxiway K'],
     ['CONST WORK IN PROGRESS LEFT SIDE TWY C BTN TWY A AND TWY D', 'general, taxiway C, left, from taxiway A to taxiway D'], ['CONSTRUCTION WORK IN PROGRESS SOUTH OF RWY 08R/26L ABM TWY E', 'general, runway 08R/26L, 180, near taxiway E'],
+    ['CONSTRUCTION WORK IN PROGRESS SOUTH OF TWY B, 50M FROM CENTRELINE. CRANES OPERATING', 'general, taxiway B, 180'], ['TRENCH EXCAVATION ALONG TWY H NORTH EDGE', 'trench, taxiway H, 0'], ['OBRAS NA BORDA SUL DA TWY C', 'general, taxiway C, 180'],
     ['WIP BTN TWY A AND TWY B', 'general, taxiway A, near taxiway B'], ['WIP NEAR INT TWY A AND TWY B', 'general, taxiway B, near taxiway A'],
     ['OBRAS NA LATERAL DIREITA DA TWY A', 'general, taxiway A, right'], ['OBRAS AO LADO DA TWY B ENTRE TWY C E TWY D', 'general, taxiway B, from taxiway C to taxiway D'], ['OBRAS NAS PROXIMIDADES DA CABECEIRA 27', 'general, threshold 27'],
     ['HOMENS E MAQUINAS TRABALHANDO PROX TWY D', 'general, taxiway D'], ['TRABAJOS EN PROGRESO AL COSTADO DERECHO DE CALLE DE RODAJE B', 'general, taxiway B, right'], ['PERSONAL Y MAQUINARIA TRABAJANDO AL NORTE DE RODAJE C', 'general, taxiway C, 0'],
@@ -83,8 +84,8 @@ describe('where they stand', () => {
 
 it('lights out of service are told, and nothing is placed for them', () => {
   const read = (text: string) => readLights(text).map(({ lamps, beside }) => `${lamps} ${beside!.of!.kind} ${beside!.of!.name}`)[0]
-  expect(['PAPI RWY 10 U/S', 'PAPI RWY 10 FORA DE SERVICO', 'RWY 28 ALS U/S', 'RWY 10L/28R EDGE LGT NOT AVBL', 'BALIZAMENTO NOTURNO DA PISTA 10/28 INOPERANTE', 'LUCES DE BORDE DE PISTA 17/35 FUERA DE SERVICIO', 'TWY B CL LGT U/S'].map(read))
-    .toEqual(['papi runway 10', 'papi runway 10', 'approach runway 28', 'others runway 10L/28R', 'others runway 10/28', 'others runway 17/35', 'others taxiway B'])
+  expect(['PAPI RWY 10 U/S', 'PAPI RWY 10 FORA DE SERVICO', 'RWY 28 ALS U/S', 'RWY 10L/28R EDGE LGT NOT AVBL', 'BALIZAMENTO NOTURNO DA PISTA 10/28 INOPERANTE', 'LUCES DE BORDE DE PISTA 17/35 FUERA DE SERVICIO', 'TWY B CL LGT U/S', 'RWY 16 REIL OTS', 'PAPI CABECEIRA 15 INOP', 'PAPI RWY 36 WITHDRAWN FOR MAINTENANCE', 'RWY 08 HIALS LIMITED TO 420M', 'SALS RWY 21 U/S'].map(read))
+    .toEqual(['papi runway 10', 'papi runway 10', 'approach runway 28', 'others runway 10L/28R', 'others runway 10/28', 'others runway 17/35', 'others taxiway B', 'others runway 16', 'papi threshold 15', 'papi runway 36', 'approach runway 08', 'approach runway 21'])
   for (const text of ['OBST LGT ON TOWER NEAR RWY 10 U/S', 'ILS RWY 10 U/S', 'RWY 10/28 CLSD LGT U/S', 'RWY 10 PAPI OPR', 'APRON FLOODLIGHT NEAR TWY A U/S']) expect(readLights(text), text).toEqual([])
   expect(plan('PAPI RWY 09 U/S')).toEqual({ objects: [], problems: [{ what: 'stays-lit', name: 'lights', source: '0' }] })
 })

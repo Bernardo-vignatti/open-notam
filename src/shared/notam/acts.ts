@@ -83,7 +83,7 @@ export const ACTS: Partial<Record<ObjectKind, Record<string, Act | Parked | Scal
   'paint-truck': { lines: { way: [[16], [34, [24]], [10], [24, [-24]]] } },
   pickup: { rounds: rounds(18, 11, 36, 14, 47, 30), off: OFF }, van: { rounds: rounds(14, 10, 44, 12, 50), off: OFF }, 'utility-cart': { rounds: rounds(16, 11, 24, 13, 30, 15), off: OFF },
   // As tall as the notice says, more or less: every section of its mast is three metres.
-  'tower-crane': { low: { taller: -12 }, tall: { taller: 12 }, taller: { taller: 27 }, tallest: { taller: 42 } },
+  'tower-crane': { lowest: { taller: -24 }, low: { taller: -12 }, tall: { taller: 12 }, taller: { taller: 27 }, tallest: { taller: 42 } },
   // What the small excavator has dug so far.
   'soil-heap': { small: { size: 0.4 } },
   // What the milling machine takes off is old asphalt.

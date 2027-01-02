@@ -4,6 +4,7 @@
 from cab import *
 
 FINISHES["carpaint_fire"] = dict(color=(0.62, 0.045, 0.030), rough=0.20)
+FINISHES["glass_lens_cab"] = dict(color=(0.11, 0.14, 0.14), rough=0.05, alpha=0.30)  # it waits in its station, so somebody washes it
 FA, R1, R2, R, T = -3.100, 1.700, 3.300, 0.680, 1.180   # axles, half the height of a tyre, half the track
 AXLES = (FA, R1, R2)
 HALF, FRONT, BACK = 1.480, -5.560, 5.560
@@ -35,7 +36,7 @@ if LOD:
         part("steel", "metal_aluminium", [box(0.012, b - a, c, ((HALF + 0.004) * k, (a + b) / 2, z)) for k in SIDES for a, b, c, z in ((-2.16, -1.14, 1.42, 1.72), (-0.98, 0.64, 1.42, 1.72), (1.10, 2.44, 0.86, 2.00), (2.56, 3.90, 0.86, 2.00), (4.16, 5.24, 1.42, 1.72))])
         part("dark", "paint_dark", prism([(-1.42, -5.10), (-1.42, -5.42), (-1.10, -5.80), (1.10, -5.80), (1.42, -5.42), (1.42, -5.10)], "z", 0.60, 1.02), box(1.9, 10.2, 0.34, (0, 0.10, 0.80)), box(2.2, 0.02, 1.16, (0, BACK + 0.005, 1.66)), [box(0.20, 0.12, 0.62, (1.66 * k, -5.20, 2.20)) for k in SIDES], box(2.0, 7.2, 0.02, (0, 1.50, 3.135)))
         part("turret", "metal_galvanised", cyl(0.16, 0.42, "z", (0, -3.60, 3.30), 8), tube([(0, -3.40, 3.52), (0, -4.75, 3.64)], 0.075, 6), tube([(0, -5.66, 1.16), (0, -6.10, 1.24)], 0.05, 5))
-        part("tyres", "rubber_tyre", [cyl(R, 0.50, "x", (T * k, y, R), 16) for k in SIDES for y in AXLES])
+        part("tyres", "tyre_road", [cyl(R, 0.50, "x", (T * k, y, R), 16) for k in SIDES for y in AXLES])
         part("rims", "paint_grey", [cyl(0.34, 0.51, "x", (T * k, y, R), 8) for k in SIDES for y in AXLES])
         part("band", "reflect_white", [box(0.006, BACK - SPLIT - 0.1, 0.16, ((HALF + 0.001) * k, (BACK + SPLIT) / 2, 2.60)) for k in SIDES])
         part("tail", "lamp_tail", [box(0.16, 0.02, 0.34, (1.28 * k, BACK + 0.008, 1.20)) for k in SIDES])
@@ -43,7 +44,7 @@ if LOD:
     else:
         part("red", "paint_red", prism([(-5.50, 0.62), (-5.55, 1.64), (-2.4, 1.64), (-2.4, 3.10), (BACK, 3.10), (BACK, 0.62)], "x", -HALF, HALF))
         part("glass", "glass_dark", prism([(-5.53, 1.64), (-4.90, 3.02), (-2.4, 3.10), (-2.4, 1.64)], "x", -1.40, 1.40))
-        part("tyres", "rubber_tyre", [box(2.98, b - a + 1.15, 1.30, (0, (a + b) / 2, 0.65)) for a, b in ((FA, FA), (R1, R2))])
+        part("tyres", "tyre_road", [box(2.98, b - a + 1.15, 1.30, (0, (a + b) / 2, 0.65)) for a, b in ((FA, FA), (R1, R2))])
         part("red_lamps", "lamp_red", box(2.15, 0.14, 0.16, (0, -4.52, 3.18)))
     save()
 
@@ -52,8 +53,8 @@ random.seed(19)
 part("chassis", "metal_black", [soft(box(0.090, 10.300, 0.260, (0.430 * k, 0.050, 0.900)), 0.008) for k in SIDES], [box(0.800, 0.120, 0.180, (0, y, 0.900)) for y in (-4.60, -2.20, 0.20, 2.50, 4.90)], box(1.700, 5.400, 0.160, (0, -2.400, 1.050)), detail=0.4)
 part("axles", "metal_black", [cyl(0.120, 2.540, "x", (0, y, R), 20) for y in AXLES], [ball(0.255, (0, y, R), 20, (1.15, 0.9, 1)) for y in AXLES], [cyl(0.060, 1.300, "y", (0, y, R + 0.02), 14) for y in (1.00, 2.50)], tube([(0, FA, R + 0.02), (0, 0.50, R + 0.05)], 0.055, 12), [turned([(0, 0), (0, 0.090), (0.060, 0.090), (0.085, 0.062), (0.110, 0.095), (0.150, 0.095), (0.175, 0.062), (0.200, 0.085), (0.240, 0.085), (0.240, 0)], 18, "z", (0.600 * k, y + 0.16, R + 0.040)) for k in SIDES for y in AXLES], [box(0.150, 0.340, 0.060, (0.600 * k, y + 0.10, R + 0.030)) for k in SIDES for y in AXLES], detail=0.5)
 where = standing(T, AXLES, R)
-part("tyre", "rubber_tyre", big_tyre(R - 0.026, 0.235, 0.330, 44), at=where, sharp=40)
-part("tread", "rubber_tyre", [m for i in range(30) for k in SIDES for m in [rot(rot(box(0.205, 0.066, 0.032, (0.112 * k, 0, R - 0.0175)), z=12 * k), 12 * i + 3 * k)]], at=where, detail=0.8)
+part("tyre", "tyre_road", big_tyre(R - 0.026, 0.235, 0.330, 44), at=where, sharp=40)
+part("tread", "tyre_road", [m for i in range(30) for k in SIDES for m in [rot(rot(box(0.205, 0.066, 0.032, (0.112 * k, 0, R - 0.0175)), z=12 * k), 12 * i + 3 * k)]], at=where, detail=0.8)
 part("rim", "metal_rim", dished_rim(0.330, 0.235, 0.110, 34), at=where)
 part("hub", "metal_black", cyl(0.165, 0.095, "x", (0.120, 0, 0), 28, 0.020), cyl(0.085, 0.060, "x", (0.190, 0, 0), 20, 0.014), at=where)
 part("nut", "metal_zinc", ring_bolts(0.120, 0.215, 10, 0.016), at=where)
@@ -117,6 +118,9 @@ door_glass = fillet([(-5.050, 1.700, 0.06), (-4.300, 1.480, 0.15), (-3.940, 1.64
 second = fillet([(-3.740, 1.700, 0.07), (-2.560, 1.700, 0.07), (-2.560, 2.870, 0.07), (-3.740, 2.870, 0.07)], segs=4)
 cabin(LOOK, outline, -HALF, HALF, cab_bend, front=panes, left=(door_glass, second), right=(door_glass, second), doors=[(k, door) for k in SIDES], cuts=[*[arch(FA, 0.800, k, 0.870, 2.0) for k in SIDES], prism(hole(-0.700, 0.700, 1.130, 1.420), "y", -6.0, -5.30)],
       wipe=[(*at_(0.62 * k, 0.04, 0), 1.05) for k in SIDES], detail=2.0)
+for o in scene.collection.objects:
+    if o.name.startswith("panes"):
+        o.data.materials[0] = finish("glass_lens_cab")
 part("cab_seal", "rubber_seal", [box(0.060, 0.030, 1.700, (1.380 * k, SPLIT - 0.006, 1.850)) for k in SIDES], box(2.300, 0.030, 0.060, (0, SPLIT - 0.006, 3.040)), detail=0.4)
 # A round shell over the wheel, and the wall behind it
 over = lambda k: outwards(loft([[(k * x, FA + r * cos(a), R + 0.05 + 0.93 * r * sin(a)) for x, r in ((0.862, 0.797), (HALF - 0.060, 0.797), (HALF - 0.060, 0.806), (0.862, 0.806))] for a in np.linspace(14, 166, 27)]))  # noqa: E731

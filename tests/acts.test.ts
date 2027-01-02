@@ -39,7 +39,7 @@ describe('the ways of what goes about', () => {
       const s = workSite(job, size, width, 'days', stage)
       for (const p of [...s.isolation, ...s.front, ...s.stock, ...s.support, ...[12, 24].flatMap((radius) => standWork(radius, 'days', job)), ...aroundTower(), ...mowing(), ...AROUND_AIRCRAFT.props, TOWS, ...Object.values(FIGHTS)]) { expect(MODELS).toContain(modelOf(p)); if (p.act) used.add(modelOf(p)) }
     }
-    for (const height of [30, 60, 75, 95]) used.add(modelOf({ kind: 'tower-crane', act: towerOf(height) }))
+    for (const height of [20, 36, 60, 75, 95]) used.add(modelOf({ kind: 'tower-crane', act: towerOf(height) }))
     expect([...used].sort()).toEqual(all.map((a) => modelOf({ kind: a.kind, act: a.name })).sort())
     expect(new Set(MODELS).size).toBe(MODELS.length)
     expect([modelOf({ kind: 'dump-truck' }), modelOf({ kind: 'dump-truck', act: 'haul' })]).toEqual(['OpenNOTAM_DumpTruck', 'OpenNOTAM_DumpTruck_Haul'])

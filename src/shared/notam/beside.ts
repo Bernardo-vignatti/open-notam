@@ -15,8 +15,10 @@ const COMPASS: [string, number][] = [
   ['S|SOUTH|SUL|SUR', 180], ['SW|SOUTHWEST|SUDOESTE|SUROESTE', 225], ['W|WEST|OESTE', 270], ['NW|NORTHWEST|NOROESTE', 315],
 ]
 const SIDE = '(?:SIDE|PORTION|COSTADO|MARGEM|MARGEN)'
+/** "North edge", but not "TWY N edge", which is the edge of taxiway N. */
+const edgeOf = (words: string) => { const long = words.split('|').filter((w) => w.length > 2).join('|'); return `(?:${long})(?:ERN)? EDGE|(?:EDGE|BORD[AEO]) (?:${long})` }
 const sideIn = (t: string): Beside['side'] => (LEFT.test(t) ? 'left' : RIGHT.test(t) ? 'right'
-  : COMPASS.find(([words]) => new RegExp(`\\b(?:(?:${words})(?:ERN)? (?:${SIDE}|OF|D[EAO]S?)|${SIDE} (?:${words}))\\b`).test(t))?.[1])
+  : COMPASS.find(([words]) => new RegExp(`\\b(?:(?:${words})(?:ERN)? (?:${SIDE}|OF|D[EAO]S?)|${SIDE} (?:${words})|${edgeOf(words)})\\b`).test(t))?.[1])
 
 const PLACE = /\b(?:(RWY|THR) (\d{2}[LRCW]?(?:\/\d{2}[LRCW]?)?)|TWY ([A-Z]{1,2}\d{0,2}))(?![\w/])/g
 const placesIn = (t: string): { ref: Reference; at: number }[] => {

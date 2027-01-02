@@ -111,6 +111,11 @@ const middleOf = (places: Point[]): Point => {
 export function readSites(text: string): Site[] {
   const t = plain(text), mows = MOWS.test(t), closed = readClosures(text), works = WORKS.test(t) && !closed.length, kind = CRANE.test(t) ? 'crane' : works || mows ? 'works' : null
   if (GONE.test(t)) return []
+  // "Works south of taxiway B. Cranes operating": nobody knows where the cranes are, but the works are somewhere.
+  if (kind === 'crane' && works && !readPositions(t).length) {
+    const rest = text.split(/\.(?=\s|$)|;/).filter((s) => !CRANE.test(plain(s))).join('. '), [site] = WORKS.test(plain(rest)) ? readSites(rest) : []
+    if (site?.beside) return [site]
+  }
   if (kind !== 'crane' && (mows || !closed.length) && !readPositions(t).length) {
     // What is closed for it is also where it is.
     const [shut] = closed.filter((c) => c.kind === 'runway' || c.kind === 'taxiway'), of = mows && shut ? { kind: shut.kind as 'runway' | 'taxiway', name: shut.name } : undefined

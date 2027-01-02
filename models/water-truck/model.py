@@ -1,7 +1,7 @@
 # texture: 4096
 # Water truck, 6x4, with a hood: a steel tank of some 15,000 litres, two heads behind and two under the front bumper that wet the earth of a site so that it makes no dust, a hose on a reel and a walkway on top. Metres, Z up, it drives to -Y.
-# in the air: water*
-# joined: fill tank, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, disc disc, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, stones stones, stones load, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *, grille_mesh grille_mesh, steps tanks, steps steps, lamp_feet *, hood hood, tank_straps tanks, stack_arms stack, stack_guard stack, visor cab, gate gate, posts body, body rails, board_ties board, seals panes, engine_mounts frame, spring_pads springs, frame ram_ears, ram ram, ram stage*, stage* stage*, ram_ears ram, ram_ears stage*, ram_ears bed_beams, ram_ears ram_ears, runs* *, run_lumps* *, load *, stones *, water* *, pump* *, rails rails, ladder ladder, fill fill, fill_mouth *, gauge* *, hatch* *, nozzle* *, reel* reel*, tail_frame tail, front_arms bumper, walk hatch*
+# in the air: water* veil*
+# joined: water* *, veil* *, fill tank, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, disc disc, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame drum_r, frame drum, drum_r rim_in, stones stones, stones load, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *, grille_mesh grille_mesh, steps tanks, steps steps, lamp_feet *, hood hood, tank_straps tanks, stack_arms stack, stack_guard stack, visor cab, gate gate, posts body, body rails, board_ties board, seals panes, engine_mounts frame, spring_pads springs, frame ram_ears, ram ram, ram stage*, stage* stage*, ram_ears ram, ram_ears stage*, ram_ears bed_beams, ram_ears ram_ears, runs* *, run_lumps* *, load *, stones *, water* *, pump* *, rails rails, ladder ladder, fill fill, fill_mouth *, gauge* *, hatch* *, nozzle* *, reel* reel*, tail_frame tail, front_arms bumper, walk hatch*
 from hood import *
 from moves import about, grown, moving, smoothly
 
@@ -10,6 +10,8 @@ LOW, HIGH, HALF, A, B = 1.235, 2.665, 1.170, -1.190, 3.560   # the tank: its flo
 MID = (LOW + HIGH) / 2
 tank = rect(2 * HALF, HIGH - LOW, (0, MID), 0.560, 9)
 soft = lambda m, r=0.010, n=1: bevel(m, (lambda p, d: True, r), segs=n)  # noqa: E731
+FINISHES["glass_lens_water"] = dict(color=(0.86, 0.90, 0.92), rough=0.15, alpha=0.52)
+FINISHES["glass_lens_mist"] = dict(color=(0.84, 0.88, 0.90), rough=0.50, alpha=0.20)
 BACK, UNDER = [(0.780 * k, 4.175, 0.800) for k in SIDES], [(0.560 * k, -4.700, 0.440) for k in SIDES]   # where the water comes out
 
 # --- The water is shut for the first two seconds, as on one that is parked, and then it comes and trembles
@@ -38,12 +40,22 @@ def fan(p, way, spread, far_, rise, n, seed):
         long, lift, w = far_ * random.uniform(0.72, 1.0), rise * random.uniform(0.5, 1.2), random.uniform(0.7, 1.35)
         drop = p[2] - 0.012
         rings = []
-        for u in (0.0, 0.12, 0.35, 0.62, 0.85, 1.0):
+        for u in (0.0, 0.14, 0.45, 0.75, 1.0):
             r, z = long * u, p[2] + lift * u * (1 - u) * 2.2 - drop * u**2
-            size = (0.003 + 0.013 * u) * w
+            size = (0.004 + 0.021 * u) * w
             rings.append([(p[0] + r * cos(a) - size * sin(a) * cos(q), p[1] + r * sin(a) + size * cos(a) * cos(q), max(0.008, z + size * sin(q))) for q in (90, 210, 330)])
         jets.append(outwards(loft(rings)))
     return jets
+
+
+def veil(p, way, spread, far_, rise, n):
+    """What the jets leave between them: a thin sheet of fine drops, wavy at its end."""
+    sheet, drop = [], p[2] - 0.012
+    for i in range(n + 1):
+        a, long = way + spread * (i / n - 0.5), far_ * (0.86 + 0.05 * sin(137 * i))
+        line = [(p[0] + long * u * cos(a), p[1] + long * u * sin(a), max(0.010, p[2] + 0.85 * rise * u * (1 - u) * 2.2 - drop * u**2)) for u in (0.02, 0.2, 0.45, 0.72, 1.0)]
+        sheet.append(line + [(x, y, z - 0.004) for x, y, z in line[::-1]])
+    return outwards(loft(sheet))
 
 
 if LOD:
@@ -108,8 +120,9 @@ part("heads_w", "metal_zinc", [m for p in [*BACK, *UNDER] for m in head(p, 1)], 
 part("front_bar", "paint_blue", [cyl(0.024, 1.340, "x", (0, -4.655, 0.385), 12)] + [tube([(0.560 * k, -4.655, 0.385), (0.560 * k, -4.700, 0.392)], 0.022, 8) for k in SIDES] + [tube([(0.300, -4.655, 0.385), (0.300, -4.420, 0.420), (0.300, -4.240, 0.800)], 0.022, 10, 0.06)], detail=0.6)
 part("front_arms", "metal_black", [soft(box(0.050, 0.050, 0.126, (0.400 * k, -4.655, 0.4440)), 0.006) for k in SIDES], detail=0.4)
 part("bar_arms", "metal_black", [soft(box(0.060, 0.120, 0.180, (0.440 * k, 4.085, 0.745)), 0.006) for k in SIDES], detail=0.4)
-for i, (p, way, spread, far_, rise, n) in enumerate([(BACK[0], 118, 104, 3.10, 0.34, 38), (BACK[1], 62, 104, 3.10, 0.34, 38), (UNDER[0], 205, 74, 1.70, 0.10, 20), (UNDER[1], 335, 74, 1.70, 0.10, 20)]):
-    part(f"water_{i}", "glass_lens", fan(p, way, spread, far_, rise, n, 11 + i), moves=f"water_{i}", sharp=80, detail=0.35)
+for i, (p, way, spread, far_, rise, n) in enumerate([(BACK[0], 118, 104, 3.10, 0.34, 30), (BACK[1], 62, 104, 3.10, 0.34, 30), (UNDER[0], 205, 74, 1.70, 0.10, 16), (UNDER[1], 335, 74, 1.70, 0.10, 16)]):
+    part(f"water_{i}", "glass_lens_water", fan(p, way, spread, far_, rise, n, 11 + i), moves=f"water_{i}", sharp=80, detail=0.35)
+    part(f"veil_{i}", "glass_lens_mist", veil(p, way, spread, far_, rise, 14), moves=f"water_{i}", sharp=180, detail=0.35)
 
 # --- On the right, a hose on its reel; on the left, a toolbox
 REEL = (0.930, -0.630, 0.765)

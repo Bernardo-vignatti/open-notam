@@ -64,7 +64,7 @@ describe('a tower crane', () => {
   const at = (() => { const p = offset(origin, 900, 900), angle = (v: number, digits: number) => { const s = Math.round(Math.abs(v) * 3600); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n, i) => String(n).padStart(i ? 2 : digits, '0')).join('') }; return `${angle(p.lat, 2)}N${angle(p.lon, 3)}W` })()
   const act = (text: string) => plan('KBOS', text).find((o) => o.kind === 'tower-crane')?.act
   it('is as tall as the notice says, give or take a few metres', () => {
-    expect([undefined, 20, 36, 42, 43, 48, 54, 55, 65, 70, 80, 95, 300].map((h) => towerOf(h))).toEqual([undefined, 'low', 'low', 'low', undefined, undefined, undefined, 'tall', 'tall', 'taller', 'taller', 'tallest', 'tallest'])
+    expect([undefined, 15, 30, 31, 36, 42, 43, 48, 54, 55, 65, 70, 80, 95, 300].map((h) => towerOf(h))).toEqual([undefined, 'lowest', 'lowest', 'low', 'low', 'low', undefined, undefined, undefined, 'tall', 'tall', 'taller', 'taller', 'tallest', 'tallest'])
   })
   it('gets its height from the text, in metres or in feet', () => {
     expect(act(`TOWER CRANE ERECTED AT ${at} HGT 80M AGL`)).toBe('taller')
