@@ -23,6 +23,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `check.py`, `pieces.py` | Fails when a piece goes through another, is hidden inside it, or floats without touching anything. What moves is checked at 24 moments of its movement, and people three times a second. |
 | `bake.py` | UVs, painted textures (wear, dents, dust, mud, rust, dirty glass) and glTF for MSFS 2020. |
 | `preview.py` | Photographs of the final glTF, and sequences of a machine at work. |
+| `sitecustomize.py` | Read by Python itself: on Windows it ends each program before Blender can crash while closing. |
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 

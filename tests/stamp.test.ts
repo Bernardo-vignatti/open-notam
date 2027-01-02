@@ -26,6 +26,9 @@ describe('what has to be made again', () => {
     file('more.py', '')
     expect(stampOf([dir], 1)).not.toBe(first)
   })
+  it('does not mind the order, which is not the same on Windows', () => {
+    expect(stampOf(['scripts/stamp.mjs', 'models/lib.sculta'])).toBe(stampOf(['models/lib.sculta', 'scripts/stamp.mjs']))
+  })
   it('knows which shared files each model uses', () => {
     expect(pythonOf('models/workers/model.py')).toEqual(expect.arrayContaining(['models/people.py', 'models/figure.py', 'models/acts.py', 'models/kit.py', 'models/shape.py']))
     expect(pythonOf('models/excavator/model.py')).not.toContain('models/people.py')
