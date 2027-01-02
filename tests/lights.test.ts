@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { lampsOf, type Lamp } from '../scripts/lamps.ts'
-import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, type Glow } from '../scripts/lights.ts'
+import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, withSpecks, type Glow } from '../scripts/lights.ts'
 import type { Model } from '../scripts/lods.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'open-notam-'))
@@ -145,6 +145,23 @@ describe('a model with its lights', () => {
     expect(apart(model, lights, shines, 0.02, atOnce(turnsOf(lights))).pieces.map((p) => p.indices.length)).toEqual([3, 6])
     // What does not shine is not glass, even right next to it.
     expect(apart(model, lights, () => false, 0.02).pieces).toHaveLength(1)
+  })
+
+  it('has a speck of what flashes from afar in the first version, where a mirror turns instead', () => {
+    const turning = lights.map((l) => (l.pace ? { ...l, sweeps: true } : l)), model = roof(), near = apart(model, turning, shines, 0.02)
+    expect(near.pieces).toHaveLength(1)
+    const { gltf, pieces } = withSpecks(near, lights, shines), names = turnsOf(lights).map((t) => t.name)
+    expect(pieces.map((p) => gltf.nodes[p.node].name)).toEqual(['body', ...names])
+    expect(gltf.scenes[0].nodes).toEqual([0, 1, 2])
+    for (const { attributes: { POSITION: p } } of pieces.slice(1)) {
+      expect(p).toHaveLength(9)
+      for (const k of [0, 1, 2]) expect(Math.abs(p[k] - p[k + 3])).toBeLessThanOrEqual(0.00101)
+    }
+    expect(near.pieces).toHaveLength(1)
+    // With the pieces already there, nothing changes.
+    const apartAlready = apart(model, lights, shines, 0.02)
+    expect(withSpecks(apartAlready, lights, shines)).toBe(apartAlready)
+    expect(() => withSpecks(near, lights, () => false)).toThrow('Nothing shines')
   })
 
   it('stays as it was without lights', () => { const model = roof(); expect(withLights(model, [])).toBe(model); expect(glowOf([])).toEqual([]); expect(turnsOf(lights.filter((l) => l.night))).toEqual([]) })

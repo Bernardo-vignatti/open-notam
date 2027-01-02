@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import sharp from 'sharp'
 import { TITLES } from '../src/shared/engine.ts'
-import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights } from './lights.ts'
+import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, withSpecks } from './lights.ts'
 import { mostDraws, mostVertices, readModel, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
 import { fewer, WORK } from './moves.ts'
@@ -44,7 +44,8 @@ async function readModels(title, lights, afar) {
       return Math.max(data[at], data[at + 1] ?? 0, data[at + 2] ?? 0) > 24
     }
     // The simple ones are not that exact, and have room for one piece more, so there all of it flashes together.
-    return lod < 2 ? apart(model, lights, glows, 0.015, turnsOf(afar)) : apart(model, afar, glows, 0.08, atOnce(turnsOf(afar)))
+    if (!lod) return withSpecks(apart(model, lights, glows, 0.015, turnsOf(afar)), afar, glows)
+    return lod === 1 ? apart(model, lights, glows, 0.015, turnsOf(afar)) : apart(model, afar, glows, 0.08, atOnce(turnsOf(afar)))
   }))
 }
 

@@ -125,6 +125,37 @@ export function apart(model: Model, lights: Light[], glows: (material: number, u
 }
 
 /**
+ * Up close a mirror turns in the lamp and nothing in it flashes, but the simulator looks in the first version for every piece that glows at times.
+ * So that one has a speck of each, too small to see, in the middle of the lamp. `afar` are the lights of the simplest versions.
+ */
+export function withSpecks(model: Model, afar: Light[], glows: (material: number, u: number, v: number) => boolean): Model {
+  const missing = turnsOf(afar).filter((t) => !model.gltf.nodes.some((n) => n.name === t.name))
+  if (!missing.length) return model
+  const gltf = { ...model.gltf, nodes: [...model.gltf.nodes], scenes: model.gltf.scenes.map((s) => ({ ...s, nodes: [...s.nodes] })) }, pieces = [...model.pieces]
+  for (const { name, joint, glow } of missing) {
+    const lamp = afar.filter((l) => l.joint === joint).flatMap((l) => l.lamps).find((l) => alike(l.glow, glow))!, middle = lamp.low.map((v, k) => (v + lamp.high[k]) / 2)
+    let corners: number[] | undefined, piece: Model['pieces'][number] | undefined, near = Infinity
+    for (const from of model.pieces) {
+      const { POSITION: p, TEXCOORD_0: uv } = from.attributes
+      for (let t = 0; t < from.indices.length; t += 3) {
+        const three = [...from.indices.subarray(t, t + 3)], mean = (values: ArrayLike<number>, width: number, k: number) => three.reduce((sum, i) => sum + values[i * width + k], 0) / 3
+        const far = Math.hypot(...middle.map((v, k) => mean(p, 3, k) - v))
+        if (far < near && glows(from.material, mean(uv, 2, 0), mean(uv, 2, 1))) { near = far; corners = three; piece = from }
+      }
+    }
+    const holder = model.pieces.find((p) => model.gltf.nodes[p.node].joint === joint)
+    if (!corners || !piece || !holder) throw new Error(`Nothing shines where ${name} should be`)
+    const speck = compact({ ...piece, node: gltf.nodes.length, indices: Uint32Array.from(corners) }), at = speck.attributes.POSITION = Float32Array.from(speck.attributes.POSITION), count = at.length / 3
+    const size = Math.max(...[0, 1, 2].map((k) => { const all = Array.from({ length: count }, (_, i) => at[i * 3 + k]); return Math.max(...all) - Math.min(...all) })), centre = [0, 1, 2].map((k) => Array.from({ length: count }, (_, i) => at[i * 3 + k]).reduce((a, b) => a + b) / count)
+    for (let i = 0; i < at.length; i++) at[i] = middle[i % 3] + (at[i] - centre[i % 3]) * (0.001 / size)
+    gltf.scenes[0].nodes.push(gltf.nodes.length)
+    gltf.nodes.push({ ...gltf.nodes[holder.node], name, extensions: { ASOBO_unique_id: { id: name } } })
+    pieces.push(speck)
+  }
+  return { gltf, pieces }
+}
+
+/**
  * Makes each of those pieces glow only when its light is on. The lights count from the moment the object appears,
  * so this does too: it keeps when it was first asked, and wants an answer at any distance (DistanceToNotAnimate in sim.cfg).
  */
