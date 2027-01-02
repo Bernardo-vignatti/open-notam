@@ -142,7 +142,7 @@ export const SIZE: Record<ObjectKind | Crew, { front: number; back: number; side
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
   'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 }, 'hood-truck': { front: 5, back: 4.3, side: 1.6 }, sweeper: { front: 3.9, back: 4.3, side: 1.6 }, 'paint-truck': { front: 7.2, back: 4.9, side: 1.9 },
   // With its water on.
-  'water-truck': { front: 6.1, back: 7.3, side: 3.6 }, mower: { front: 2.45, back: 4.25, side: 1.5 }, tug: { front: 2.95, back: 7.1, side: 1.3 }, 'fire-truck': { front: 6.25, back: 5.85, side: 1.8 },
+  'water-truck': { front: 6.1, back: 7.3, side: 3.6 }, mower: { front: 2.45, back: 4.25, side: 1.5 }, tug: { front: 2.7, back: 7.1, side: 1.3 }, 'fire-truck': { front: 6.25, back: 5.85, side: 1.8 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
   // They never stand on a site by themselves: they are inside a machine.
   'crew-cap': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-bun': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-helmet': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-stand': { front: 0.65, back: 0.35, side: 0.5 },

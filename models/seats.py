@@ -16,7 +16,7 @@ SEATS = dict(
     cart=dict(who="helmet", seat=(0.27, 0.17, 0.85), floor=0.481, wheel=(0.27, -0.255, 1.13, 45, 0.172), right=("rim", 98), left=("rim", -86), feet=((-0.1, -0.5, -30), (0.15, -0.44, -14)), lean=-2),
     loader=dict(who="cap", seat=(0, 0.3, 2.1), floor=1.687, wheel=(0, -0.16, 2.4, 34, 0.195), right=("knob", -0.315, 0.038, 2.315), left=("rim", -96), feet=((-0.16, -0.42, -26), (0.16, -0.38, -14)), lean=-2, on="machine"),
     tractor=dict(who="helmet", seat=(0, 0.42, 1.56), floor=1.1, wheel=(0, -0.04, 1.83, 34, 0.19), right=("rim", 84), left=("rim", -72), feet=((-0.13, -0.46, -26), (0.17, -0.42, -14)), lean=2),
-    tug=dict(who="bun", seat=(0.34, -0.56, 1.12), floor=0.827, wheel=(0.34, -0.98, 1.45, 36, 0.185), right=("rim", 104), left=("rim", -82), feet=((-0.09, -0.52, -30), (0.15, -0.46, -14)), lean=2),
+    tug=dict(who="bun", seat=(0.36, -0.82, 1.02), floor=0.727, wheel=(0.36, -1.24, 1.35, 36, 0.185), right=("rim", 104), left=("rim", -82), feet=((-0.09, -0.52, -30), (0.15, -0.46, -14)), lean=2),
     fire=dict(who="cap", seat=(0.56, -4.18, 1.64), floor=1.18, wheel=(0.56, -4.56, 1.975, 38, 0.215), right=("rim", 70), left=("rim", -82), feet=((-0.1, -0.42, -28), (0.17, -0.36, -12)), lean=-5),
     roller=dict(who="bun", seat=(0, 0.27, 1.78), floor=1.367, wheel=(0, -0.16, 2.12, 32, 0.19), right=("grip", -0.34, 0.005, 2.02), left=("rim", -104), feet=((-0.15, -0.4, -22), (0.16, -0.38, -14)), lean=0, on="machine"),
     backhoe=dict(who="cap", seat=(0, 0.48, 1.6), back=True, floor=1.14, right=("knob", 0.2, 0.898, 1.855), left=("knob", -0.2, 0.898, 1.855), stick=0.255, feet=((-0.07, -0.36, 0), (0.07, -0.36, 0)), nod=12, lean=-2),
