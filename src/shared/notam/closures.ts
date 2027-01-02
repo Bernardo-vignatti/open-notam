@@ -264,6 +264,12 @@ function whereAfter(after: string): Between | undefined {
   return undefined
 }
 
+/** "BTN TWY B AND TWY C", anywhere in a sentence. Nothing when it is not clear which places those are. */
+export function stretchOf(sentence: string): Between | undefined {
+  const all = split(sentence), at = all.indexOf('BTN'), between = at < 0 ? undefined : stretchAt(all, at + 1, words('AND TO UNTIL THRU -'), true)?.between
+  return between === UNKNOWN ? undefined : between
+}
+
 /** How many words say where, right after CLSD: "BTN TWY B AND TWY C". */
 function whereLength(all: string[]): number {
   const s = all[0] === 'BTN' ? stretchAt(all, 1, words('AND TO UNTIL THRU -'), true) : all[0] === 'FM' ? stretchAt(all, 1, words('TO UNTIL THRU'), false) : null

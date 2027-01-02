@@ -2,6 +2,7 @@
 // the material for it and, off the pavement, what serves the people. The work goes along the pavement in stations, one
 // after the other: lorries wait on one side, the machines work in the middle, earth and gravel lie on the other.
 import type { Closure, Job, ObjectKind, Stage } from '../types.ts'
+import { ACTS, type Act, middleOf } from './acts.ts'
 import { look, loosen, propAt, spanOf, together } from './room.ts'
 import { FLAT, prop, SIZE, type Prop } from './works.ts'
 
@@ -85,11 +86,11 @@ const refill: Plan = (lane) => {
     ],
   }
 }
-/** The roller goes up and down over what was just filled. */
-const patching: Plan = (lane) => ({
-  length: 23.4,
+/** The roller goes up and down over what was just filled. `wet`: where there is a lot of earth about, a lorry waters the lane against the dust. */
+const patching = (wet = false): Plan => (lane) => ({
+  length: wet && !single(lane) ? 26.6 : 23.4,
   props: [
-    prop('patch', 4.4, -0.3, 5), prop('patch', 9.2, 0.3, 354), prop('patch', 14, -0.2, 2), prop('roller', 4, 0, 0, 'passes'), ...(single(lane) ? [] : [prop('pickup', 3.4, -lane - 0.5, 0, 'rounds'), off('van', 5, lane + 0.9, 186)]), facing('workers-rake', 9.8, 4.4, 9.2, 0),
+    prop('patch', 4.4, -0.3, 5), prop('patch', 9.2, 0.3, 354), prop('patch', 14, -0.2, 2), prop('roller', 4, 0, 0, 'passes'), ...(single(lane) ? [] : [wet ? prop('water-truck', 5, -lane - 0.6, 0, 'waters') : prop('pickup', 3.4, -lane - 0.5, 0, 'rounds'), off('van', 5, lane + 0.9, 186)]), facing('workers-rake', 9.8, 4.4, 9.2, 0),
     facing('workers-talk', 20, 4.2, 16, 0), facing('light-tower', 14.4, lane + 0.9, 9, 0),
   ],
 })
@@ -227,6 +228,8 @@ const sweeping: Plan = (lane) => {
     length: from + 26.8, props: [prop('sweeper', from, 2.5, 0, 'sweeps'), prop('sweeper', from + 22.2, -2.5, 180, 'sweeps'), ...(single(lane) ? [] : [facing('light-tower', 2.8, lane - 1, 14, 0), off('pickup', from - 0.4, -lane - 1.6, 4), facing('workers-talk', from + 5, -lane - 1.3, from + 6.4, -2)])],
   }
 }
+/** Water takes off what the brooms leave. */
+const rinse: Plan = (lane) => ({ length: 26.4, props: [prop('water-truck', 5, 0.3, 0, 'waters'), facing('workers-guide', 25, -4.6, 18, 0), ...(single(lane) ? [] : [off('pickup', 7, lane + 0.8, 11)])] })
 /** When the machines are gone: nothing that an engine may draw in stays behind. */
 const sweep: Plan = (lane) => ({ length: 31, props: [prop('sweeper', 4.6, 0.2, 0, 'sweeps'), facing('workers-guide', 24, -4, 18, 0), off('pickup', 5, -lane - 0.6, 170), prop('workers-walk', 14, 4.2, 181)] })
 /** The material for it. What is not in use yet stands here with the engine off, and the middle stays free for the cart that brings things.
@@ -245,9 +248,9 @@ const stock = (stage: Stage, job: Job): Plan => (lane) => {
 }
 
 /** What goes on at each stage: getting ready, opening, building again and finishing. */
-const WORK: Record<Exclude<Job, 'resurfacing' | 'painting' | 'cleaning'>, [Plan[], Plan[], Plan[], Plan[]]> = {
-  general: [[survey], [dig, patching], [refill, patching], [finish]],
-  repair: [[survey], [hole, patching], [refill], [finish]],
+const WORK: Record<Exclude<Job, 'resurfacing' | 'painting' | 'cleaning' | 'mowing'>, [Plan[], Plan[], Plan[], Plan[]]> = {
+  general: [[survey], [dig, patching()], [refill, patching(true)], [finish]],
+  repair: [[survey], [hole, patching()], [refill], [finish]],
   // Slab after slab: what one machine breaks, the next one pours.
   slab: [[survey], [hole, pouring], [pouring, hole], [levelling]],
   trench: [[marking], [trench(false)], [closing], [finish]],
@@ -267,14 +270,16 @@ function plansFor(job: Job, size: Size, stage: Stage, width: number | null): Pla
     const all = [[measuring], [lining(line), measuring], [lining(line), drying(line)], [drying(line)]][stage - 1]
     return size === 'small' ? all.slice(0, 1) : size === 'medium' ? all : [...all, back(all[0])]
   }
-  if (job === 'cleaning') return { small: [sweep], medium: [sweeping], large: [sweeping, sweep] }[size]
+  // Nobody cuts grass on the pavement: see mowing().
+  if (job === 'mowing') return []
+  if (job === 'cleaning') return { small: [sweep], medium: [sweeping], large: [sweeping, rinse, sweep] }[size]
   const material = size === 'small' || stage === 4 ? [] : [stock(stage, job)]
   if (job === 'resurfacing') {
     const fresh = Math.min(PIECES[size] - 1, Math.max(2, Math.round(PIECES[size] * RELAID[stage - 1])))
     return [...(stage === 1 ? [survey, survey] : [paving(fresh, PIECES[size] - fresh)]), ...(size === 'large' || stage === 1 ? material : [])]
   }
   const handy = size === 'small' && stage === 2
-  const main = handy && job === 'trench' ? [trench(true)] : handy && job === 'general' ? [spade, patching] : WORK[job][stage - 1]
+  const main = handy && job === 'trench' ? [trench(true)] : handy && job === 'general' ? [spade, patching()] : WORK[job][stage - 1]
   if (job === 'lights') return Array.from({ length: { small: 1, medium: 2, large: 4 }[size] }, (_, i) => lights(i))
   // A large one works in two places at a time, the second one from the other end.
   return [...main, ...material, ...(size === 'large' ? main.slice(0, 1).map(back) : []), ...(size !== 'small' && stage === 4 ? [sweep] : [])]
@@ -330,6 +335,9 @@ export function workSite(job: Job, size: Size, width: number | null, lasts: Last
     support: size === 'large' ? loosen(SUPPORT.map((p) => [p]), words).flat() : [],
   }
 }
+
+/** A tractor that goes round and round, and as it has to, its way around the middle. */
+export const mowing = (): Prop[] => { const act = ACTS.mower!.mows as Act, { ahead, right } = middleOf('mower', act); return [prop('mower', -ahead, -right, 0, 'mows')] }
 
 /** Around the foot of a tower crane: a fence with a gate at the back, and outside it what runs the crane and who works there. */
 const FOOT: Prop[] = [

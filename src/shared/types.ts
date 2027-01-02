@@ -106,14 +106,24 @@ export interface Closure {
 }
 
 /** `general` is when the notice only says there are works. */
-export type Job = 'resurfacing' | 'slab' | 'repair' | 'trench' | 'lights' | 'painting' | 'cleaning' | 'general'
+export type Job = 'resurfacing' | 'slab' | 'repair' | 'trench' | 'lights' | 'painting' | 'cleaning' | 'mowing' | 'general'
 /** 1: getting ready. 2: opening the pavement. 3: building it again. 4: finishing. */
 export type Stage = 1 | 2 | 3 | 4
 
 /** Something a notice puts at the airport. `at` is null when it does not give coordinates. */
+/** Next to what people work, when they close nothing. Without `of`, on the grass of the airport. */
+export interface Beside {
+  of?: Reference
+  between?: [Reference, Reference]
+  /** As somebody sees it who goes from the first of those places to the second, or lands that way. Or where it lies, in degrees from the north. */
+  side?: 'left' | 'right' | number
+  /** What it is abeam of. */
+  near?: Reference
+}
+
 export interface Site {
-  /** `blocked`: something lies in the way, such as an aircraft that broke down or a hole. */
-  kind: 'crane' | 'works' | 'blocked'
+  /** `blocked`: something lies in the way, such as an aircraft that broke down or a hole. `lights`: some are out of service. */
+  kind: 'crane' | 'works' | 'blocked' | 'lights'
   at: Point | null
   /** Where two of them meet, or the stand, when that is how the notice says the place. */
   meets?: [Reference, Reference]
@@ -122,6 +132,8 @@ export interface Site {
   wide?: boolean
   /** The notice says nobody gets past. */
   shut?: boolean
+  /** It burnt, it broke or it leaks: the fire truck comes. */
+  fire?: boolean
   /** It is a hole in the pavement. */
   hole?: boolean
   /** For a crane: a tower crane, or surely not one. Unset when the notice does not say. */
@@ -130,6 +142,10 @@ export interface Site {
   height?: number
   /** How long it stays. */
   lasts?: Closure['lasts']
+  /** For `lights`: which ones. */
+  lamps?: 'papi' | 'approach' | 'others'
+  /** For `works` without a position: what they are next to. And where those lights are. */
+  beside?: Beside
   /** For `works`: what people do there. */
   job?: Job
   source?: string
@@ -138,7 +154,7 @@ export interface Site {
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'tipping-truck' | 'crane' | 'tower-crane' | 'light-tower' | 'pickup'
   | 'workers' | 'workers-survey' | 'workers-kneel' | 'workers-rake' | 'workers-guide' | 'workers-talk' | 'workers-walk'
-  | 'traffic-drum' | 'red-cone' | 'red-flag' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'skid-steer' | 'mini-excavator' | 'utility-cart' | 'hood-truck' | 'sweeper' | 'paint-truck' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board' | 'generator' | 'barricade'
+  | 'traffic-drum' | 'red-cone' | 'red-flag' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'skid-steer' | 'mini-excavator' | 'utility-cart' | 'hood-truck' | 'sweeper' | 'paint-truck' | 'water-truck' | 'mower' | 'tug' | 'fire-truck' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board' | 'generator' | 'barricade'
   | 'cracks' | 'pit' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'new-slab' | 'trench' | 'cable-cut' | 'white-line' | 'yellow-line'
 /** Who works the machines: the people inside them (scripts/crew.ts). */
 export type Crew = 'crew-cap' | 'crew-bun' | 'crew-helmet' | 'crew-stand'
@@ -147,7 +163,7 @@ export interface PlannedObject extends Placement { kind: ObjectKind; act?: strin
 
 /** Why something in a notice is not in the simulator, or not all of it. */
 export interface Problem {
-  what: 'no-runway' | 'no-taxiway' | 'no-stand' | 'which-apron' | 'unknown-stretch' | 'open-runway' | 'still-open' | 'only-for-some' | 'too-many' | 'repeated' | 'no-place' | 'too-far' | 'in-the-way'
+  what: 'no-runway' | 'no-taxiway' | 'no-stand' | 'which-apron' | 'unknown-stretch' | 'open-runway' | 'still-open' | 'only-for-some' | 'too-many' | 'repeated' | 'no-place' | 'too-far' | 'in-the-way' | 'stays-lit'
   name: string
   source?: string
 }

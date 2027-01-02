@@ -1,5 +1,6 @@
 // Works, cranes and things in the way: what a notice says about them, and what stands there.
 import type { Crew, Job, ObjectKind, Point, Reference, Site } from '../types.ts'
+import { MOWS, readBeside } from './beside.ts'
 import { readClosures } from './closures.ts'
 import { scaleOf } from './acts.ts'
 import { isSpanish, normalize } from './words.ts'
@@ -30,6 +31,7 @@ const WORN = '(?! (?:DEFICIENTE|DEGRADAD|DESGASTAD|APAGAD|BORRAD|DESVANECID|INEX
 const PAINTS = has('(?:RE-?)?PAINTING', 'RE-?MARKING', `(?:RE)?PINTURA${WORN}`, `DEMARCAC(?:AO|ION)${WORN}`, 'REPINTADO', 'PINTADO')
 const CLEANS = has('SWEEP(?:ING)?', 'CLEANING', 'CLEAN ?-?UP', 'RUBBER (?:DEPOSITS? )?REMOVAL', 'REMOVAL OF (?:THE )?RUBBER', 'DE-?RUBBERI[SZ](?:ING|ATION)', 'FOD', 'VARREDURA', 'VARRICAO', 'LIMPEZA', 'DESEMBORRACHAMENTO', '(?:REMOCAO|RETIRADA) D[EA] BORRACHA', 'BARRIDO', 'LIMPIEZA', '(?:REMOCION|ELIMINACION|RETIRO|LIMPIEZA) DEL? (?:CAUCHO|HULE)', 'DESCAUCHADO', 'DESHULE')
 const JOBS: [Job, RegExp][] = [
+  ['mowing', MOWS],
   // Not the barriers and blocks of concrete around it.
   ['slab', has('SLABS?', 'PCC', 'RIGID PAVEMENT', 'CONCRETING', 'CONCRETE (?:PAVEMENT|PAVING|REPAIRS?|REPLACEMENT|REHABILITATION|WORKS?|POUR(?:ING)?)', 'CONCRETAGEM', 'PAVIMENTO (?:RIGIDO|DE CONCRETO)', 'PLACAS? DE CONCRETO', '(?:SUBSTITUICAO|TROCA|RECUPERACAO|REPAROS?) (?:DE|DAS|NAS) PLACAS?(?! DE SINALIZACAO)', 'LOSAS?', 'HORMIGON(?:ADO)?', 'PAVIMENTO (?:DE HORMIGON|DE CONCRETO HIDRAULICO)')],
   ['resurfacing', has('RESURFACING', 'REPAVING', 'PAVING', 'OVERLAY', 'MILLING', 'ASPHALT(?:ING)?', 'RECAPEAMENTO', 'FRESAGEM', 'PAVIMENTACAO', 'REPAVIMENTACAO', 'ASFALT\\w+', '(?:RE)?PAVIMENTACION', 'RECARPETEO', 'REENCARPETADO', 'RECAPADO', 'FRESADO')],
@@ -45,7 +47,8 @@ const JOBS: [Job, RegExp][] = [
 const jobIn = (text: string): Job => JOBS.find(([, words]) => words.test(text))?.[0] ?? 'general'
 
 export const hasWorks = (text: string) => { const t = plain(text); return (WORKS.test(t) || REPAIRS.test(t) || PAINTS.test(t) || CLEANS.test(t)) && !GONE.test(t) }
-export const worksIn = (text: string): Job | null => (hasWorks(text) ? jobIn(plain(text)) : null)
+/** The grass is not on the pavement: who cuts it has a place of their own (readSites). */
+export const worksIn = (text: string): Job | null => { const job = hasWorks(text) ? jobIn(plain(text)) : null; return job === 'mowing' ? null : job }
 
 /** Positions to the second: 232614S0462830W, 23 26 14.5S 046 28 30W, S232614 W0462830. To the minute is a kilometre off, and is left out. */
 export function readPositions(text: string): Point[] {
@@ -71,6 +74,8 @@ const STRANDED = new RegExp(`\\b(?:(?:DISABLED|STRANDED|STUCK|IMMOBILI[SZ]ED|CRA
 /** Small things on the pavement. An obstacle beside the airport is a mast or a building, and does not count. */
 const HAZARD = /\b(?:POT ?HOLES?|HOLES?|SINK ?HOLES?|BURACOS?|CRATERAS?|DEBRIS|DETRITOS|STANDING WATER|FLOOD(?:ED|ING)|ALAGAD[AO]S?|ALAGAMENTO|POCAS? D(?:E |['’])?AGUA|(?:OIL|FUEL|HYDRAULIC FLUID) SPILL(?:AGE)?|(?:DERRAMAMENTO|VAZAMENTO) DE \w+|(?:OBST|OBSTACLES?|OBSTACULOS?|OBJECTS?|OBJETOS?) (?:ON|NA|NO|EN) (?:THE |LA |EL )?(?:TWY|TAXIWAY|RWY|RUNWAY|PISTA|APN|APRON|PATIO|CALLE|RODAJE|PLATAFORMA)|AFUNDAMENTOS?|BACHES?|POZOS?|HUNDIMIENTOS?|SOCAVON(?:ES)?|ESCOMBROS|INUNDAD[AO]S?|ANEGAD[AO]S?|CHARCOS?|AGUA (?:ACUMULADA|ESTANCADA)|DERRAME DE \w+)\b/
 const HOLE = /\b(?:(?:POT|SINK)? ?HOLES?|BURACOS?|CRATERAS?|BACHES?|POZOS?|SOCAVON(?:ES)?)\b/
+/** What the firefighters stay for. */
+const FIRE = /\b(?:CRASH(?:ED)?|ON FIRE|FIRE|BURN(?:T|ED|ING)?|INCENDI\w+|FOGO|ACIDENTAD[AO]|ACCIDENTAD[AO]|SINISTRAD[AO]|SINIESTRAD[AO]|(?:OIL|FUEL|HYDRAULIC FLUID) SPILL(?:AGE)?|(?:DERRAMAMENTO|VAZAMENTO|DERRAME) DE (?:COMBUSTIVE(?:L|IS)|COMBUSTIBLES?|QUEROSENE|OLEO|ACEITE|FLUIDO))\b/
 const BLOCKS = /\b(?:BLOCK(?:ED|ING|S)|BLKD|OBSTRUCTING|BLOQUEAD[AO]S?|BLOQUEANDO|OBSTRUID[AO]S?|OBSTRUINDO|OBSTRUYENDO)\b/
 
 /** Where two of them meet: "INT TWY A AND TWY B", "TWY A AT INT RWY 10/28", "TWY A ABM TWY C". */
@@ -90,7 +95,7 @@ function readBlocked(text: string): Site[] {
   const t = plain(text), wide = STRANDED.test(t)
   if (GONE.test(t) || hasWorks(text) || (!wide && !HAZARD.test(t))) return []
   const places = readPositions(t), meets = readMeeting(text), stand = / (?:ON|AT|IN|NO|NA|EM) (?:THE )?STAND ([A-Z]{0,2}\d{1,3}[A-Z]?)(?!\w)/.exec(normalize(text))?.[1]
-  const more = { ...(wide && { wide }), ...(BLOCKS.test(t) && { shut: true }), ...(!wide && HOLE.test(t) && { hole: true }) }
+  const more = { ...(wide && { wide }), ...(BLOCKS.test(t) && { shut: true }), ...(FIRE.test(t) && { fire: true }), ...(!wide && HOLE.test(t) && { hole: true }) }
   if (places.length) return [{ kind: 'blocked', at: middleOf(places), ...more }]
   // The cones at a closed stand already say it.
   if (!meets && !stand && readClosures(text).some((c) => c.kind === 'stand')) return []
@@ -104,9 +109,15 @@ const middleOf = (places: Point[]): Point => {
 
 /** Cranes, works that close nothing, and things in the way. A place the notice does not give is null. */
 export function readSites(text: string): Site[] {
-  const t = plain(text), kind = CRANE.test(t) ? 'crane' : WORKS.test(t) && !readClosures(text).length ? 'works' : null
-  if (!kind) return readBlocked(text)
+  const t = plain(text), mows = MOWS.test(t), closed = readClosures(text), works = WORKS.test(t) && !closed.length, kind = CRANE.test(t) ? 'crane' : works || mows ? 'works' : null
   if (GONE.test(t)) return []
+  if (kind !== 'crane' && (mows || !closed.length) && !readPositions(t).length) {
+    // What is closed for it is also where it is.
+    const [shut] = closed.filter((c) => c.kind === 'runway' || c.kind === 'taxiway'), of = mows && shut ? { kind: shut.kind as 'runway' | 'taxiway', name: shut.name } : undefined
+    const beside = of ? { of } : readBeside(text, mows ? 'mowing' : works ? 'works' : hasWorks(text) ? 'repairs' : null)
+    if (beside) return [{ kind: 'works', at: null, job: jobIn(t), beside }]
+  }
+  if (!kind) return readBlocked(text)
   const places = readPositions(t)
   const job = kind === 'works' ? { job: jobIn(t) } : towerIn(t)
   if (!places.length) return [{ kind, at: null, ...job }]
@@ -130,6 +141,7 @@ export const SIZE: Record<ObjectKind | Crew, { front: number; back: number; side
   cracks: { front: 2, back: 2, side: 2 }, pit: { front: 2.8, back: 2.8, side: 2.5 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 }, 'white-line': { front: 3, back: 3, side: 0.6 }, 'yellow-line': { front: 3, back: 3, side: 0.45 },
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
   'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 }, 'hood-truck': { front: 5, back: 4.3, side: 1.6 }, sweeper: { front: 3.9, back: 4.3, side: 1.6 }, 'paint-truck': { front: 7.2, back: 4.9, side: 1.9 },
+  'water-truck': { front: 5, back: 4.4, side: 1.6 }, mower: { front: 2.45, back: 4.25, side: 1.5 }, tug: { front: 2.95, back: 7.1, side: 1.3 }, 'fire-truck': { front: 6.25, back: 5.85, side: 1.8 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
   // They never stand on a site by themselves: they are inside a machine.
   'crew-cap': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-bun': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-helmet': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-stand': { front: 0.65, back: 0.35, side: 0.5 },
@@ -159,6 +171,8 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
   // It digs ahead, lets the earth go on its left, and its own back goes round with it.
   'mini-excavator': [...[0, -14, -28, -42, -56, -70].map((turn) => ({ turn, from: 0.5, to: 2.5, side: 0.4 })), { turn: 0, from: -0.85, to: 0.85, side: 0.85 }],
   roller: [{ turn: 0, from: 2, to: 5.6, side: 1.25 }],
+  // Nobody stands where its water falls.
+  'water-truck': [{ turn: 180, from: 4.2, to: 7.2, side: 3.8 }],
   // Their gates swing out behind, over what they fill.
   'tipping-truck': [{ turn: 180, from: 4, to: 5.8, side: 1.3 }], 'dump-truck': [{ turn: 180, from: 4, to: 6, side: 1.3 }], 'hood-truck': [{ turn: 180, from: 4, to: 6, side: 1.3 }],
   // A shovel, a rake, the light sticks and a hand that points. The last one goes up and down, and round at both ends.
@@ -190,3 +204,5 @@ export const AROUND_SPOT = around(3.2, 3.2, 8, 8)
 export const AROUND_HOLE: Scene = { props: [prop('pothole', 0, 0), ...AROUND_SPOT.props] }
 /** An aircraft that cannot leave by itself. */
 export const AROUND_AIRCRAFT = around(13, 8, 14, 18)
+/** Who comes to help, each where there is pavement for it: the tug that takes the aircraft away, its bar to the nose, and the fire truck behind the car, or in front of what leaked. */
+export const TOWS = prop('tug', 22.6, 0.3, 1), FIGHTS = { aircraft: prop('fire-truck', -31.5, 0.4, 5), spill: prop('fire-truck', 13, 0.2, 183) }

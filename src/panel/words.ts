@@ -2,14 +2,14 @@
 import { isPortuguese, t } from '../shared/i18n.ts'
 import type { Group, Job, NotamView, ObjectKind, Problem } from '../shared/types.ts'
 
-export type SignKind = 'airport' | 'runway' | 'taxiway' | 'stand' | 'apron' | 'works' | 'crane' | 'blocked'
+export type SignKind = 'airport' | 'runway' | 'taxiway' | 'stand' | 'apron' | 'works' | 'crane' | 'blocked' | 'lights'
 export interface Sign { kind: SignKind; text: string }
 
 /** What a notice is about, as the signs of an airport say it. */
 export function signsOf({ closures, sites }: NotamView): Sign[] {
   const signs = [
     ...closures.map((c): Sign => (c.kind === 'aerodrome' ? { kind: 'airport', text: t('AIRPORT') } : c.kind === 'apron' ? { kind: 'apron', text: c.name || t('APRON') } : { kind: c.kind, text: c.name.replace('/', '-') || '?' })),
-    ...sites.map((s): Sign => (s.kind === 'crane' ? { kind: 'crane', text: s.tower ? t('TOWER CRANE') : t('CRANE') } : s.kind === 'works' ? { kind: 'works', text: t('WORKS') } : { kind: 'blocked', text: s.stand ?? t('BLOCKED') })),
+    ...sites.map((s): Sign => (s.kind === 'crane' ? { kind: 'crane', text: s.tower ? t('TOWER CRANE') : t('CRANE') } : s.kind === 'works' ? { kind: 'works', text: t('WORKS') } : s.kind === 'lights' ? { kind: 'lights', text: s.lamps === 'papi' ? 'PAPI' : t('LIGHTS') } : { kind: 'blocked', text: s.stand ?? t('BLOCKED') })),
   ]
   return signs.filter((s, i) => signs.findIndex((x) => x.kind === s.kind && x.text === s.text) === i)
 }
@@ -17,7 +17,7 @@ export function signsOf({ closures, sites }: NotamView): Sign[] {
 const listed = (names: string[]) => (names.length < 2 ? names.join('') : t('{some} and {last}', { some: names.slice(0, -1).join(', '), last: names[names.length - 1] }))
 
 const WORK: Record<Job, () => string> = {
-  resurfacing: () => t('resurfacing'), slab: () => t('new concrete slabs'), repair: () => t('pavement repair'), trench: () => t('trench'), lights: () => t('lights and cables'), painting: () => t('new markings'), cleaning: () => t('cleaning'), general: () => t('works'),
+  resurfacing: () => t('resurfacing'), slab: () => t('new concrete slabs'), repair: () => t('pavement repair'), trench: () => t('trench'), lights: () => t('lights and cables'), painting: () => t('new markings'), cleaning: () => t('cleaning'), mowing: () => t('mowing'), general: () => t('works'),
 }
 
 /** 'Runway 10R/28L closed · resurfacing'. Empty when the notice is not about anything the panel knows. */
@@ -39,8 +39,11 @@ export function titleOf({ closures, sites }: NotamView): string {
   if (!say.length) {
     const crane = sites.find((s) => s.kind === 'crane')
     if (crane) say.push(crane.tower ? t('Tower crane') : t('Crane'))
-    if (sites.some((s) => s.kind === 'works')) say.push(t('Works beside the runway or taxiway'))
+    const beside = sites.find((s) => s.kind === 'works')
+    if (beside) say.push(beside.job === 'mowing' ? t('Grass cutting') : t('Works beside the runway or taxiway'))
     if (sites.some((s) => s.kind === 'blocked')) say.push(t('Something in the way'))
+    const unlit = sites.find((s) => s.kind === 'lights'), of = unlit?.beside?.of
+    if (unlit && of) say.push(unlit.lamps === 'papi' ? t('PAPI out of service') : unlit.lamps === 'approach' ? t('Approach lights out of service') : t('Lights out of service'), of.kind === 'taxiway' ? t('taxiway {name}', { name: of.name }) : t('runway {name}', { name: of.name }))
   } else if (works) say.push(WORK[works]())
   return say.join(' · ')
 }
@@ -120,6 +123,7 @@ const why = ({ what, name }: Problem): string => ({
   'too-far': () => t('The position given is too far from the airport.'),
   'in-the-way': () => t('There is no room beside a runway or taxiway in use, so nothing was placed there.'),
   repeated: () => t('Another notice already closes this.'),
+  'stays-lit': () => t('These lights belong to the scenery, so they stay on in the simulator.'),
 })[what]()
 
 const OFF: Record<Group, () => string> = {

@@ -1,11 +1,11 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
 import { alongRunway, delta, distance, offset, outside, within } from '../geo.ts'
-import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
+import type { Airport, Beside, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
 import { placesOf, towerOf } from './acts.ts'
 import { inStyle } from './styles.ts'
 import { loosen } from './room.ts'
-import { aroundTower, standWork, workSite, type Size, type WorkSite } from './site.ts'
-import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, SIZE, type Prop } from './works.ts'
+import { aroundTower, mowing, standWork, workSite, type Size, type WorkSite } from './site.ts'
+import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FIGHTS, FLAT, roomOf, SIZE, TOWS, type Prop } from './works.ts'
 
 /** One barrier unit, and the room between units. Metres. */
 export const BARRIER = { length: 3, gap: 1 }
@@ -495,12 +495,64 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     const clear = (o: Point, room: number) => others.every((t) => clearOf(o, t, t.width / 2 + room)) && openRunways.every((r) => toRunway(o, r) > HOLD)
     const paved = (p: Point) => airport.taxiways.some((t) => !clearOf(p, t, t.width / 2)) || airport.runways.some((r) => toRunway(p, r) === 0) || airport.stands.some((x) => distance(x, p) < x.radius)
     const placed = groups.flatMap((g) => g.objects), around = loosen((s.wide ? AROUND_AIRCRAFT : s.hole && paved(at) ? AROUND_HOLE : AROUND_SPOT).props.map((p) => [p.kind === 'pickup' ? { ...p, kind: car } : p]), wordsOf(at)).flat()
-    const ways = [0, 180, 90, 270].map((turn) => build(around, at, heading + turn))
-    const fits = ways.find((g) => g.every((o) => o.kind !== car || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
+    const turns = [0, 180, 90, 270], ways = turns.map((turn) => build(around, at, heading + turn))
+    const fits = ways.findIndex((g) => g.every((o) => o.kind !== car || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
     // With no room for the car, the cones stay.
-    const kept = (fits ?? ways[0].filter((o) => o.kind !== car)).filter((o) => clear(o, 1))
-    if (kept.length < 3) tell('in-the-way')
-    else add(kept, s.source)
+    const kept = (ways[fits] ?? ways[0].filter((o) => o.kind !== car)).filter((o) => clear(o, 1))
+    if (kept.length < 3) return tell('in-the-way')
+    add(kept, s.source)
+    const long = (o: PlannedObject) => build([{ kind: o.kind, ahead: SIZE[o.kind].front, right: 0, heading: 0 }, { kind: o.kind, ahead: -SIZE[o.kind].back, right: 0, heading: 0 }], o, o.heading)
+    const help = build([...(s.wide ? [TOWS] : []), ...(s.fire ? [s.wide ? FIGHTS.aircraft : FIGHTS.spill] : [])], at, heading + turns[Math.max(0, fits)])
+    // They are tall: a wing has to pass beside them.
+    for (const o of help) if ([o, ...long(o)].every((p) => paved(p) && clear(p, 12)) && ![...placed, ...kept].some((x) => touching(x, o))) add([o], s.source, 3)
+  }
+  /** Works on the ground beside something, where the notice says and as near as they may be to what is in use. */
+  const settle = (s: Site, { of, between, side: said, near }: Beside, tell: (what: Problem['what'], name?: string) => void) => {
+    let side = said
+    const mows = s.job === 'mowing', longest = airport.runways.toSorted((a, b) => b.length - a.length)[0]
+    /** Where along a runway a taxiway is that does not reach it. */
+    const abeam = (r: Runway, { name }: Reference) => named(airport, name).flatMap((t) => [t.from, t.to]).map((p) => onRunway(r, p)).filter((p) => Math.abs(p.ahead) < r.length / 2).sort((a, b) => Math.abs(a.right) - Math.abs(b.right))[0]?.ahead
+    /** Where they may be next to: a line, and how far from it, to where the grass is free. */
+    const lines: { from: Point; to: Point; away: number }[] = []
+    if (of?.kind === 'taxiway') {
+      const segments = segmentsOf(airport, { kind: 'taxiway', name: of.name, ...(between && { between }) })
+      if (!segments?.length) return tell(named(airport, of.name).length ? 'unknown-stretch' : 'no-taxiway', of.name)
+      const meets = near && placeOf(airport, { kind: 'works', at: null, meets: [of, near] }), far = (t: TaxiSegment) => (meets ? toSegment(meets, t) : -distance(t.from, t.to))
+      // A taxiway has a left and a right only for whoever goes somewhere.
+      const end = between && placeOf(airport, { kind: 'works', at: null, meets: [of, between[1]] })
+      if (!end && typeof side === 'string') side = undefined
+      for (const t of segments.toSorted((a, b) => far(a) - far(b))) { const back = !!end && distance(t.from, end) < distance(t.to, end); lines.push({ from: back ? t.to : t.from, to: back ? t.from : t.to, away: wing(t.width) }) }
+    } else {
+      const r = of ? findRunway(airport, of.name) : longest
+      if (!r) return tell('no-runway', of?.name)
+      const half = r.length / 2, [a, b] = between?.map((x) => positionOn(airport, r, x)) ?? []
+      if (between && (a == null || b == null)) return tell('unknown-stretch', r.ends.join('/'))
+      const at = of?.kind === 'threshold' ? endOf(r, of.name) * (half - 150) : near ? positionOn(airport, r, near) ?? abeam(r, near) : null, [from, to] = a != null && b != null ? [a, b] : at != null ? [at - 150, at + 150] : [-half, half]
+      // Left and right are those of whoever lands in the direction that the notice gives first.
+      const back = of?.name && endOf(r, of.name.split('/')[0]) > 0 && from < to
+      lines.push({ from: alongRunway(r, back ? to : from), to: alongRunway(r, back ? from : to), away: r.width / 2 + HOLD + 3 })
+    }
+    const job = s.job ?? 'general', words = wordsOf(lines[0].from), site = mows ? null : workSite(job, 'small', null, s.lasts, 2, words), [half, deep] = site ? [site.half, site.side] : [26, 9]
+    const roomy = (p: Point, heading: number) => {
+      const reach = Math.hypot(half, deep), round = airport.taxiways.filter((t) => t.kind !== 'runway' && !clearOf(p, t, 40 + reach)), things = groups.flatMap((g) => g.objects.filter((o) => within(p, o, reach + 8)))
+      if (airport.stands.some((x) => distance(x, p) < x.radius + 25 + reach)) return false
+      return [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1].every((k) => [-1, 0, 1].every((j) => {
+        const q = offset(p, half * k * Math.sin((heading * Math.PI) / 180) + deep * j * Math.cos((heading * Math.PI) / 180), half * k * Math.cos((heading * Math.PI) / 180) - deep * j * Math.sin((heading * Math.PI) / 180))
+        return airport.runways.every((r) => toRunway(q, r) > HOLD) && round.every((t) => clearOf(q, t, wing(t.width) - 0.5)) && things.every((o) => distance(o, q) > 8)
+      }))
+    }
+    const found: Point[] = [], wanted = mows && !between && !near && of?.kind !== 'taxiway' && distance(lines[0].from, lines[0].to) > 1800 ? 2 : 1
+    for (const k of wanted > 1 ? [0.3, 0.7, 0.4, 0.6, 0.2, 0.8, 0.5, 0.1, 0.9] : [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9]) for (const { from, to, away } of lines) {
+      const heading = bearing(from, to), middle = mix(from, to, k), right = typeof side === 'number' ? Math.sin(((side - heading) * Math.PI) / 180) : side === 'left' ? -1 : side ? 1 : 0
+      // The north side of what goes north is no side of it.
+      for (const way of Math.abs(right) < 0.35 ? [1, -1] : [right < 0 ? -1 : 1]) {
+        const a = ((heading + 90 * way) * Math.PI) / 180, p = offset(middle, (away + deep) * Math.sin(a), (away + deep) * Math.cos(a))
+        if (found.length >= wanted || found.some((x) => within(x, p, 300)) || !roomy(p, heading)) continue
+        found.push(p)
+        if (site) { add(build(site.isolation, p, heading), s.source, 2); add(build(site.front, p, heading), s.source, 3) } else add(build(mowing(), p, found.length > 1 ? heading + 180 : heading), s.source, 3)
+      }
+    }
+    if (!found.length) tell('in-the-way')
   }
   for (const s of sites) {
     const tell = (what: Problem['what'], name: string = s.kind) => problems.push({ what, name, source: s.source })
@@ -511,6 +563,8 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
       else surround(s, at, tell)
       continue
     }
+    if (s.kind === 'lights') { tell('stays-lit'); continue }
+    if (!s.at && s.beside) { settle(s, s.beside, tell); continue }
     if (!s.at) { tell('no-place'); continue }
     if (distance(s.at, airport) > FAR) { tell('too-far'); continue }
     const longest = airport.runways.toSorted((a, b) => b.length - a.length)[0]

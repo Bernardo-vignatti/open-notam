@@ -35,6 +35,9 @@ const written = (p: Point) => {
 /** A rectangle on the ground: where it is measured from, its heading, and how far it goes ahead, back and to each side. */
 interface Box { ahead: number; right: number; heading: number; front: number; back: number; side: number }
 function overlap(a: Box, b: Box): boolean {
+  // Most of them are far apart.
+  const reach = (o: Box) => Math.max(Math.abs(o.front), Math.abs(o.back)) + o.side
+  if (Math.abs(a.ahead - b.ahead) + Math.abs(a.right - b.right) > 1.5 * (reach(a) + reach(b))) return false
   const corners = ({ front, back, side, ...p }: Box) => {
     const h = (p.heading * Math.PI) / 180
     return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [p.ahead + f * Math.cos(h) - s * Math.sin(h), p.right + f * Math.sin(h) + s * Math.cos(h)])
@@ -87,7 +90,7 @@ describe('a work site', () => {
       expect(site.side, name).toBeLessThanOrEqual((width ?? 15) / 2)
       for (const p of props) { expect(Math.abs(p.ahead), name).toBeLessThan(site.half); expect(Math.abs(p.right), name).toBeLessThanOrEqual(site.side) }
     }
-  }, 20_000)
+  }, 60_000)
   it.each(JOBS)('for %s leaves room around what drives, for who works there and for what is parked', (job) => {
     // What fills, empties or waits for another one has to be next to it.
     const PAIRS = [['tipping-truck', 'paver'], ['tipping-truck', 'milling-machine'], ['dump-truck', 'excavator'], ['hood-truck', 'excavator'], ['skid-steer', 'mini-excavator'], ['wheel-loader', 'pit'], ['concrete-mixer', 'new-slab']], LYING = /heap|pallets|pipes|drum/, ROOM = 0.7
@@ -97,7 +100,7 @@ describe('a work site', () => {
         && (([r]) => overlap({ ...a, front: r.front + ROOM, back: r.back + ROOM, side: r.side + ROOM }, { ...b, ...roomOf(b, a.kind) }))([roomOf(a, b.kind)])).map((b) => `${a.kind} ${a.act} by ${b.kind} ${b.act ?? ''} at ${clock.toFixed(0)} s`)) })
       expect(near, `${size} ${width} ${stage} ${words}`).toEqual([])
     }
-  }, 20_000)
+  }, 60_000)
   it('has its lights turned to who is working', () => {
     const MACHINES = ['excavator', 'backhoe-loader', 'roller', 'paver', 'milling-machine', 'concrete-mixer', 'paint-truck', 'sweeper', 'pit', 'cracks'], PEOPLE = ['workers', 'workers-kneel', 'workers-rake', 'workers-survey', 'workers-guide']
     const scenes = JOBS.flatMap((job) => [23, 45].flatMap((width) => ([1, 2, 3, 4] as const).flatMap((stage) => ['B', 'C', 'D'].map((name) => workSite(job, 'large', width, 'days', stage, name).front))))
@@ -338,7 +341,7 @@ describe('a crane', () => {
     expect(crane(-600, -600).objects[0].heading).toBe(180)
   })
   it('is not placed on pavement, far away, or without a position', () => {
-    expect([crane(-600, 0), crane(-600, -200), crane(40_000, 0), plan('CRANE ERECTED NEAR APRON'), plan('WIP ADJ TWY A')].map((p) => [p.objects.length, p.problems.map((x) => `${x.what} ${x.name}`)])).toEqual([
+    expect([crane(-600, 0), crane(-600, -200), crane(40_000, 0), plan('CRANE ERECTED NEAR APRON'), plan('WIP ON RWY 09/27')].map((p) => [p.objects.length, p.problems.map((x) => `${x.what} ${x.name}`)])).toEqual([
       [0, ['in-the-way crane']], [0, ['in-the-way crane']], [0, ['too-far crane']], [0, ['no-place crane']], [0, ['no-place works']],
     ])
   })

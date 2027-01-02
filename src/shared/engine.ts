@@ -6,6 +6,7 @@ import { readClosures } from './notam/closures.ts'
 import { parsePasted } from './notam/parse.ts'
 import { objectKey, planNotices, type Plan as Scene } from './notam/plan.ts'
 import { parsePlan, UnknownUser } from './notam/simbrief.ts'
+import { readLights } from './notam/unlit.ts'
 import { readSites, worksIn } from './notam/works.ts'
 import type { Airport, Amount, AppState, Choices, Closure, Group, Link, Notam, NotamView, ObjectKind, PlannedObject, Point, Site } from './types.ts'
 
@@ -16,7 +17,8 @@ export const TITLES: Record<ObjectKind, string> = {
   'workers-survey': 'OpenNOTAM_WorkersSurvey', 'workers-kneel': 'OpenNOTAM_WorkersKneel', 'workers-rake': 'OpenNOTAM_WorkersRake', 'workers-guide': 'OpenNOTAM_WorkersGuide', 'workers-talk': 'OpenNOTAM_WorkersTalk', 'workers-walk': 'OpenNOTAM_WorkersWalk',
   van: 'OpenNOTAM_Van', 'wheel-loader': 'OpenNOTAM_WheelLoader', paver: 'OpenNOTAM_Paver', 'milling-machine': 'OpenNOTAM_MillingMachine', 'backhoe-loader': 'OpenNOTAM_BackhoeLoader', 'concrete-mixer': 'OpenNOTAM_ConcreteMixer', 'crane-lorry': 'OpenNOTAM_CraneLorry',
   'skid-steer': 'OpenNOTAM_SkidSteer', 'mini-excavator': 'OpenNOTAM_MiniExcavator', 'utility-cart': 'OpenNOTAM_UtilityCart', 'hood-truck': 'OpenNOTAM_HoodTruck', sweeper: 'OpenNOTAM_Sweeper', 'paint-truck': 'OpenNOTAM_PaintTruck',
-   'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum', 'red-cone': 'OpenNOTAM_RedCone', 'red-flag': 'OpenNOTAM_RedFlag',
+  'water-truck': 'OpenNOTAM_WaterTruck', mower: 'OpenNOTAM_Mower', tug: 'OpenNOTAM_Tug', 'fire-truck': 'OpenNOTAM_FireTruck',
+  'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum', 'red-cone': 'OpenNOTAM_RedCone', 'red-flag': 'OpenNOTAM_RedFlag',
   'concrete-barrier': 'OpenNOTAM_ConcreteBarrier', pipes: 'OpenNOTAM_Pipes', pallets: 'OpenNOTAM_Pallets', container: 'OpenNOTAM_Container', 'portable-toilet': 'OpenNOTAM_PortableToilet',
   'cable-drum': 'OpenNOTAM_CableDrum', 'arrow-board': 'OpenNOTAM_ArrowBoard', generator: 'OpenNOTAM_Generator', barricade: 'OpenNOTAM_Barricade',
   cracks: 'OpenNOTAM_Cracks', pit: 'OpenNOTAM_Pit', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', 'fresh-asphalt': 'OpenNOTAM_FreshAsphalt', 'white-line': 'OpenNOTAM_WhiteLine', 'yellow-line': 'OpenNOTAM_YellowLine', 'new-slab': 'OpenNOTAM_NewSlab', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',
@@ -236,8 +238,8 @@ export class Engine {
     const { choices } = this.state
     const views = mine.map((notam, i): NotamView => {
       const source = String(i), key = `${notam.icao} ${notam.id} ${notam.text}`, own = { source, works: worksIn(notam.text), lasts: lasts(notam), stage: stageAt(notam, now) }
-      const closures = readClosures(notam.text).map((c) => ({ ...c, ...own })), sites = readSites(notam.text).map((s) => ({ ...s, source, lasts: own.lasts }))
-      const about = new Set<Group>([...closures, ...sites].map(groupOf))
+      const closures = readClosures(notam.text).map((c) => ({ ...c, ...own })), sites = [...readSites(notam.text), ...readLights(notam.text)].map((s) => ({ ...s, source, lasts: own.lasts }))
+      const about = new Set<Group>([...closures, ...sites.filter((s) => s.kind !== 'lights')].map(groupOf))
       if (closures.length && own.works) about.add('works')
       const status = statusAt(notam, now, airport)
       return { key, notam, status, early: choices.allDay && status === 'later' && todayAt(notam, now, airport), next: changesAt(notam, now, airport), closures, sites, shown: !choices.hidden.includes(key), off: [...about].filter((g) => !choices.show[g]), objects: 0, placed: {}, problems: [] }

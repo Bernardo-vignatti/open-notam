@@ -19,10 +19,11 @@ const TURNING = 75 // turns a minute, as in models/moves.py
 function kindOf(object: string, { part, finish, joint }: Lamp): Kind | undefined {
   // Warning lamps flash from 60 to 75 times a minute, each kind of object at its own pace. ICAO asks 60 to 90 of vehicles, and roads 55 to 75.
   const often = 60 + 3 * ([...object].reduce((sum, c) => (sum * 13 + c.charCodeAt(0)) % 1009, 0) % 6), pace: [number, number] = [often, 0.3]
+  const shines = finish === 'lamp_beacon' ? AMBER : finish === 'lamp_red' ? RED : undefined // red is for whoever comes to help
   // On machines they work as the real ones do. A mirror that turns, or LEDs that light up one after the other, throw a beam all around.
-  if (joint?.startsWith('spin') && finish === 'lamp_beacon') return { colour: AMBER, power: 200, cone: 85, down: 6, pace: [TURNING, 0.25], sweeps: true }
+  if (joint?.startsWith('spin') && shines) return { colour: shines, power: 200, cone: 85, down: 6, pace: [TURNING, 0.25], sweeps: true }
   // A flash tube goes off twice, too fast to count.
-  if (part.startsWith('strobe') && finish === 'lamp_beacon') return { colour: AMBER, power: 110, pace: [often, 0.22], glow: { every: 60 / often, on: [[0, 0.07], [0.15, 0.22]] } }
+  if (part.startsWith('strobe') && shines) return { colour: shines, power: 110, pace: [often, 0.22], glow: { every: 60 / often, on: [[0, 0.07], [0.15, 0.22]] } }
   // One half does so, and then the other.
   const half = /^(led|bar)_([ab])/.exec(part)
   if (half) { const start = half[2] === 'a' ? 0 : 30 / TURNING; return { colour: AMBER, power: 80, pace: [TURNING, 0.22], glow: { every: 60 / TURNING, on: [[start, start + 0.07], [start + 0.15, start + 0.22]] } } }

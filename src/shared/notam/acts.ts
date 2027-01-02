@@ -31,7 +31,8 @@ export interface Stacked { taller: number }
 export interface Gear { back: number; base: number; steers: string[]; rolls: string[]; radius: number | Record<string, number> }
 const LORRY: Gear = { back: 2.035, base: 4.385, radius: 0.535, steers: ['wheel_l', 'wheel_r'], rolls: ['wheels_1', 'wheels_2'] }, SMALL = { steers: ['wheel_l', 'wheel_r'], rolls: ['wheels_1'] }, FOUR = { back: 0, base: 0, steers: [], rolls: ['wheels_f', 'wheels_r'] }
 export const GEAR: Partial<Record<ObjectKind, Gear>> = {
-  'dump-truck': LORRY, 'hood-truck': { ...LORRY, base: 5.715 }, 'tipping-truck': LORRY, sweeper: LORRY, 'paint-truck': { ...LORRY, base: 5.715 }, 'concrete-mixer': LORRY,
+  'dump-truck': LORRY, 'hood-truck': { ...LORRY, base: 5.715 }, 'tipping-truck': LORRY, sweeper: LORRY, 'paint-truck': { ...LORRY, base: 5.715 }, 'concrete-mixer': LORRY, 'water-truck': { ...LORRY, base: 5.715 },
+  mower: { back: 0.95, base: 2.37, radius: { wheel_l: 0.52, wheel_r: 0.52, wheels_1: 0.8 }, ...SMALL },
   pickup: { back: 1.485, base: 3.085, radius: 0.372, ...SMALL }, van: { back: 1.72, base: 3.58, radius: 0.352, ...SMALL }, 'utility-cart': { back: 1.23, base: 2.35, radius: 0.292, ...SMALL },
   'wheel-loader': { ...FOUR, radius: 0.8 }, 'skid-steer': { ...FOUR, radius: 0.415 }, roller: { back: 0, base: 0, radius: { drum: 0.765, wheels: 0.8 }, steers: [], rolls: ['drum', 'wheels'] },
 }
@@ -75,6 +76,10 @@ export const ACTS: Partial<Record<ObjectKind, Record<string, Act | Parked | Scal
   'mini-excavator': { digs: { way: [[40]], work: [[6, 34, 0, 28]] } },
   roller: { passes: { way: [[3], [17, [15]], [4], [17, [-15]], [3]] }, off: OFF },
   sweeper: { sweeps: { way: [[5], [24, [22]], [5], [20, [-22]]], always: true }, off: OFF },
+  // Against the dust: on the way there, and shut on the way back.
+  'water-truck': { waters: { way: [[5], [20, [16]], [5], [17, [-16]]], work: [[5, 6, 1.6, 2.6], [6, 14.2, 2.6, 10.8], [14.2, 22.4, 10.8, 2.6], [22.4, 23.6, 2.6, 3.8], [23.6, 24.4, 10.8, 11.6]], hides: 'water' } },
+  // Up one strip of grass, round, and down the next one.
+  mower: { mows: { way: [[90, [17], [20, 180], [34], [20, 180], [17]]], always: true } },
   'paint-truck': { lines: { way: [[16], [34, [24]], [10], [24, [-24]]] } },
   pickup: { rounds: rounds(18, 11, 36, 14, 47, 30), off: OFF }, van: { rounds: rounds(14, 10, 44, 12, 50), off: OFF }, 'utility-cart': { rounds: rounds(16, 11, 24, 13, 30, 15), off: OFF },
   // As tall as the notice says, more or less: every section of its mast is three metres.
@@ -85,7 +90,7 @@ export const ACTS: Partial<Record<ObjectKind, Record<string, Act | Parked | Scal
   'gravel-heap': { milled: { size: 1, dark: 0.3 } },
 }
 /** These always have one of them: no scene has them do what they would by themselves, so there is no model for that. */
-export const ALWAYS: ObjectKind[] = ['excavator', 'roller', 'dump-truck', 'hood-truck', 'tipping-truck', 'milling-machine', 'wheel-loader', 'skid-steer', 'paint-truck', 'sweeper', 'van']
+export const ALWAYS: ObjectKind[] = ['excavator', 'roller', 'dump-truck', 'hood-truck', 'tipping-truck', 'milling-machine', 'wheel-loader', 'skid-steer', 'paint-truck', 'sweeper', 'van', 'water-truck', 'mower']
 
 export const actOf = (kind: ObjectKind, name?: string) => (name ? ACTS[kind]?.[name] : undefined)
 /** What it does on its way, for what has one or keeps to the clock. */

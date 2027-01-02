@@ -6,8 +6,8 @@ import { MODELS, modelOf } from '../src/shared/engine.ts'
 import { delta } from '../src/shared/geo.ts'
 import { ACTS, baseOf, doing, GEAR, middleOf, objectAt, secondsOf, spotAt, type Act, towerOf } from '../src/shared/notam/acts.ts'
 import { propAt } from '../src/shared/notam/room.ts'
-import { aroundTower, standWork, workSite } from '../src/shared/notam/site.ts'
-import { AROUND_AIRCRAFT, prop, type Prop } from '../src/shared/notam/works.ts'
+import { aroundTower, mowing, standWork, workSite } from '../src/shared/notam/site.ts'
+import { AROUND_AIRCRAFT, FIGHTS, TOWS, prop, type Prop } from '../src/shared/notam/works.ts'
 import type { Job, ObjectKind, PlannedObject, Stage } from '../src/shared/types.ts'
 
 const RAD = Math.PI / 180, all = (Object.keys(ACTS) as ObjectKind[]).flatMap((kind) => Object.keys(ACTS[kind]!).map((name) => ({ kind, name, act: doing(kind, name) })))
@@ -21,7 +21,9 @@ describe('the ways of what goes about', () => {
   it.each(going)('$kind $name ends where it starts, as calmly as a real one, and turns no tighter than it can', ({ kind, act }) => {
     const total = secondsOf(act), step = 0.05, gear = GEAR[kind]!
     let before = spotAt(kind, act, 0)
-    for (const [k, v] of Object.entries(spotAt(kind, act, total - 1e-6))) expect(v, k).toBeCloseTo(before[k as keyof typeof before], 3)
+    const end = spotAt(kind, act, total - 1e-6), round = Math.round(end.heading / 360)
+    // What goes all the way around has rolled on meanwhile.
+    for (const [k, v] of Object.entries({ ...end, heading: end.heading - 360 * round, ...(round && { gone: 0 }) })) expect(v, k).toBeCloseTo(before[k as keyof typeof before], 3)
     for (let t = step; t <= total; t += step) {
       const now = spotAt(kind, act, t), speed = Math.abs(now.gone - before.gone) / step
       // 12 km/h at most: there are people around.
@@ -35,7 +37,7 @@ describe('the ways of what goes about', () => {
     const used = new Set<string>()
     for (const job of ['general', 'repair', 'slab', 'trench', 'lights', 'resurfacing', 'painting', 'cleaning'] as Job[]) for (const size of ['small', 'medium', 'large'] as const) for (const width of [15, 45]) for (const stage of [1, 2, 3, 4] as Stage[]) {
       const s = workSite(job, size, width, 'days', stage)
-      for (const p of [...s.isolation, ...s.front, ...s.stock, ...s.support, ...[12, 24].flatMap((radius) => standWork(radius, 'days', job)), ...aroundTower(), ...AROUND_AIRCRAFT.props]) { expect(MODELS).toContain(modelOf(p)); if (p.act) used.add(modelOf(p)) }
+      for (const p of [...s.isolation, ...s.front, ...s.stock, ...s.support, ...[12, 24].flatMap((radius) => standWork(radius, 'days', job)), ...aroundTower(), ...mowing(), ...AROUND_AIRCRAFT.props, TOWS, ...Object.values(FIGHTS)]) { expect(MODELS).toContain(modelOf(p)); if (p.act) used.add(modelOf(p)) }
     }
     for (const height of [30, 60, 75, 95]) used.add(modelOf({ kind: 'tower-crane', act: towerOf(height) }))
     expect([...used].sort()).toEqual(all.map((a) => modelOf({ kind: a.kind, act: a.name })).sort())

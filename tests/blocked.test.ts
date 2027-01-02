@@ -162,6 +162,17 @@ describe('something in the way', () => {
     expect(problems).toEqual([])
     expect(kinds(objects)).toMatchObject({ 'runway-x': 2, cone: 14, pickup: 1 })
   })
+  it('brings the tug to an aircraft, and the fire truck to what burnt or leaks, where there is pavement for them', () => {
+    const helpers = (text: string) => plan(text).objects.filter((o) => o.kind === 'tug' || o.kind === 'fire-truck'), names = (text: string) => helpers(text).map((o) => o.kind)
+    expect(['DISABLED ACFT BLOCKING TWY A AT INT TWY B', 'ACFT CRASHED BLOCKING TWY A AT INT TWY B', 'TWY A CLSD DUE FUEL SPILL AT INT TWY A/B', 'TWY A CLSD DUE DERRAMAMENTO DE COMBUSTIVEL AT INT TWY A/B', 'TWY A CLSD DUE STANDING WATER AT INT TWY A/B', 'TWY A CLSD DUE POTHOLE AT INT TWY A/B'].map(names))
+      .toEqual([['tug'], ['tug', 'fire-truck'], ['fire-truck'], ['fire-truck'], [], []])
+    for (const o of helpers('ACFT CRASHED BLOCKING TWY A AT INT TWY B')) expect(Math.abs(metres(o).north + 200)).toBeLessThan(5)
+    // The tail of the towbar is where the nose of the aircraft is.
+    const [tug] = helpers('DISABLED ACFT BLOCKING TWY A AT INT TWY B')
+    expect(distance(offset(tug, -7.1 * Math.sin((tug.heading * Math.PI) / 180), -7.1 * Math.cos((tug.heading * Math.PI) / 180)), offset(origin, 0, -200))).toBeCloseTo(15.5, 0)
+    // Beside a taxiway in use there is no room for them, as a wing has to pass.
+    for (const o of helpers('ACFT CRASHED ON STAND 51')) expect(metres(o).north).toBeLessThan(-200 - 11.5 - 12)
+  })
   it('is left to the work site when people repair it, and goes away with it', () => {
     expect(readSites('TWY A CLSD DUE POTHOLE REPAIR AT INT TWY B')).toEqual([])
     expect(readSites('DISABLED ACFT ON TWY A REMOVED')).toEqual([])

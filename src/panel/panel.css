@@ -80,6 +80,7 @@
 .open-notam .sign.taxiway { background: #0c0d0e; color: var(--sign); border-color: var(--sign) }
 .open-notam .sign.stand, .open-notam .sign.apron, .open-notam .sign.airport { background: var(--sign); color: #17191b; border-color: var(--sign) }
 .open-notam .sign.works, .open-notam .sign.crane, .open-notam .sign.blocked { background: var(--works); color: #1b1107; border-color: var(--works) }
+.open-notam .sign.lights { background: transparent; color: var(--sign); border-color: currentColor }
 .open-notam .sign.long { font-size: .7em; letter-spacing: 0; padding: .4em .4em .32em; white-space: normal; text-align: right }
 .open-notam .sign.lit { opacity: 1 }
 .open-notam .sign.runway.lit { box-shadow: 0 0 .9em rgba(226, 52, 42, .55) }

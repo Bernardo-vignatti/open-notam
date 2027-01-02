@@ -94,6 +94,14 @@ export const pt: Record<string, string> = {
   'Tower crane': 'Grua de torre',
   'Works beside the runway or taxiway': 'Obras ao lado da pista ou taxiway',
   'Something in the way': 'Algo no caminho',
+  'Grass cutting': 'Corte de grama',
+  'PAPI out of service': 'PAPI fora de serviço',
+  'Approach lights out of service': 'Luzes de aproximação fora de serviço',
+  'Lights out of service': 'Luzes fora de serviço',
+  'runway {name}': 'pista {name}',
+  'taxiway {name}': 'taxiway {name}',
+  'LIGHTS': 'LUZES',
+  'These lights belong to the scenery, so they stay on in the simulator.': 'Essas luzes são do cenário, então continuam acesas no simulador.',
   'resurfacing': 'recapeamento',
   'new concrete slabs': 'placas de concreto novas',
   'pavement repair': 'reparo no piso',
@@ -101,6 +109,7 @@ export const pt: Record<string, string> = {
   'lights and cables': 'luzes e cabos',
   'new markings': 'pintura de faixas',
   'cleaning': 'limpeza',
+  'mowing': 'corte de grama',
   'works': 'obras',
 
   // What each notice put there

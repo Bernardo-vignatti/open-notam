@@ -12,10 +12,10 @@ import { open, shrink, used, type Raw } from './pictures.ts'
 
 /** The seats that are taken in each of them, by their names in models/seats.py. */
 export const CREW: Partial<Record<ObjectKind, string[]>> = {
-  'dump-truck': ['lorry'], 'tipping-truck': ['lorry_b'], 'concrete-mixer': ['lorry'], 'crane-lorry': ['lorry_b'], sweeper: ['lorry_b'], 'hood-truck': ['hood'],
+  'dump-truck': ['lorry'], 'tipping-truck': ['lorry_b'], 'concrete-mixer': ['lorry'], 'crane-lorry': ['lorry_b'], sweeper: ['lorry_b'], 'hood-truck': ['hood'], 'water-truck': ['hood_b'],
   // One drives, and the other one looks after the guns from behind.
   'paint-truck': ['hood_b', 'painter'],
-  pickup: ['pickup'], van: ['van'], 'utility-cart': ['cart'], 'wheel-loader': ['loader'], roller: ['roller'], 'backhoe-loader': ['backhoe'], excavator: ['excavator'], 'mini-excavator': ['mini'], 'skid-steer': ['skid'],
+  mower: ['tractor'], tug: ['tug'], 'fire-truck': ['fire'], pickup: ['pickup'], van: ['van'], 'utility-cart': ['cart'], 'wheel-loader': ['loader'], roller: ['roller'], 'backhoe-loader': ['backhoe'], excavator: ['excavator'], 'mini-excavator': ['mini'], 'skid-steer': ['skid'],
   // The lorry under a crane stands still: who works it is in the cab that turns.
   crane: ['crane'], 'tower-crane': ['tower'], paver: ['paver'], 'milling-machine': ['desk'],
 }
