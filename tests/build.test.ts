@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
@@ -50,6 +50,15 @@ describe.skipIf(!shell)('building on the computer with the SDK', () => {
     expect(readdirSync(join(community, 'open-notam')).sort()).toEqual(['InGamePanels', 'SimObjects', 'html_ui', 'layout.json', 'manifest.json', 'modules'].sort())
     expect(readdirSync(join(community, 'open-notam/SimObjects/Misc'))).toEqual(['OpenNOTAM_A', 'OpenNOTAM_B'])
     expect(existsSync(join(community, 'another/keep.txt'))).toBe(true)
+  }, 30_000)
+
+  it('takes an object that is only there parked or on its way', () => {
+    const at = join(project, 'PackageSources/SimObjects/Misc/OpenNOTAM_B')
+    renameSync(join(at, 'model'), join(at, 'model.off')); edit(join(at, 'sim.cfg'), (text) => text.replace('model=""', 'model="off"'))
+    const { status, said } = build()
+    expect(said).toMatch(/2 (objects|objetos)/)
+    expect(status).toBe(0)
+    expect(readdirSync(join(community, 'open-notam/SimObjects/Misc/OpenNOTAM_B'))).toContain('model.off')
   }, 30_000)
 
   it('installs nothing when something is missing, and says what', () => {

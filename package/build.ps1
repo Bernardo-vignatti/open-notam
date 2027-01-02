@@ -26,8 +26,9 @@ try {
   $objects = @(Get-ChildItem 'PackageSources/SimObjects/Misc' -Directory -ErrorAction SilentlyContinue)
   foreach ($object in $objects) {
     $there = "$built/SimObjects/Misc/$($object.Name)"
-    $versions = @(Get-ChildItem "$($object.FullName)/model" -Filter *.gltf).Count
-    if (!(Test-Path "$there/sim.cfg") -or @(Get-ChildItem "$there/model" -Filter *.gltf -ErrorAction SilentlyContinue).Count -ne $versions) { $missing += "SimObjects/Misc/$($object.Name)" }
+    # One folder for each thing it does: model, model.off, model.haul and so on
+    $versions = @(Get-ChildItem $object.FullName -Recurse -Filter *.gltf).Count
+    if (!(Test-Path "$there/sim.cfg") -or @(Get-ChildItem $there -Recurse -Filter *.gltf -ErrorAction SilentlyContinue).Count -ne $versions) { $missing += "SimObjects/Misc/$($object.Name)" }
   }
   if ($missing) { throw ((Words 'The package tool did not make: ' 'A ferramenta do SDK nao gerou: ') + ($missing -join ', ') + (Words '. The first error above says why.' '. O primeiro erro acima diz o motivo.')) }
   $size = [math]::Round((Get-ChildItem $built -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)
