@@ -74,15 +74,15 @@ An estimate, made from the models and the rules of the simulator. It has not bee
 
 | Scene | Objects | Frames per second | Video memory |
 |---|---|---|---|
-| A closed runway or taxiway | 25 to 40 | 3 to 5% fewer | up to 20 MB |
-| A stand under repair | 25 | 3% fewer | 230 MB |
-| Works on a runway or a taxiway | 110 | 13% fewer | up to 335 MB |
-| Several of them at once, on "Many" | 230 | 24% fewer | 335 MB |
+| A closed runway or taxiway | 10 to 35 | 1 to 5% fewer | up to 10 MB |
+| A stand under repair | 25 | 3% fewer | 165 MB |
+| Works on a runway or a taxiway | 100 | 12% fewer | up to 345 MB |
+| Several of them at once, on "Many" | 215 | 22% fewer | 335 MB |
 
 - What counts is how many objects there are, more than how detailed they are: from far away each one is a simple shape. The loss may be half of this or twice as much. It is felt when the processor is the limit, as at big airports.
 - Nothing is placed until you are within 10 km of the airport. Choosing fewer objects in the settings helps too.
 - The video memory is with textures on High. On Ultra it is about twice that.
-- The download should have 1 to 1.5 GB, and it takes up to 2.5 GB on the disk.
+- The download should have 1.2 to 1.7 GB, and it takes up to 3 GB on the disk.
 
 </details>
 

@@ -74,15 +74,15 @@ Uma estimativa, feita com os modelos e as regras do simulador. Ainda não foi me
 
 | Cena | Objetos | Quadros por segundo | Memória de vídeo |
 |---|---|---|---|
-| Uma pista ou taxiway fechada | 25 a 40 | 3 a 5% menos | até 20 MB |
-| Uma posição em reparo | 25 | 3% menos | 230 MB |
-| Obra numa pista ou taxiway | 110 | 13% menos | até 335 MB |
-| Várias ao mesmo tempo, em "Muitos" | 230 | 24% menos | 335 MB |
+| Uma pista ou taxiway fechada | 10 a 35 | 1 a 5% menos | até 10 MB |
+| Uma posição em reparo | 25 | 3% menos | 165 MB |
+| Obra numa pista ou taxiway | 100 | 12% menos | até 345 MB |
+| Várias ao mesmo tempo, em "Muitos" | 215 | 22% menos | 335 MB |
 
 - O que pesa é a quantidade de objetos, mais do que o detalhe de cada um: de longe, todos viram formas simples. A perda pode ser metade disso ou o dobro. Ela aparece quando o limite é o processador, como em aeroportos grandes.
 - Nada é colocado até você chegar a 10 km do aeroporto. Escolher menos objetos nos ajustes também ajuda.
 - A memória de vídeo é com as texturas em Alto. No Ultra é cerca do dobro.
-- O arquivo para baixar deve ter de 1 a 1,5 GB, e no disco ele ocupa até 2,5 GB.
+- O arquivo para baixar deve ter de 1,2 a 1,7 GB, e no disco ele ocupa até 3 GB.
 
 </details>
 
