@@ -8,7 +8,7 @@ const MONTHS: Record<string, number> = {
 const DAYS: Record<string, number> = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, DOM: 0, SEG: 1, TER: 2, QUA: 3, QUI: 4, SEX: 5, SAB: 6 }
 const DAY = 86_400_000
 
-/** Month × 100 + day, so two dates compare as numbers. */
+/** Month × 100 + day, so two dates compare as numbers. A day alone, as in "02 1300-1500, 03 1230-1330", is of any month: the notice itself says from when to when. */
 type Date4 = number
 export interface Rule {
   dates: [Date4, Date4][]
@@ -33,6 +33,8 @@ const WORDS = /\d{4}-\d{4}|[A-Z]+|\d+|-/y
 function words(text: string): string[] | null {
   const clean = inEnglish(text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
     .replace(/\b(EXCETO|EXCEPT|EXCEPTO)\b/g, 'EXC')
+    // Chile writes "DLY BTN 1200-2100".
+    .replace(/\b(?:BTN|BETWEEN|ENTRE) (\d{4}) (?:AND|Y|E) (\d{4})\b/g, '$1-$2').replace(/\b(?:BTN|BETWEEN|ENTRE|FM|FROM|DE|DAS)\b/g, ' ')
     .replace(/\s*(?:\b(?:TIL|TILL|TO|ATE|A|AL|HASTA)\b)\s*/g, '-').replace(/\b(E|Y|AND)\b/g, ' ').replace(/[,;.]/g, ' ').replace(/\s*-\s*/g, '-')
   const out: string[] = []
   for (let i = 0; i < clean.length;) {
@@ -60,7 +62,7 @@ export function parseSchedule(text: string): Rule[] | null {
   let dates: Rule['dates'] = [], weekdays: number[] = []
   let open = false // days were read and wait for their hours
 
-  /** Reads a date or a range at i. A day alone belongs to the last month mentioned. */
+  /** Reads a date or a range at i. A day alone belongs to the last month mentioned, if there was one. */
   const date = (i: number): { value: [Date4, Date4]; next: number } | null => {
     const one = (at: number): [Date4, number] | null => {
       if (w[at] in MONTHS) {
@@ -69,7 +71,7 @@ export function parseSchedule(text: string): Rule[] | null {
         at++
       }
       const day = Number(w[at])
-      return /^\d{1,2}$/.test(w[at] ?? '') && month && day >= 1 && day <= 31 ? [month * 100 + day, at + 1] : null
+      return /^\d{1,2}$/.test(w[at] ?? '') && day >= 1 && day <= 31 ? [month * 100 + day, at + 1] : null
     }
     const a = one(i)
     if (!a) return null
@@ -146,7 +148,10 @@ export function parseSchedule(text: string): Rule[] | null {
   return open || (!rules.length && w.length) ? null : rules
 }
 
-const within = (d: Date4, [a, b]: [Date4, Date4]) => (a <= b ? d >= a && d <= b : d >= a || d <= b)
+function within(date: Date4, [a, b]: [Date4, Date4]): boolean {
+  const d = a < 100 && b < 100 ? date % 100 : date
+  return a <= b ? d >= a && d <= b : d >= a || d <= b
+}
 
 function dayMatches(rule: Rule, at: number): boolean {
   const day = new Date(at), d = (day.getUTCMonth() + 1) * 100 + day.getUTCDate()

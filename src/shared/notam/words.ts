@@ -13,7 +13,7 @@ const padded = (end: string) => (/^\d(?!\d)/.test(end) ? `0${end}` : end)
 const opposite = (a: string, b: string) => Math.abs(parseInt(a, 10) - parseInt(b, 10)) === 18
 
 /** Words that only Spanish has. With one of them, the short ones (LA, EL, EN, Y) are words too, and not taxiways. */
-const SPANISH = /\b(?:CERRAD[AO]S?|CIERRES?|CIERRAN?|CLAUSURAD[AO]S?|(?:IN)?HABILITAD[AO]S?|CALLES?|RODAJES?|PLATAFORMAS?|POSICION(?:ES)?|PUESTOS?|PUERTAS?|ESTACIONAMIENTOS?|UMBRAL(?:ES)?|CABECERAS?|AEROPUERTO|(?:IN)?DISPONIBLES?|INOPERATIV[AO]S?|INUTILIZABLES?|FUERA DE SERVICIO|INTERSECCION(?:ES)?|DESDE|HASTA|DEBIDO|EXCEPTO|CUANDO|MIENTRAS|PRIMEROS|TRAMOS?|ATERRIZAJES?|DESPEGUES?|DECOLAJES?|TRABAJOS?|MANTENIMIENTO|REPARACION(?:ES)?|REPAVIMENTACION|AVERIAD[AO]S?|LUCES|EN (?:EL|LA|LAS|LOS|PISTAS?|AERODROMO|PROXIMIDAD(?:ES)?)|ABIERT[AO]S?)\b/
+const SPANISH = /\b(?:CERRAD[AO]S?|CIERRES?|CIERRAN?|CLAUSURAD[AO]S?|(?:IN)?HABILITAD[AO]S?|CALLES?|RODAJES?|PLATAFORMAS?|POSICION(?:ES)?|PUESTOS?|PUERTAS?|ESTACIONAMIENTOS?|UMBRAL(?:ES)?|CABECERAS?|AEROPUERTO|(?:IN)?DISPONIBLES?|INOPERATIV[AO]S?|INUTILIZABLES?|FUERA DE SERVICIO|INTERSECCION(?:ES)?|DESDE|HASTA|DEBIDO|EXCEPTO|ACCESOS?|CUANDO|MIENTRAS|PRIMEROS|TRAMOS?|ATERRIZAJES?|DESPEGUES?|DECOLAJES?|TRABAJOS?|MANTENIMIENTO|REPARACION(?:ES)?|REPAVIMENTACION|AVERIAD[AO]S?|LUCES|EN (?:EL|LA|LAS|LOS|PISTAS?|AERODROMO|PROXIMIDAD(?:ES)?)|ABIERT[AO]S?)\b/
 /** In capitals, and without accents. */
 export const isSpanish = (text: string) => SPANISH.test(text)
 /** Spanish into the same vocabulary, in this order. */
@@ -30,7 +30,7 @@ const FROM_SPANISH: [RegExp, string][] = [
   [/\bINTERSECCION(?:ES)?\b|\bCRUCES?(?= (?:DE|CON|ENTRE)\b)/g, 'INT'], [/\bCRUCES?\b/g, 'XNG'], [/\bCON EXCEPCION DE\b|\b(?:EXCEPTO|SALVO)\b/g, 'EXC'],
   [/\b(?:A PARTIR DE|DESDE)\b/g, 'FM'], [/\bHASTA\b/g, 'UNTIL'], [/(\d[A-Z]?) AL (?=[A-Z]{0,2}\d)/g, '$1 TO '],
   [/\b(?:DEBIDO AL?|DEBIDO|(?:POR|CON) MOTIVOS? DE|[AP]O?R? ?CAUSA DE|EN RAZON DE)\b/g, 'DUE'], [/\bPOR(?= (?:TWY|RWY|PISTAS?|APN)\b)/g, 'VIA'], [/\bPOR\b(?! \d)/g, 'DUE'],
-  [/\bACCESOS? AL?\b/g, 'ACCESS TO'], [/\b(?:CUANDO|MIENTRAS)\b/g, 'WHEN'], [/\bPRIMEROS\b/g, 'FST'], [/\bSIGUIENTES?\b/g, 'FLW'], [/\bVER\b/g, 'SEE'], [/\bEN\b/g, 'ON'], [/\bCON\b/g, 'WITH'],
+  [/\bACCESOS?(?: AL?)?(?= (?:RWY|TWY|APN|STAND|PISTAS?|PRKG)\b)/g, 'ACCESS TO'], [/\b(?:CUANDO|MIENTRAS)\b/g, 'WHEN'], [/\bPRIMEROS\b/g, 'FST'], [/\bSIGUIENTES?\b/g, 'FLW'], [/\bVER\b/g, 'SEE'], [/\bEN\b/g, 'ON'], [/\bCON\b/g, 'WITH'],
   [/\b(?:TRAMOS?|SECTOR(?:ES)?|SECCION(?:ES)?|MITAD|EXTREMOS?|LADO)\b/g, 'PORTION'],
   [/\bATERRIZAJES?\b/g, 'LDG'], [/\b(?:DESPEGUES?|DECOLAJES?)\b/g, 'TKOF'],
 ]
@@ -75,7 +75,7 @@ const WORDS: [RegExp, string][] = [
 
 /** One vocabulary for everything that reads notices: RWY, TWY, APN, STAND, AD, THR, INT, CLSD, NAVBL (not available), AVBL, OPN, BTN, FM, AND, EXC, DUE. */
 export function normalize(text: string): string {
-  let t = ` ${text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/X-RAY/g, 'XRAY').replace(/\bN ?[°º] ?/g, 'NR ')} `
+  let t = ` ${text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/X-RAY/g, 'XRAY').replace(/\bN ?[°º] ?/g, 'NR ').replace(/\bNO AVBL\b/g, 'NAVBL')} `
     // "CLSD.TWY B" and "17AND 18" miss a space.
     .replace(/([A-Z]{3,})\.(?=[A-Z]{2})/g, '$1. ').replace(/(\d)(?=(?:AND|THRU|NOT|CLSD|CLOSED)\b)/g, '$1 ').replace(/\)(?=[A-Z])/g, ') ')
     // A list with one item on each line.
@@ -110,6 +110,8 @@ export function normalize(text: string): string {
     // Between two hours or two dates, and not two places.
     .replace(/\bBTN (?=\d{8,10}\b|(?:[01]\d|2[0-4])[0-5]\d\b)/g, 'FM ')
   return joined(t, spanish)
+    // The crossings stay open, and "closed from TWY D to the north, closed" says it twice.
+    .replace(/,? (?:NOT INCLUD(?:ED|ING)|NO INCLU(?:YE|IDAS?)) (?=INT\b)/g, ' EXC ').replace(/ CLSD (FM [^,.;]* (?:TO|UNTIL) (?:[NSEW]|NORTH|SOUTH|EAST|WEST|NORTE|SUR|ESTE|OESTE)) CLSD(?= |$)/g, ' CLSD $1')
     // "Closure of RWY 10/28" is "closed RWY 10/28".
     .replace(/(^ ?|[.;] )(?:CLOSURE|CIERRES?|SE CIERRAN?|FECHAMENTOS?|INTERDICAO)(?: (?:TEMPORAL|TEMPORARI[AO]|TOTAL|COMPLETO|PROGRAMAD[AO]|H24))*( PARCIAL)?(?: (?:OF|D[AEO]S?))?(?: THE)? (?=(?:PORTION|RWY|TWY|STAND|APN|AD)\b)/g, (_, start: string, part?: string) => `${start}CLSD ${part ? 'PORTION OF ' : ''}`)
     .replace(/\s+/g, ' ')

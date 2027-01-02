@@ -138,7 +138,7 @@ describe('closure texts', () => {
   })
 })
 
-/** Sentences in the usual wording of Latin American notices, in Spanish and Portuguese. */
+/** `usual`: sentences in the usual wording of Latin American notices. `chile`: real ones, from the public page of the DGAC on 2 January 2027. */
 const latin = JSON.parse(readFileSync('tests/fixtures/latin-america.json', 'utf8')) as Record<string, { text: string; closed: string[]; works?: string }[]>
 
 describe('notices of Latin America', () => {
@@ -176,6 +176,13 @@ describe('hours', () => {
   })
   it('of another sentence are not when it is closed', () => {
     expect(hoursInText('AD CLSD. AD AVBL FOR EMERG ONLY BTN 0730 AND 1630')).toBeNull()
+  })
+  it('as Chile writes them, and days without a month', () => {
+    const on = (d: string, ...times: string[]) => times.map((t) => covers(parseSchedule(d)!, at(t)))
+    expect(on('DLY BTN 1200-2100', '2027-01-04T12:30', '2027-01-04T21:30')).toEqual([true, false])
+    expect(on('02 1300-1500, 03 1230-1330', '2027-01-02T14:00', '2027-01-03T14:00', '2027-01-03T13:00', '2027-01-04T13:00')).toEqual([true, false, true, false])
+    expect(on('30-02 1000-1200', '2027-01-31T11:00', '2027-02-02T11:00', '2027-02-03T11:00')).toEqual([true, true, false])
+    expect(parseSchedule('DLY BTN CCCM-FCCV')).toBeNull()
   })
   it('have the days in Spanish, and MAR is March next to a number', () => {
     expect(parseSchedule('LUN MAR MIE 0900-1200')![0].weekdays).toEqual([1, 2, 3])

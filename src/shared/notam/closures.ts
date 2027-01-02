@@ -235,7 +235,7 @@ const APRONS = words('MAIN NORTH SOUTH EAST WEST GA CARGO MIL HANGAR N S E W NE 
 
 /** After CLSD: is it closed to everybody, or only for some? */
 function restriction(after: string): Pick<Closure, 'taxiable' | 'limited'> {
-  const t = after.trim().replace(/^(?:ONLY|SOLO|SOLAMENTE|UNICAMENTE|SOMENTE|APENAS) /, '')
+  const t = after.replace(/^[ ,]+/, '').trim().replace(/^(?:ONLY|SOLO|SOLAMENTE|UNICAMENTE|SOMENTE|APENAS) /, '')
   const landing = /\b(?:LDG|LDGS|POUSOS?|LANDINGS?|ARR|ARRIVALS?)\b/, takeoff = /\b(?:TKOF|TKOFF|TAKE-?OFFS?|DECOLAGE[MN]S?|DEP|DEPARTURES?)\b|\bTAKE OFF/
   // "CLSD WHEN RWY 09/27 IN USE" and "CLSD DRG TOWING" are not closed all the time. But "DRG 0200-0500" are hours.
   if (/^(?:WHEN|WHENEVER|WHILE|IF|ONCE|DURING|DRG|QUANDO|DURANTE) (?!(?:THE |O |A )?(?:\d+|MON|TUE|WED|THU|FRI|SAT|SUN|SEG|TER|QUA|QUI|SEX|SAB|DOM|\d{4}-\d{4}|DLY|DAILY|DAY|NIGHT|NGT|H[NJ]|PERIOD|WIP|WORKS?|MAINT|OBRAS?)\b)/.test(t)) return { limited: true }
