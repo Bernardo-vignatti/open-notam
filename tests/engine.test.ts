@@ -119,6 +119,26 @@ describe('what the person chooses', () => {
     await settled()
     expect(sim.objects.size).toBe(0)
   })
+  it('shows all of today at any hour, but not what is over or for another day', async () => {
+    await start()
+    now = at('2026-12-31T12:00')
+    await engine.paste(`${CLOSED}\n\n(A0002/26 NOTAMN\nA) SBGR B) 2701031000 C) 2701031200\nE) TWY B CLSD)\n\n(A0003/26 NOTAMN\nA) SBGR B) 2612301000 C) 2612311100\nE) TWY C CLSD)`)
+    expect(sim.objects.size).toBe(0)
+    await engine.choose({ allDay: true })
+    await settled()
+    expect(engine.state.notams.map((n) => [n.status, n.early, n.objects > 0])).toEqual([['later', true, true], ['later', false, false], ['over', false, false]])
+    expect(inSim(TITLES['runway-x'])).toBe(2)
+  })
+  it('goes by the hour of the flight, on the day that is closest', async () => {
+    await start()
+    const link = { state: 'searching' as LinkState, simulator: '', zulu: null as number | null, on() {}, start() {}, stop() {}, airport: async () => null, place: async () => 1, remove() {} }, by = new Engine({ link, version: '0', simbrief: async () => ({}), now: () => now, choices: { clock: 'flight' } }), hour = () => new Date(by.now()).toISOString().slice(0, 16)
+    now = at('2026-12-31T14:00')
+    expect(hour()).toBe('2026-12-31T14:00') // nobody knows yet
+    const seen = ([['14:00', 21], ['14:00', 3], ['23:50', 0], ['00:10', 23]] as const).map(([real, zulu]) => { now = at(`2026-12-31T${real}`); link.zulu = zulu * 3600; return hour() })
+    expect(seen).toEqual(['2026-12-31T21:00', '2026-12-31T03:00', '2027-01-01T00:00', '2026-12-30T23:00'])
+    await by.choose({ clock: 'real' })
+    expect(hour()).toBe('2026-12-31T00:10')
+  })
   it('places fewer, and keeps the closure', async () => {
     await start()
     await engine.paste(CLOSED)
@@ -246,6 +266,21 @@ describe('where the aircraft is', () => {
   beforeEach(async () => { await start(); e = engine })
   afterEach(() => e.stop())
 
+  it('starts at the airport where it is, when nothing says which one', async () => {
+    const around = vi.fn(async () => ['HELI', 'SBGR', 'SBGL']), link = { ...flying(null), near: around, airport: async (icao: string) => { link.asked.push(icao); return icao === 'HELI' ? { ...buildAirport('SBGR', { ...noRows(), ...world.SBGR } as Rows)!, runways: [] } : world[icao] ? buildAirport(icao, { ...noRows(), ...world[icao] } as Rows) : null } }
+    link.start = () => { link.state = 'connected' }
+    e = begin(link)
+    await e.tick()
+    expect([e.state.airport, around.mock.calls.length]).toEqual([null, 0]) // where is it?
+    link.aircraft = SBGR
+    await e.tick()
+    // A heliport is not it, and is not asked about again.
+    expect([e.state.airport?.icao, link.asked]).toEqual(['SBGR', ['HELI', 'SBGR']])
+    await e.paste('TWY B CLSD')
+    expect(e.state.notams.map((n) => [n.status, n.objects > 0])).toEqual([['active', true]])
+    await e.tick()
+    expect(around).toHaveBeenCalledTimes(1)
+  })
   it('follows a flight from one airport to the other, with nothing placed on the way', async () => {
     const link = flying(SBGR)
     e = begin(link)

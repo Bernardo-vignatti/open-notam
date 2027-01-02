@@ -32,13 +32,13 @@ NOTAMs reais como objetos 3D no Microsoft Flight Simulator 2020. Gratuito e de c
 </tr>
 </table>
 
-Também há guindastes na coordenada do aviso, e cones em volta de um buraco ou de uma aeronave parada. Com um plano de voo, os objetos aparecem conforme você chega perto de cada aeroporto dele. Tudo aparece no horário do aviso e some quando ele acaba. O que continua em uso fica livre.
+Também há guindastes na coordenada do aviso, com a altura que ele diz, e cones em volta de um buraco ou de uma aeronave parada. Com um plano de voo, os objetos aparecem conforme você chega perto de cada aeroporto dele. Sem plano, ele começa pelo aeroporto onde você está. Tudo aparece no horário do aviso e some quando ele acaba. O que continua em uso fica livre.
 
 ## Simples de propósito
 
 - **Nada para instalar.** Uma pasta na Community e um painel na barra do jogo.
 - **Nunca pede chave de API.** Ele usa o seu plano do SimBrief, só com o nome de usuário, ou os avisos que você cola do seu briefing, em português, espanhol ou inglês.
-- **Do seu jeito.** Desligue um aviso ou um tipo inteiro, ou escolha menos objetos.
+- **Do seu jeito.** Desligue um aviso ou um tipo inteiro, ou escolha menos objetos. Siga a hora real ou a hora do seu voo, e veja de uma vez tudo o que há no dia, se quiser.
 
 <p align="center">
   <img src="docs/panel.pt-BR.jpg" width="100%" alt="O painel em três telas: o mapa do aeroporto com a pista fechada e a lista de avisos como placas de aeroporto; um aviso aberto, com o mapa perto da obra; e os ajustes, com o que mostrar e quanto">
@@ -60,7 +60,6 @@ O Open-NOTAM **não é uma cópia, nem uma versão, nem um substituto** dele. É
 - Quando o aviso fecha só um trecho e o Open-NOTAM não sabe qual, ou o horário não está claro, ele avisa e não coloca nada.
 - O simulador não dá nome aos pátios. Quando o aeroporto tem mais de um, o pátio fechado aparece na lista, mas não no chão.
 - As posições são achadas pelo número, e um cenário pode numerar diferente do aeroporto real.
-- Ele segue a hora real, e não a hora do seu voo.
 - Só MSFS 2020, no Windows.
 
 </details>

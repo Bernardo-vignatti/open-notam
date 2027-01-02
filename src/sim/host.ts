@@ -5,7 +5,7 @@ import { world as defaultWorld, type Row, type World } from './world.ts'
 export interface HostObject { title: string; lat: number; lon: number; heading: number; onGround: boolean }
 interface Options { titles: string[]; world?: World; hear(event: string, text: string): void }
 
-const RECV = { EXCEPTION: 1, EVENT: 4, OBJECT_ADDREMOVE: 5, FILENAME: 6, FRAME: 7, DATA: 8, ASSIGNED: 12, FACILITY: 28, FACILITY_END: 29 }
+const RECV = { EXCEPTION: 1, EVENT: 4, OBJECT_ADDREMOVE: 5, FILENAME: 6, FRAME: 7, DATA: 8, ASSIGNED: 12, AIRPORTS: 18, FACILITY: 28, FACILITY_END: 29 }
 const SIZE = { f64: 8, f32: 4, i32: 4, u32: 4, s32: 32 } as const
 const HANDLE = 77
 const EVENTS: Record<string, number> = { Frame: RECV.FRAME, PauseFrame: RECV.FRAME, '1sec': RECV.EVENT, FlightLoaded: RECV.FILENAME, SimStart: RECV.EVENT, ObjectRemoved: RECV.OBJECT_ADDREMOVE }
@@ -21,6 +21,8 @@ export class ModuleHost {
   paused = false
   /** Where the aircraft of the person is. The module hears of it every second. */
   aircraft: { lat: number; lon: number } | null = null
+  /** How late it is in the flight: seconds of the day, UTC. */
+  zulu = 0
   private readonly o: Options
   private readonly world: World
   private memory!: WebAssembly.Memory
@@ -91,7 +93,7 @@ export class ModuleHost {
 
   private tellPlace() {
     if (!this.follow || !this.aircraft) return
-    const values = new Float64Array([this.aircraft.lat, this.aircraft.lon]), [request, definition] = this.follow
+    const values = new Float64Array([this.aircraft.lat, this.aircraft.lon, this.zulu]), [request, definition] = this.follow
     this.tell(RECV.DATA, [request, 0, definition, 0, 1, 1, values.length], new Uint8Array(values.buffer))
   }
 
@@ -130,7 +132,7 @@ export class ModuleHost {
       },
       SimConnect_RequestDataOnSimObject: (handle: bigint, request: number, definition: number, object: number, period: number) => {
         need(handle, 'RequestDataOnSimObject')
-        if (object || period !== 4 || this.variables.join() !== 'PLANE LATITUDE degrees,PLANE LONGITUDE degrees') this.complaints.push('Only the place of the aircraft, once a second, is expected')
+        if (object || period !== 4 || this.variables.join() !== 'PLANE LATITUDE degrees,PLANE LONGITUDE degrees,ZULU TIME seconds') this.complaints.push('Only the place of the aircraft and the hour, once a second, are expected')
         this.follow = [request, definition]
         return 0
       },
@@ -140,6 +142,12 @@ export class ModuleHost {
         if (s(region)) this.complaints.push('An airport has no region')
         const asked = s(icao), packet = this.sent
         later(() => (/^[A-Z0-9]{3,4}$/.test(asked) ? this.airport(request, asked) : this.tell(RECV.EXCEPTION, [1, packet, 4])))
+        return 0
+      },
+      SimConnect_RequestFacilitiesList_EX1: (handle: bigint, type: number, request: number) => {
+        need(handle, 'RequestFacilitiesList_EX1')
+        if (type) this.complaints.push('Only airports are expected')
+        later(() => this.airports(request))
         return 0
       },
       SimConnect_AICreateSimulatedObject: (handle: bigint, title: number, position: number, request: number) => {
@@ -186,6 +194,17 @@ export class ModuleHost {
     ;[size, 5, kind, ...words].forEach((w, i) => v.setUint32(i * 4, w, true))
     bytes.set(rest, 12 + words.length * 4)
     this.with(bytes, (at) => this.run(this.dispatch![0])(at, size, this.dispatch![1]))
+  }
+
+  /** All of them, two in a packet, as the simulator does with its hundreds. */
+  private airports(request: number) {
+    const all = Object.entries(this.world).map(([icao, { AIRPORT }]) => {
+      const one = new Uint8Array(33), v = new DataView(one.buffer) // packed: a name of 6, a region of 3, and three doubles
+      one.set(new TextEncoder().encode(icao).slice(0, 5)); one.set([88, 88], 6)
+      for (const [i, field] of ['LATITUDE', 'LONGITUDE', 'ALTITUDE'].entries()) v.setFloat64(9 + i * 8, Number(AIRPORT?.[0][field]), true)
+      return one
+    }), packets = Math.max(1, Math.ceil(all.length / 2))
+    for (let n = 0; n < packets; n++) { const some = all.slice(n * 2, n * 2 + 2); this.tell(RECV.AIRPORTS, [request, some.length, n, packets], Uint8Array.from(some.flatMap((one) => [...one]))) }
   }
 
   private airport(request: number, icao: string) {

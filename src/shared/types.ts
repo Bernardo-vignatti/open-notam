@@ -49,6 +49,10 @@ export interface Link {
   readonly simulator: string
   /** Where the aircraft of the person is. Nothing when that is not known. */
   readonly aircraft?: Point | null
+  /** How late it is in the flight: seconds of the day, UTC. Nothing when that is not known. */
+  readonly zulu?: number | null
+  /** The airports closest to the aircraft, the first one the closest. */
+  near?(): Promise<string[]>
   /** The objects that the simulator took away by itself since the last time somebody asked. */
   gone?(): number[]
   /** When the simulator comes or goes. */
@@ -122,6 +126,8 @@ export interface Site {
   hole?: boolean
   /** For a crane: a tower crane, or surely not one. Unset when the notice does not say. */
   tower?: boolean
+  /** For a crane: how tall it is, in metres, when the notice says it. */
+  height?: number
   /** How long it stays. */
   lasts?: Closure['lasts']
   /** For `works`: what people do there. */
@@ -132,7 +138,7 @@ export interface Site {
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'tipping-truck' | 'crane' | 'tower-crane' | 'light-tower' | 'pickup'
   | 'workers' | 'workers-survey' | 'workers-kneel' | 'workers-rake' | 'workers-guide' | 'workers-talk' | 'workers-walk'
-  | 'traffic-drum' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'skid-steer' | 'mini-excavator' | 'utility-cart' | 'hood-truck' | 'sweeper' | 'paint-truck' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board' | 'generator' | 'barricade'
+  | 'traffic-drum' | 'red-cone' | 'red-flag' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'skid-steer' | 'mini-excavator' | 'utility-cart' | 'hood-truck' | 'sweeper' | 'paint-truck' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board' | 'generator' | 'barricade'
   | 'cracks' | 'pit' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'new-slab' | 'trench' | 'cable-cut' | 'white-line' | 'yellow-line'
 /** Who works the machines: the people inside them (scripts/crew.ts). */
 export type Crew = 'crew-cap' | 'crew-bun' | 'crew-helmet' | 'crew-stand'
@@ -152,6 +158,10 @@ export type Amount = 'few' | 'normal' | 'many'
 export interface Choices {
   show: Record<Group, boolean>
   amount: Amount
+  /** `flight`: the hour is that of the flight, for who flies at another time of the day than it really is. */
+  clock: 'real' | 'flight'
+  /** Also what is in force today at another hour. */
+  allDay: boolean
   /** The notices turned off one by one, by their key. */
   hidden: string[]
 }
@@ -162,6 +172,8 @@ export interface NotamView {
   notam: Notam
   /** `unclear`: the hours could not be understood. */
   status: 'active' | 'later' | 'over' | 'unclear'
+  /** It is there although it is not its hour: the person wants all of today. */
+  early: boolean
   /** When that changes, if it does soon. */
   next: number | null
   closures: Closure[]

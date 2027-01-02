@@ -28,7 +28,7 @@ interface Options {
 export function startPanel({ root, store, language, now = Date.now, ...rest }: Options): Engine {
   let saved: Saved = { ...DEFAULTS, user: '', pasted: '', text: 'normal', language }
   try { saved = { ...saved, ...(JSON.parse(store.read() ?? '{}') as Partial<Saved>) } } catch { /* written by something else */ }
-  const engine = new Engine({ ...rest, now, choices: { show: { ...DEFAULTS.show, ...saved.show }, amount: saved.amount, hidden: saved.hidden } })
+  const engine = new Engine({ ...rest, now, choices: { show: { ...DEFAULTS.show, ...saved.show }, amount: saved.amount, clock: saved.clock, allDay: saved.allDay, hidden: saved.hidden } })
   const save = (s: Partial<Saved>) => {
     saved = { ...saved, ...s }
     try { store.write(JSON.stringify(saved)) } catch (problem) { rest.note?.(problem) }
@@ -37,7 +37,7 @@ export function startPanel({ root, store, language, now = Date.now, ...rest }: O
   const draw = () => {
     setLanguage(saved.language)
     document.documentElement.lang = saved.language === 'pt' ? 'pt-BR' : 'en'
-    render(<Panel engine={engine} saved={saved} save={save} now={now} />, root)
+    render(<Panel engine={engine} saved={saved} save={save} now={() => engine.now()} />, root)
   }
   draw()
   engine.start()

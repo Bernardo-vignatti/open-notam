@@ -2,8 +2,8 @@
 // Messages are JSON, on the Communication API of the MSFS 2020 SDK:
 //   OpenNOTAM.Ask     panel to module   [{"id":7,"ask":"airport","icao":"SBGR"},...]
 //   OpenNOTAM.Answer  module to panel   [{"id":7,"airport":{"RUNWAY":[[...],...],...}},...]
-// The answer to hello has the number of the flight, where the aircraft is ("at") and the objects that the simulator took away by itself ("gone").
-// The asks: hello, airport, place (title, lat, lon, heading), remove (object) and clear. An error comes as {"id":7,"error":"..."}, with id 0 when it is of nobody in particular.
+// The answer to hello has the number of the flight, where the aircraft is and how late it is there ("at": degrees, and seconds of the day in UTC) and the objects that the simulator took away by itself ("gone").
+// The asks: hello, airport, near (the closest airports), place (title, lat, lon, heading), remove (object) and clear. An error comes as {"id":7,"error":"..."}, with id 0 when it is of nobody in particular.
 // Always lists, with everything there is to say at the moment: of several messages in a row, some get lost in the game.
 import { buildAirport, rowsFrom, type BlockName } from '../shared/facility.ts'
 import type { Airport, Link, LinkState, Placement, Point } from '../shared/types.ts'
@@ -18,9 +18,10 @@ interface Answer {
   error?: string
   /** hello: changes when a flight loads, which takes every object away. */
   flight?: number
-  at?: [lat: number, lon: number]
+  at?: [lat: number, lon: number, zulu: number]
   gone?: number[]
   airport?: Partial<Record<BlockName, (number | string)[][]>> | null
+  near?: string[]
   object?: number
 }
 
@@ -28,6 +29,7 @@ export class ModuleLink implements Link {
   state: LinkState = 'searching'
   simulator = 'MSFS 2020'
   aircraft: Point | null = null
+  zulu: number | null = null
   private readonly bus: Bus
   private readonly beat: number
   private readonly patience: number
@@ -108,6 +110,7 @@ export class ModuleLink implements Link {
       const { flight = 0, at, gone = [] } = await this.ask('hello', {}, this.beat * 0.9)
       this.missed = 0
       this.aircraft = at ? { lat: at[0], lon: at[1] } : null
+      this.zulu = at ? at[2] : null
       if (this.state === 'connected' && flight === this.flight) { this.lost.push(...gone); return }
       this.lost = []
       this.turn('searching')
@@ -131,6 +134,8 @@ export class ModuleLink implements Link {
     const { airport } = await this.ask('airport', { icao })
     return airport ? buildAirport(icao, rowsFrom(airport)) : null
   }
+
+  async near(): Promise<string[]> { return (await this.ask('near')).near ?? [] }
 
   async place(title: string, { lat, lon, heading }: Placement): Promise<number> {
     const { object } = await this.ask('place', { title, lat, lon, heading })

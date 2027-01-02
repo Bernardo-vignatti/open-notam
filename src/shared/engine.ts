@@ -1,7 +1,7 @@
 // Keeps the simulator showing what the notices say right now, for one airport at a time.
 import { distance } from './geo.ts'
 import { ACTS, ALWAYS, baseOf } from './notam/acts.ts'
-import { changesAt, lasts, stageAt, statusAt } from './notam/active.ts'
+import { changesAt, lasts, stageAt, statusAt, todayAt } from './notam/active.ts'
 import { readClosures } from './notam/closures.ts'
 import { parsePasted } from './notam/parse.ts'
 import { objectKey, planNotices, type Plan as Scene } from './notam/plan.ts'
@@ -16,7 +16,7 @@ export const TITLES: Record<ObjectKind, string> = {
   'workers-survey': 'OpenNOTAM_WorkersSurvey', 'workers-kneel': 'OpenNOTAM_WorkersKneel', 'workers-rake': 'OpenNOTAM_WorkersRake', 'workers-guide': 'OpenNOTAM_WorkersGuide', 'workers-talk': 'OpenNOTAM_WorkersTalk', 'workers-walk': 'OpenNOTAM_WorkersWalk',
   van: 'OpenNOTAM_Van', 'wheel-loader': 'OpenNOTAM_WheelLoader', paver: 'OpenNOTAM_Paver', 'milling-machine': 'OpenNOTAM_MillingMachine', 'backhoe-loader': 'OpenNOTAM_BackhoeLoader', 'concrete-mixer': 'OpenNOTAM_ConcreteMixer', 'crane-lorry': 'OpenNOTAM_CraneLorry',
   'skid-steer': 'OpenNOTAM_SkidSteer', 'mini-excavator': 'OpenNOTAM_MiniExcavator', 'utility-cart': 'OpenNOTAM_UtilityCart', 'hood-truck': 'OpenNOTAM_HoodTruck', sweeper: 'OpenNOTAM_Sweeper', 'paint-truck': 'OpenNOTAM_PaintTruck',
-   'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum',
+   'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum', 'red-cone': 'OpenNOTAM_RedCone', 'red-flag': 'OpenNOTAM_RedFlag',
   'concrete-barrier': 'OpenNOTAM_ConcreteBarrier', pipes: 'OpenNOTAM_Pipes', pallets: 'OpenNOTAM_Pallets', container: 'OpenNOTAM_Container', 'portable-toilet': 'OpenNOTAM_PortableToilet',
   'cable-drum': 'OpenNOTAM_CableDrum', 'arrow-board': 'OpenNOTAM_ArrowBoard', generator: 'OpenNOTAM_Generator', barricade: 'OpenNOTAM_Barricade',
   cracks: 'OpenNOTAM_Cracks', pit: 'OpenNOTAM_Pit', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', 'fresh-asphalt': 'OpenNOTAM_FreshAsphalt', 'white-line': 'OpenNOTAM_WhiteLine', 'yellow-line': 'OpenNOTAM_YellowLine', 'new-slab': 'OpenNOTAM_NewSlab', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',
@@ -29,10 +29,11 @@ export const MODELS = (Object.keys(TITLES) as ObjectKind[]).flatMap((kind) => [.
 /** How many objects at most, and how far it goes: with few, the closure and the main machines, but not the material and the rest of the camp. */
 const AMOUNT: Record<Amount, { limit: number; upTo: number }> = { few: { limit: 60, upTo: 3 }, normal: { limit: 150, upTo: 9 }, many: { limit: 300, upTo: 9 } }
 export const limitOf = (amount: Amount) => AMOUNT[amount].limit
-export const DEFAULTS: Choices = { show: { runways: true, taxiways: true, works: true, cranes: true }, amount: 'normal', hidden: [] }
+export const DEFAULTS: Choices = { show: { runways: true, taxiways: true, works: true, cranes: true }, amount: 'normal', clock: 'real', allDay: false, hidden: [] }
 
 /** In metres: how close the aircraft has to be for objects to appear, and how far for them to go. From further away the ground may not be loaded, nothing can be seen, and each object still costs time. */
 export const REACH = 10_000, LEAVE = 15_000
+const DAY = 86_400_000, TRIES = 3 // airports around the aircraft
 
 const groupOf = ({ kind }: Closure | Site): Group => (kind === 'aerodrome' || kind === 'runway' ? 'runways' : kind === 'works' ? 'works' : kind === 'crane' ? 'cranes' : 'taxiways')
 
@@ -82,6 +83,14 @@ export class Engine {
     })
   }
 
+  /** The moment that counts: now, or that of the day in the flight which is closest to now. So a flight by night at noon sees what is closed tonight or was last night. */
+  now(): number {
+    const real = (this.o.now ?? Date.now)(), { zulu } = this.o.link
+    if (this.state.choices.clock === 'real' || zulu === null || zulu === undefined) return real
+    const that = Math.floor(real / DAY) * DAY + zulu * 1000
+    return that + Math.round((real - that) / DAY) * DAY
+  }
+
   start(everyMs = 30_000) {
     this.o.link.start()
     this.clock = setInterval(() => void this.tick(), everyMs)
@@ -95,6 +104,7 @@ export class Engine {
   /** What happens every so often: the aircraft may have arrived somewhere, and notices start and end. */
   async tick(): Promise<void> {
     await this.follow()
+    if (!this.state.airport && !this.state.simbrief.airports.length && !this.pasted.some((n) => n.icao)) await this.around()
     await this.sync()
   }
 
@@ -103,6 +113,25 @@ export class Engine {
     await this.follow()
     const icao = this.state.simbrief.airports[0] ?? this.pasted.find((n) => n.icao)?.icao
     if (icao && !this.state.airport) await this.readAirport(icao)
+    if (!icao && !this.state.airport) await this.around()
+  }
+
+  /** With no plan and no airport in the notices: the one where the aircraft is. Heliports have no runways, and are not what anybody means. */
+  private async around() {
+    const { link } = this.o, turn = this.reading
+    try {
+      const all = link.aircraft && link.state === 'connected' && !this.state.loading ? await link.near?.() ?? [] : []
+      for (const icao of all.filter((x) => this.where.get(x) !== null).slice(0, TRIES)) {
+        const at = await link.airport(icao)
+        // Somebody may have opened one meanwhile.
+        if (turn !== this.reading || this.state.airport || !link.aircraft) return
+        if (!at?.runways.length) { this.where.set(icao, null); continue }
+        if (distance(link.aircraft, at) > REACH) continue
+        this.where.set(icao, { lat: at.lat, lon: at.lon })
+        this.update({ airport: at, error: '' })
+        return await this.sync()
+      }
+    } catch (problem) { this.o.note?.(problem) }
   }
 
   /** Opens the airport of the flight that the aircraft came to. Another one that a person opens stays until the next arrival. */
@@ -181,7 +210,7 @@ export class Engine {
 
   /** Replaces the pasted notices. Reads the airport they are about when none is open. */
   async paste(text: string): Promise<void> {
-    this.pasted = parsePasted(text, '', (this.o.now ?? Date.now)())
+    this.pasted = parsePasted(text, '', this.now())
     const icao = this.pasted.find((n) => n.icao)?.icao
     if (icao && !this.state.airport) await this.readAirport(icao)
     else await this.sync()
@@ -194,7 +223,7 @@ export class Engine {
   }
 
   private async apply() {
-    const { airport } = this.state, { aircraft } = this.o.link, now = (this.o.now ?? Date.now)()
+    const { airport } = this.state, { aircraft } = this.o.link, now = this.now()
     const gone = this.o.link.gone?.() ?? []
     for (const [key, id] of this.placed) if (gone.includes(id)) this.placed.delete(key)
     if (!airport) {
@@ -210,9 +239,10 @@ export class Engine {
       const closures = readClosures(notam.text).map((c) => ({ ...c, ...own })), sites = readSites(notam.text).map((s) => ({ ...s, source, lasts: own.lasts }))
       const about = new Set<Group>([...closures, ...sites].map(groupOf))
       if (closures.length && own.works) about.add('works')
-      return { key, notam, status: statusAt(notam, now, airport), next: changesAt(notam, now, airport), closures, sites, shown: !choices.hidden.includes(key), off: [...about].filter((g) => !choices.show[g]), objects: 0, placed: {}, problems: [] }
+      const status = statusAt(notam, now, airport)
+      return { key, notam, status, early: choices.allDay && status === 'later' && todayAt(notam, now, airport), next: changesAt(notam, now, airport), closures, sites, shown: !choices.hidden.includes(key), off: [...about].filter((g) => !choices.show[g]), objects: 0, placed: {}, problems: [] }
     })
-    const active = views.filter((v) => v.status === 'active' && v.shown), { limit, upTo } = AMOUNT[choices.amount]
+    const active = views.filter((v) => (v.status === 'active' || v.early) && v.shown), { limit, upTo } = AMOUNT[choices.amount]
     const wanted = <T extends Closure | Site>(all: T[]) => all.filter((x) => choices.show[groupOf(x)])
     const closures = wanted(active.flatMap((v) => v.closures)).map((c) => (choices.show.works ? c : { ...c, works: null }))
     const plan = this.planFor(airport, closures, wanted(active.flatMap((v) => v.sites)), limit, upTo)

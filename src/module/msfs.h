@@ -20,11 +20,12 @@ struct SIMCONNECT_RECV_ASSIGNED_OBJECT_ID : SIMCONNECT_RECV { DWORD dwRequestID,
 struct SIMCONNECT_RECV_SIMOBJECT_DATA : SIMCONNECT_RECV { DWORD dwRequestID, dwObjectID, dwDefineID, dwFlags, dwentrynumber, dwoutof, dwDefineCount, dwData; };
 struct SIMCONNECT_RECV_FACILITY_DATA : SIMCONNECT_RECV { DWORD UserRequestId, UniqueRequestId, ParentUniqueRequestId, Type; bool IsListItem; DWORD ItemIndex, ListSize, Data; };
 struct SIMCONNECT_RECV_FACILITY_DATA_END : SIMCONNECT_RECV { DWORD RequestId; };
+struct SIMCONNECT_RECV_FACILITIES_LIST : SIMCONNECT_RECV { DWORD dwRequestID, dwArraySize, dwEntryNumber, dwOutOf; };
 struct SIMCONNECT_DATA_INITPOSITION { double Latitude, Longitude, Altitude, Pitch, Bank, Heading; DWORD OnGround, Airspeed; };
 
 enum : DWORD {
   SIMCONNECT_RECV_ID_EXCEPTION = 1, SIMCONNECT_RECV_ID_EVENT = 4, SIMCONNECT_RECV_ID_EVENT_OBJECT_ADDREMOVE = 5, SIMCONNECT_RECV_ID_EVENT_FILENAME = 6, SIMCONNECT_RECV_ID_EVENT_FRAME = 7, SIMCONNECT_RECV_ID_SIMOBJECT_DATA = 8,
-  SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID = 12, SIMCONNECT_RECV_ID_FACILITY_DATA = 28, SIMCONNECT_RECV_ID_FACILITY_DATA_END = 29,
+  SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID = 12, SIMCONNECT_RECV_ID_AIRPORT_LIST = 18, SIMCONNECT_RECV_ID_FACILITY_DATA = 28, SIMCONNECT_RECV_ID_FACILITY_DATA_END = 29,
 };
 enum : DWORD {
   SIMCONNECT_FACILITY_DATA_AIRPORT = 0, SIMCONNECT_FACILITY_DATA_RUNWAY = 1, SIMCONNECT_FACILITY_DATA_TAXI_POINT = 14, SIMCONNECT_FACILITY_DATA_TAXI_PARKING = 15,
@@ -32,6 +33,7 @@ enum : DWORD {
 };
 enum : DWORD { SIMCONNECT_EXCEPTION_CREATE_OBJECT_FAILED = 22 };
 enum : DWORD { SIMCONNECT_OBJECT_ID_USER = 0 };
+enum SIMCONNECT_FACILITY_LIST_TYPE : int { SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT = 0 };
 enum SIMCONNECT_PERIOD : int { SIMCONNECT_PERIOD_SECOND = 4 };
 enum SIMCONNECT_DATATYPE : int { SIMCONNECT_DATATYPE_FLOAT64 = 4 };
 enum FsCommBusBroadcastFlags : unsigned char { FsCommBusBroadcast_JS = 1 };
@@ -46,6 +48,7 @@ HRESULT GIVEN(SimConnect_AddToDataDefinition)(HANDLE, DWORD definition, const ch
 HRESULT GIVEN(SimConnect_RequestDataOnSimObject)(HANDLE, DWORD request, DWORD definition, DWORD object, SIMCONNECT_PERIOD, DWORD flags = 0, DWORD origin = 0, DWORD interval = 0, DWORD limit = 0);
 HRESULT GIVEN(SimConnect_AddToFacilityDefinition)(HANDLE, DWORD definition, const char *field);
 HRESULT GIVEN(SimConnect_RequestFacilityData)(HANDLE, DWORD definition, DWORD request, const char *icao, const char *region = "");
+HRESULT GIVEN(SimConnect_RequestFacilitiesList_EX1)(HANDLE, SIMCONNECT_FACILITY_LIST_TYPE, DWORD request);
 HRESULT GIVEN(SimConnect_AICreateSimulatedObject)(HANDLE, const char *title, SIMCONNECT_DATA_INITPOSITION, DWORD request);
 HRESULT GIVEN(SimConnect_AIRemoveObject)(HANDLE, DWORD object, DWORD request);
 bool GIVEN(fsCommBusRegister)(const char *event, void (*)(const char *, unsigned int, void *), void * = nullptr);

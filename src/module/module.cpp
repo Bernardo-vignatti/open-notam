@@ -20,6 +20,7 @@
 static_assert(sizeof(HANDLE) == 8 && sizeof(DWORD) == 4);
 static_assert(offsetof(SIMCONNECT_RECV_FACILITY_DATA, ItemIndex) == 32 && offsetof(SIMCONNECT_RECV_FACILITY_DATA, Data) == 40);
 static_assert(offsetof(SIMCONNECT_RECV_SIMOBJECT_DATA, dwData) == 40);
+static_assert(offsetof(SIMCONNECT_RECV_FACILITIES_LIST, dwOutOf) == 24);
 static_assert(offsetof(SIMCONNECT_DATA_INITPOSITION, OnGround) == 48 && sizeof(SIMCONNECT_DATA_INITPOSITION) == 56);
 
 namespace {
@@ -51,15 +52,19 @@ struct Ask { int id = 0; Text what, icao, title; double lat = 0, lon = 0, headin
 /** Something asked of the simulator. unwanted: nobody waits for it any more, so an object that still comes goes away. */
 struct Waiting { int ask; DWORD request, packet; int seconds = 0; bool unwanted = false; std::vector<Text> rows[COUNT] = {}; };
 
+/** An airport around the aircraft, and how far away it is. */
+struct Near { Text icao; double far; };
+
 struct Module {
   HANDLE sim = 0;
   bool open = false, loading = false;
   int flight = 1;
   DWORD request = 10;
-  /** Where the aircraft is, in degrees. */
-  double lat = 0, lon = 0;
+  /** Where the aircraft is, in degrees, and how late it is in the flight: seconds of the day, UTC. */
+  double lat = 0, lon = 0, zulu = 0;
   bool known = false;
-  std::vector<Waiting> airports, creating;
+  std::vector<Waiting> airports, creating, lists;
+  std::vector<Near> near; // of the list that is coming
   std::vector<DWORD> objects, gone; // gone: what the simulator took away by itself, until the panel hears of it
   Text out;
 };
@@ -188,7 +193,7 @@ void obey(const Ask &a) {
   if (!m->open) return fail(a.id, "NO_SIMCONNECT");
   if (a.what == "hello") {
     Text answer = "\"flight\":" + number(m->flight);
-    if (m->known) answer += ",\"at\":[" + number(m->lat) + "," + number(m->lon) + "]";
+    if (m->known) answer += ",\"at\":[" + number(m->lat) + "," + number(m->lon) + "," + number(m->zulu) + "]";
     for (size_t i = 0; i < m->gone.size(); i++) answer += (i ? "," : ",\"gone\":[") + number(m->gone[i]);
     if (!m->gone.empty()) answer += ']';
     m->gone.clear();
@@ -198,6 +203,11 @@ void obey(const Ask &a) {
     const DWORD request = m->request++;
     if (!SUCCEEDED(SimConnect_RequestFacilityData(m->sim, DEFINITION, request, a.icao.c_str()))) return fail(a.id, "REQUEST_FAILED");
     m->airports.push_back({a.id, request, packet()});
+  } else if (a.what == "near") {
+    const DWORD request = m->request++;
+    if (!SUCCEEDED(SimConnect_RequestFacilitiesList_EX1(m->sim, SIMCONNECT_FACILITY_LIST_TYPE_AIRPORT, request))) return fail(a.id, "REQUEST_FAILED");
+    m->near.clear();
+    m->lists.push_back({a.id, request, packet()});
   } else if (a.what == "place") {
     SIMCONNECT_DATA_INITPOSITION at = {};
     at.Latitude = a.lat;
@@ -274,6 +284,30 @@ void endAirport(DWORD request) {
   m->airports.erase(w);
 }
 
+/** The five airports closest to the aircraft, and no more than 10 km away, out of all that the simulator has in memory. They come in several packets. */
+void keepNear(const SIMCONNECT_RECV_FACILITIES_LIST &list) {
+  const auto w = find(m->lists, [&](const Waiting &x) { return x.request == list.dwRequestID; });
+  if (w == m->lists.end()) return;
+  // Each one starts with its name and ends with where it is, whatever a version of the SDK has in between.
+  constexpr size_t FIRST = sizeof(SIMCONNECT_RECV_FACILITIES_LIST), PLACE = 24;
+  const size_t each = list.dwArraySize && list.dwSize > FIRST ? (list.dwSize - FIRST) / list.dwArraySize : 0;
+  const char *at = reinterpret_cast<const char *>(&list) + FIRST;
+  for (DWORD i = 0; i < list.dwArraySize && each >= PLACE + 5 && m->known; i++, at += each) {
+    double place[2];
+    std::memcpy(place, at + each - PLACE, sizeof place);
+    const double north = place[0] - m->lat, aside = std::fabs(place[1] - m->lon), east = (aside > 180 ? 360 - aside : aside) * std::cos(m->lat * 0.017453292519943295), far = north * north + east * east;
+    if (!(far < 0.0081) || !at[0]) continue; // in degrees of latitude, squared
+    const Near one{Text(at, strnlen(at, 5)), far};
+    m->near.insert(std::find_if(m->near.begin(), m->near.end(), [&](const Near &n) { return n.far > far; }), one);
+    if (m->near.size() > 5) m->near.pop_back();
+  }
+  if (list.dwEntryNumber + 1 < list.dwOutOf) return;
+  Text all = "\"near\":[";
+  for (size_t i = 0; i < m->near.size(); i++) all += (i ? "," : "") + quoted(m->near[i].icao.c_str(), m->near[i].icao.size());
+  say(w->ask, all + "]");
+  m->lists.erase(w);
+}
+
 void created(DWORD request, DWORD object) {
   const auto w = find(m->creating, [&](const Waiting &x) { return x.request == request; });
   if (w == m->creating.end() || w->unwanted) SimConnect_AIRemoveObject(m->sim, object, m->request++);
@@ -287,7 +321,7 @@ void created(DWORD request, DWORD object) {
 /** The exception names the packet that caused it, not the request. */
 void refused(DWORD packet, DWORD exception) {
   const Text why = exception == SIMCONNECT_EXCEPTION_CREATE_OBJECT_FAILED ? "CREATE_OBJECT_FAILED" : "EXCEPTION_" + number(exception);
-  for (auto *list : {&m->creating, &m->airports}) {
+  for (auto *list : {&m->creating, &m->airports, &m->lists}) {
     const auto w = find(*list, [&](const Waiting &x) { return x.packet == packet; });
     if (w == list->end()) continue;
     if (!w->unwanted) fail(w->ask, why);
@@ -298,12 +332,12 @@ void refused(DWORD packet, DWORD exception) {
 }
 
 void second() {
-  for (auto *list : {&m->creating, &m->airports}) for (Waiting &w : *list) {
+  for (auto *list : {&m->creating, &m->airports, &m->lists}) for (Waiting &w : *list) {
     if (++w.seconds <= 10 || w.unwanted) continue;
     fail(w.ask, "NO_REPLY");
     w.unwanted = true;
   }
-  for (auto *list : {&m->creating, &m->airports}) list->erase(std::remove_if(list->begin(), list->end(), [](const Waiting &w) { return w.seconds > 120; }), list->end());
+  for (auto *list : {&m->creating, &m->airports, &m->lists}) list->erase(std::remove_if(list->begin(), list->end(), [](const Waiting &w) { return w.seconds > 120; }), list->end());
 }
 
 void happened(const SIMCONNECT_RECV_EVENT &e) {
@@ -325,11 +359,11 @@ void happened(const SIMCONNECT_RECV_EVENT &e) {
 }
 
 void moved(const SIMCONNECT_RECV_SIMOBJECT_DATA &data) {
-  if (data.dwRequestID != AIRCRAFT || data.dwSize < offsetof(SIMCONNECT_RECV_SIMOBJECT_DATA, dwData) + 16) return;
-  double at[2];
+  if (data.dwRequestID != AIRCRAFT || data.dwSize < offsetof(SIMCONNECT_RECV_SIMOBJECT_DATA, dwData) + 24) return;
+  double at[3];
   std::memcpy(at, &data.dwData, sizeof at);
   m->known = std::isfinite(at[0]) && std::isfinite(at[1]);
-  if (m->known) { m->lat = at[0]; m->lon = at[1]; }
+  if (m->known) { m->lat = at[0]; m->lon = at[1]; m->zulu = at[2]; }
 }
 
 void hearSimulator(SIMCONNECT_RECV *data, DWORD, void *) {
@@ -342,6 +376,7 @@ void hearSimulator(SIMCONNECT_RECV *data, DWORD, void *) {
     case SIMCONNECT_RECV_ID_EXCEPTION: { const auto *e = static_cast<SIMCONNECT_RECV_EXCEPTION *>(data); refused(e->dwSendID, e->dwException); break; }
     case SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID: { const auto *o = static_cast<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID *>(data); created(o->dwRequestID, o->dwObjectID); break; }
     case SIMCONNECT_RECV_ID_SIMOBJECT_DATA: moved(*static_cast<SIMCONNECT_RECV_SIMOBJECT_DATA *>(data)); break;
+    case SIMCONNECT_RECV_ID_AIRPORT_LIST: keepNear(*static_cast<SIMCONNECT_RECV_FACILITIES_LIST *>(data)); break;
     case SIMCONNECT_RECV_ID_FACILITY_DATA: keepRow(*static_cast<SIMCONNECT_RECV_FACILITY_DATA *>(data)); break;
     case SIMCONNECT_RECV_ID_FACILITY_DATA_END: endAirport(static_cast<SIMCONNECT_RECV_FACILITY_DATA_END *>(data)->RequestId); break;
   }
@@ -366,6 +401,7 @@ extern "C" MSFS_CALLBACK void module_init() {
   };
   for (const auto &e : EVENTS) SimConnect_SubscribeToSystemEvent(m->sim, e.event, e.name);
   for (const char *name : {"PLANE LATITUDE", "PLANE LONGITUDE"}) SimConnect_AddToDataDefinition(m->sim, AIRCRAFT, name, "degrees");
+  SimConnect_AddToDataDefinition(m->sim, AIRCRAFT, "ZULU TIME", "seconds");
   SimConnect_RequestDataOnSimObject(m->sim, AIRCRAFT, AIRCRAFT, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
   // Once is enough in here: from now on the simulator calls it by itself.
   SimConnect_CallDispatch(m->sim, hearSimulator, nullptr);

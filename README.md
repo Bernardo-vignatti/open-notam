@@ -32,13 +32,13 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 </tr>
 </table>
 
-There are also cranes at the position in the notice, and cones around a hole or a broken-down aircraft. With a flight plan, the objects appear as you get near each airport of it. Everything comes at the hours of the notice and goes away when it is over. What is still in use stays clear.
+There are also cranes at the position in the notice, as tall as it says, and cones around a hole or a broken-down aircraft. With a flight plan, the objects appear as you get near each airport of it. Without one, it starts with the airport you are at. Everything comes at the hours of the notice and goes away when it is over. What is still in use stays clear.
 
 ## Simple on purpose
 
 - **Nothing to install.** One folder in Community and a panel in the simulator's toolbar.
 - **No API key, ever.** It uses your SimBrief plan, with only your username, or the notices you paste from your briefing, in English, Portuguese or Spanish.
-- **Your way.** Turn off one notice or a whole kind, or choose fewer objects.
+- **Your way.** Turn off one notice or a whole kind, or choose fewer objects. Go by the real time or by that of your flight, and see all of today's works at once if you like.
 
 <p align="center">
   <img src="docs/panel.jpg" width="100%" alt="The panel in three screens: the airport map with the closed runway and the list of notices as airport signs; one notice open, with the map closer to its works; and the settings, with what to show and how much of it">
@@ -60,7 +60,6 @@ Open-NOTAM is **not a copy, a fork or a replacement** of it. It is an independen
 - When a notice closes only a part and Open-NOTAM cannot tell which, or its hours are not clear, it says so and places nothing.
 - The simulator does not name its aprons. When an airport has more than one, a closed apron is listed, not shown.
 - Stands are matched by number, and a scenery may number them differently from the real airport.
-- It goes by the real time, not by the time of your flight.
 - MSFS 2020 on Windows only.
 
 </details>

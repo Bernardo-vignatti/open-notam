@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { limitOf, REACH, type Engine } from '../shared/engine.ts'
 import { t } from '../shared/i18n.ts'
-import type { Amount, AppState, Group } from '../shared/types.ts'
+import type { Amount, AppState, Choices, Group } from '../shared/types.ts'
 import { AirportMap } from './Map.tsx'
 import { Notices, Switch } from './Notices.tsx'
 import type { Saved, TextSize } from './start.tsx'
@@ -115,11 +115,15 @@ const AMOUNTS: [Amount, () => string, () => string][] = [
   ['normal', () => t('Normal'), () => t('The whole scene of each notice.')],
   ['many', () => t('Many'), () => t('For airports with many notices at once. Weighs more on the simulator.')],
 ]
+const CLOCKS: [Choices['clock'], () => string, () => string][] = [
+  ['real', () => t('Real time'), () => t('A notice counts when it is in force right now.')],
+  ['flight', () => t('Time of the flight'), () => t('The date is today, and the hour is the one in the simulator. For who flies by night during the day.')],
+]
 const SIZES: [TextSize, string][] = [['small', 'A'], ['normal', 'A'], ['large', 'A'], ['huge', 'A']]
 const SIZE_NAME: Record<TextSize, () => string> = { small: () => t('Small text'), normal: () => t('Normal text'), large: () => t('Large text'), huge: () => t('Huge text') }
 
 function Settings(props: Props & { state: AppState }) {
-  const { engine, state, saved, save } = props, { show, amount } = state.choices
+  const { engine, state, saved, save } = props, { show, amount, clock, allDay } = state.choices
   const only = (group: Group, on: boolean) => { const next = { ...show, [group]: on }; save({ show: next }); void engine.choose({ show: next }) }
   return (
     <div class="scroll settings">
@@ -136,6 +140,14 @@ function Settings(props: Props & { state: AppState }) {
           {AMOUNTS.map(([key, name]) => <button key={key} type="button" aria-pressed={amount === key ? 'true' : 'false'} onClick={() => { save({ amount: key }); void engine.choose({ amount: key }) }}>{name()}</button>)}
         </div>
         <p class="hint">{AMOUNTS.find(([key]) => key === amount)![2]()} {t('Up to {n}.', { n: limitOf(amount) })}</p>
+      </section>
+      <section>
+        <h2>{t('When')}</h2>
+        <div class="options" role="group" aria-label={t('Which hour counts')}>
+          {CLOCKS.map(([key, name]) => <button key={key} type="button" aria-pressed={clock === key ? 'true' : 'false'} onClick={() => { save({ clock: key }); void engine.choose({ clock: key }) }}>{name()}</button>)}
+        </div>
+        <p class="hint">{CLOCKS.find(([key]) => key === clock)![2]()}</p>
+        <div class="choice"><p><b>{t('All of today')}</b><br />{t('Also what is closed today at another hour')}</p><Switch on={allDay} label={t('All of today')} turn={(on) => { save({ allDay: on }); void engine.choose({ allDay: on }) }} /></div>
       </section>
       <section class="pair">
         <div>

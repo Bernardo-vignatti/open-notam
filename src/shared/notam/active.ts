@@ -15,7 +15,10 @@ export function statusAt(notam: Notam, now: number, place?: Point): NotamView['s
   return (inText?.when === 'except' ? !covered : covered) ? 'active' : 'later'
 }
 
-const DAY = 86_400_000
+const DAY = 86_400_000, HOUR = 3_600_000
+
+/** Whether it is in force at some other hour of today: within half a day of now, so that today is the same everywhere. */
+export const todayAt = (notam: Notam, now: number, place?: Point) => Array.from({ length: 49 }, (_, i) => now + (i - 24) * HOUR / 2).some((t) => statusAt(notam, t, place) === 'active')
 
 /** When the status of a notice changes next. Null when it does not in the next ten days. */
 export function changesAt(notam: Notam, now: number, place?: Point): number | null {

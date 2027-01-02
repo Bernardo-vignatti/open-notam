@@ -64,8 +64,9 @@ function span(ms: number): string {
   return min < 90 ? t('{n} min', { n: min }) : h < 48 ? t('{n} h', { n: h }) : t('{n} days', { n: days })
 }
 
-export function whenOf({ notam, status, next }: NotamView, now: number): string {
+export function whenOf({ notam, status, early, next }: NotamView, now: number): string {
   if (status === 'over') return t('Over')
+  if (early) return t('In force today at another hour')
   if (status === 'unclear') return t('Hours not understood')
   if (status === 'active' && next === null) {
     if (notam.from === null && notam.to === null) return t('No dates in the text, so it counts as in force')
@@ -82,7 +83,7 @@ export const periodOf = ({ from, to, estimated }: NotamView['notam'], now: numbe
 /** How things look on the map, and how the list says how many there are. */
 export type Paint = 'x' | 'block' | 'crane' | 'machine' | 'crew' | 'dug'
 const PAINTS: [Exclude<Paint, 'machine'>, ObjectKind[]][] = [
-  ['x', ['runway-x']], ['block', ['barrier', 'barricade', 'concrete-barrier', 'fence', 'cone', 'traffic-drum']], ['crane', ['crane', 'tower-crane']],
+  ['x', ['runway-x']], ['block', ['barrier', 'barricade', 'concrete-barrier', 'fence', 'cone', 'traffic-drum', 'red-cone', 'red-flag']], ['crane', ['crane', 'tower-crane']],
   ['crew', ['workers', 'workers-survey', 'workers-kneel', 'workers-rake', 'workers-guide', 'workers-talk', 'workers-walk']],
   ['dug', ['cracks', 'pit', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'new-slab', 'trench', 'cable-cut', 'white-line', 'yellow-line']],
 ]
@@ -132,5 +133,5 @@ export const notesOf = (view: NotamView): string[] => [...new Set([...(view.show
 /** Whether the list shows it up front: it is at the airport now, or it will be. The others go under "the rest". */
 export function groupOf(view: NotamView): 'now' | 'later' | 'rest' {
   if (!view.closures.length && !view.sites.length) return 'rest'
-  return view.status === 'active' ? 'now' : view.status === 'later' ? 'later' : 'rest'
+  return view.status === 'active' || view.early ? 'now' : view.status === 'later' ? 'later' : 'rest'
 }

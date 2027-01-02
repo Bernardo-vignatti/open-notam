@@ -9,7 +9,7 @@ import { ModuleHost } from '../src/sim/host.ts'
 import { world, type World } from '../src/sim/world.ts'
 
 const FILE = '.module/OpenNOTAM.wasm', NOW = Date.parse('2026-12-31T03:00Z')
-type Answer = { id: number; error?: string; flight?: number; at?: [number, number]; gone?: number[]; object?: number; airport?: Record<string, (number | string)[][]> | null }
+type Answer = { id: number; error?: string; flight?: number; at?: [number, number, number]; near?: string[]; gone?: number[]; object?: number; airport?: Record<string, (number | string)[][]> | null }
 
 describe.skipIf(!existsSync(FILE))('the module inside MSFS', () => {
   const hosts: ModuleHost[] = []
@@ -87,8 +87,9 @@ describe.skipIf(!existsSync(FILE))('the module inside MSFS', () => {
     const { host, ask } = await start(), at = { lat: -23.4355561234, lon: 179.1234567891 }
     expect(ask({ ask: 'hello' })).toEqual([{ id: 1, flight: 1 }])
     host.aircraft = at
+    host.zulu = 75_600.5
     host.happen('1sec')
-    expect(ask({ ask: 'hello' })[0]).toEqual({ id: 1, flight: 1, at: [expect.closeTo(at.lat, 9), expect.closeTo(at.lon, 9)] })
+    expect(ask({ ask: 'hello' })[0]).toEqual({ id: 1, flight: 1, at: [expect.closeTo(at.lat, 9), expect.closeTo(at.lon, 9), expect.closeTo(75_600.5, 3)] })
     const [one, two, three] = ask(cone, cone, cone).map((a) => a.object!)
     ask({ ask: 'remove', object: one }) // the panel knows of this one
     host.takeAway(two)
@@ -97,6 +98,19 @@ describe.skipIf(!existsSync(FILE))('the module inside MSFS', () => {
     expect(ask({ ask: 'hello' })[0].gone).toBeUndefined()
     host.newFlight()
     expect(ask({ ask: 'hello' })[0]).toEqual({ id: 1, flight: expect.any(Number) }) // until it hears again
+  })
+
+  it('names the airports around the aircraft, the closest one first', async () => {
+    const at = (LATITUDE: number, LONGITUDE: number) => ({ AIRPORT: [{ LATITUDE, LONGITUDE, ALTITUDE: 3, NAME: 'X' }] })
+    const { host, ask } = await start({ AAAA: at(60, 179.96), BBBB: at(60.01, 179.99), CCCC: at(60, -179.995), DDDD: at(60.5, 180), EEEE: at(59.95, 179.99), F1: at(60.02, 180), GGGG: at(60.03, 180), HHHH: at(60.04, 180) })
+    expect(ask({ ask: 'near' })).toEqual([{ id: 1, near: [] }]) // nobody knows yet where it is
+    host.aircraft = { lat: 60, lon: 180 }
+    host.happen('1sec')
+    // Over the line where the days change, and the one that is 55 km away is not there.
+    expect(ask({ ask: 'near' })[0].near).toEqual(['CCCC', 'BBBB', 'AAAA', 'F1', 'GGGG'])
+    host.deaf = true
+    ask({ ask: 'near' })
+    for (let i = 0; i < 11; i++) host.happen('1sec')
   })
 
   it('does not wait for ever, and lets nothing behind that came too late', async () => {
