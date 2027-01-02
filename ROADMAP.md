@@ -72,7 +72,7 @@ Works do not look the same everywhere: the machines, the barriers and the way a 
 - Hands that turn the wheel and move the levers.
 - Real time or the time of your flight, the nearest airport by itself, and today's notices outside their hours.
 
-**Next:** the machines of each region, and MSFS 2024.
+**Next:** richer materials and textures on every vehicle, the machines of each region, and MSFS 2024.
 
 <div align="center">
 

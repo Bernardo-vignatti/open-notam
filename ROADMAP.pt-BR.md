@@ -72,7 +72,7 @@ As obras não são iguais em todo lugar: as máquinas, as barreiras e o jeito de
 - Mãos que giram o volante e mexem nas alavancas.
 - Hora real ou hora do voo, o aeroporto mais próximo sozinho e os avisos do dia fora do horário.
 
-**Em seguida:** as máquinas de cada região e MSFS 2024.
+**Em seguida:** materiais e texturas mais ricos em todos os veículos, as máquinas de cada região e MSFS 2024.
 
 <div align="center">
 

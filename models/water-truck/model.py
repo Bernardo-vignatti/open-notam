@@ -10,8 +10,8 @@ LOW, HIGH, HALF, A, B = 1.235, 2.665, 1.170, -1.190, 3.560   # the tank: its flo
 MID = (LOW + HIGH) / 2
 tank = rect(2 * HALF, HIGH - LOW, (0, MID), 0.560, 9)
 soft = lambda m, r=0.010, n=1: bevel(m, (lambda p, d: True, r), segs=n)  # noqa: E731
-FINISHES["glass_lens_water"] = dict(color=(0.86, 0.90, 0.92), rough=0.15, alpha=0.52)
-FINISHES["glass_lens_mist"] = dict(color=(0.84, 0.88, 0.90), rough=0.50, alpha=0.20)
+FINISHES["glass_lens_water"] = dict(color=(0.86, 0.90, 0.92), rough=0.15, alpha=0.38)
+FINISHES["glass_lens_mist"] = dict(color=(0.84, 0.88, 0.90), rough=0.50, alpha=0.15)
 BACK, UNDER = [(0.780 * k, 4.175, 0.800) for k in SIDES], [(0.560 * k, -4.700, 0.440) for k in SIDES]   # where the water comes out
 
 # --- The water is shut for the first two seconds, as on one that is parked, and then it comes and trembles
@@ -31,31 +31,41 @@ if not LOD:
     moving(EVERY, {**{f"water_{i}": (None, p) for i, p in enumerate([*BACK, *UNDER])}, **rolling()}, pose, spins=rolling())
 
 
-def fan(p, way, spread, far_, rise, n, seed):
-    """Jets that leave a slit and fall, each as a thin thread that opens: way is where the middle one goes, in degrees from +X."""
+def fan(p, way, spread, far_, rise, n, seed, wide=0.0):
+    """Jets that leave a slit and fall, each as a thin thread that ends in a point: way is where the middle one goes, in degrees from +X.
+    wide: flat streaks of fine drops instead, this many times as wide as the room between two of them."""
     random.seed(seed)
     jets = []
     for i in range(n):
         a = way + spread * ((i + random.uniform(0.1, 0.9)) / n - 0.5)
-        long, lift, w = far_ * random.uniform(0.72, 1.0), rise * random.uniform(0.5, 1.2), random.uniform(0.7, 1.35)
+        long, lift, w = far_ * random.uniform(0.55 if wide else 0.72, 1.0), rise * random.uniform(0.5, 1.2), random.uniform(0.7, 1.35)
         drop = p[2] - 0.012
         rings = []
         for u in (0.0, 0.14, 0.45, 0.75, 1.0):
             r, z = long * u, p[2] + lift * u * (1 - u) * 2.2 - drop * u**2
-            size = (0.004 + 0.021 * u) * w
-            rings.append([(p[0] + r * cos(a) - size * sin(a) * cos(q), p[1] + r * sin(a) + size * cos(a) * cos(q), max(0.008, z + size * sin(q))) for q in (90, 210, 330)])
+            size = (0.003 + 0.030 * u * (1.06 - u)) * w
+            across, up = (0.004 + wide * r * (1.04 - u) * spread / 57.3 / n, 0.002) if wide else (size, size)
+            rings.append([(p[0] + r * cos(a) - across * sin(a) * cos(q), p[1] + r * sin(a) + across * cos(a) * cos(q), max(0.008, z + up * sin(q))) for q in (90, 210, 330)])
         jets.append(outwards(loft(rings)))
     return jets
 
 
 def veil(p, way, spread, far_, rise, n):
-    """What the jets leave between them: a thin sheet of fine drops, wavy at its end."""
+    """What the jets leave between them: a thin sheet of the finest drops."""
     sheet, drop = [], p[2] - 0.012
     for i in range(n + 1):
-        a, long = way + spread * (i / n - 0.5), far_ * (0.86 + 0.05 * sin(137 * i))
-        line = [(p[0] + long * u * cos(a), p[1] + long * u * sin(a), max(0.010, p[2] + 0.85 * rise * u * (1 - u) * 2.2 - drop * u**2)) for u in (0.02, 0.2, 0.45, 0.72, 1.0)]
+        a, long = way + spread * (i / n - 0.5), far_ * (0.84 + 0.025 * sin(137 * i))
+        line = [(p[0] + long * u * cos(a), p[1] + long * u * sin(a), max(0.010, p[2] + 0.80 * rise * u * (1 - u) * 2.2 - drop * u**2)) for u in (0.02, 0.22, 0.48, 0.74, 1.0)]
         sheet.append(line + [(x, y, z - 0.004) for x, y, z in line[::-1]])
     return outwards(loft(sheet))
+
+
+def washed():
+    """It spends the day in its own water: its tyres are those of a lorry of the road, without the mud of the others."""
+    for o in scene.collection.objects:
+        if o.name.startswith(("tyre", "tread")):
+            print("WASHED", o.name, o.data.materials[0].name)
+            o.data.materials[0] = finish("tyre_road")
 
 
 if LOD:
@@ -68,6 +78,7 @@ if LOD:
     else:
         part("tank", "paint_white", box(2.28, B - A, HIGH - LOW, (0, (A + B) / 2, MID)))
         part("beacon", "lamp_beacon", box(1.55, 0.13, 0.16, (0, 3.30, HIGH + 0.06)))
+    washed()
     save()
 
 cab(LOOK, fine=False)
@@ -120,9 +131,9 @@ part("heads_w", "metal_zinc", [m for p in [*BACK, *UNDER] for m in head(p, 1)], 
 part("front_bar", "paint_blue", [cyl(0.024, 1.340, "x", (0, -4.655, 0.385), 12)] + [tube([(0.560 * k, -4.655, 0.385), (0.560 * k, -4.700, 0.392)], 0.022, 8) for k in SIDES] + [tube([(0.300, -4.655, 0.385), (0.300, -4.420, 0.420), (0.300, -4.240, 0.800)], 0.022, 10, 0.06)], detail=0.6)
 part("front_arms", "metal_black", [soft(box(0.050, 0.050, 0.126, (0.400 * k, -4.655, 0.4440)), 0.006) for k in SIDES], detail=0.4)
 part("bar_arms", "metal_black", [soft(box(0.060, 0.120, 0.180, (0.440 * k, 4.085, 0.745)), 0.006) for k in SIDES], detail=0.4)
-for i, (p, way, spread, far_, rise, n) in enumerate([(BACK[0], 118, 104, 3.10, 0.34, 30), (BACK[1], 62, 104, 3.10, 0.34, 30), (UNDER[0], 205, 74, 1.70, 0.10, 16), (UNDER[1], 335, 74, 1.70, 0.10, 16)]):
-    part(f"water_{i}", "glass_lens_water", fan(p, way, spread, far_, rise, n, 11 + i), moves=f"water_{i}", sharp=80, detail=0.35)
-    part(f"veil_{i}", "glass_lens_mist", veil(p, way, spread, far_, rise, 14), moves=f"water_{i}", sharp=180, detail=0.35)
+for i, (p, way, spread, far_, rise, n) in enumerate([(BACK[0], 118, 104, 2.95, 0.34, 24), (BACK[1], 62, 104, 2.95, 0.34, 24), (UNDER[0], 205, 74, 1.70, 0.10, 14), (UNDER[1], 335, 74, 1.70, 0.10, 14)]):
+    part(f"water_{i}", "glass_lens_water", fan(p, way, spread, far_, rise, n, 11 + i), moves=f"water_{i}", sharp=180, detail=0.35)
+    part(f"veil_{i}", "glass_lens_mist", [veil(p, way, spread, far_, rise, 12), *fan(p, way, spread, far_, rise * 1.1, n * 3 // 4, 31 + i, wide=2.6)], moves=f"water_{i}", sharp=180, detail=0.35)
 
 # --- On the right, a hose on its reel; on the left, a toolbox
 REEL = (0.930, -0.630, 0.765)
@@ -138,4 +149,5 @@ part("side_tape", "reflect_red", [box(0.004, 0.300, 0.050, (1.1975 * k, y, 0.880
 # --- The rest of the lorry
 rear()
 wheels(fine=False)
+washed()
 save()
