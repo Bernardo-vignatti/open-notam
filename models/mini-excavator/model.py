@@ -55,7 +55,7 @@ if LOD:
 # --- It digs in front of it, turns to its left, lets the earth go beside the trench, and comes back.
 # At each moment: how far ahead the hinge of the bucket is, how high its lowest point, how far it is curled, and where the house looks.
 EVERY = 14.0
-way = smoothly(EVERY, (0.0, 2.02, 0.01, -42, 0), (2.7, 1.45, -0.02, 14, 0), (3.7, 1.37, 0.16, 60, 2), (4.8, 1.46, 0.50, 70, 17), (6.6, 1.78, 0.94, 56, 64), (7.1, 1.84, 0.97, 47, 69), (8.3, 1.90, 0.97, -46, 69), (8.9, 1.90, 0.97, -50, 68), (10.3, 1.88, 0.94, -48, 32), (11.7, 1.90, 0.48, -46, 6), (12.9, 2.04, 0.14, -44, 0))
+way = smoothly(EVERY, (0.0, 2.02, -0.04, -42, 0), (1.4, 1.74, -0.17, -15, 0), (2.7, 1.45, -0.11, 14, 0), (3.7, 1.37, 0.16, 60, 2), (4.8, 1.46, 0.50, 70, 17), (6.6, 1.78, 0.94, 56, 64), (7.1, 1.84, 0.97, 47, 69), (8.3, 1.90, 0.97, -46, 69), (8.9, 1.90, 0.97, -50, 68), (10.3, 1.88, 0.94, -48, 32), (11.7, 1.90, 0.48, -46, 6), (12.9, 2.04, 0.14, -44, 0))
 RIMS = shell + [(0.150, -0.402)]
 lift, crowd, curl = Ram(G, H), Ram(C, A), Ram(Q, J)
 
@@ -78,7 +78,7 @@ def dig(t):
 loads = {name: Load(lambda t: dig(t)["bucket"], (0, 1, 0), (0, B[0] - 0.06, B[1] - 0.30), (2.0, 3.2), 7.75 + late, 1.0, 0.35, 0.5) for name, late in (("soil", 0), ("clods", 0.10))}
 joints = dict(house=(None, (0, 0, 0.4)), boom=("house", (0, *F)), arm=("boom", (0, *T)), bucket=("arm", (0, *B)), rocker=("arm", (0, *L)), link=("rocker", (0, *J)), lift=("house", (0, *G)), lift_rod=("lift", (0, *H)),
               crowd=("boom", (0, *C)), crowd_rod=("crowd", (0, *A)), curl=("arm", (0, *Q)), curl_rod=("curl", (0, *J)), soil=(None, (0, *B)), clods=(None, (0, *B)))
-moving(EVERY, joints, lambda t: {**dig(t), **{name: load(t) for name, load in loads.items()}}, under=loads)
+moving(EVERY, joints, lambda t: {**dig(t), **{name: load(t) for name, load in loads.items()}}, under=(*loads, "bucket"))
 
 random.seed(6)
 EDGE, FINE = (lambda p, d: True, 0.006), (lambda p, d: True, 0.004)

@@ -4,7 +4,7 @@ import type { Gltf, Model, Numbers, Piece } from './lods.ts'
 /** Values at some moments, in the axes of glTF and next to the joint that carries it. Between two of them, a straight line. */
 export interface Track { times: number[]; values: number[] }
 /** `at` is the point it turns about, in the model at rest. What it does not have, it does not do. */
-export interface Joint { name: string; parent: string | null; at: number[]; turn?: Track; slide?: Track; size?: Track }
+export interface Joint { name: string; parent: string | null; at: number[]; turn?: Track; slide?: Track; size?: Track; stays?: true }
 /** `bends`: the joints are bones, and each point of what is drawn follows up to four of them. */
 export interface Moves { seconds: number; joints: Joint[]; bends?: boolean }
 
@@ -15,14 +15,14 @@ const BEHIND = 0.15, SMALL = 0.04 // what is further than this from its place, i
 const away = (a: number[], b: number[]) => a.map((v, k) => v - b[k])
 const restOf = ({ joints }: Moves, { at, parent }: Joint) => away(at, joints.find((j) => j.name === parent)?.at ?? [0, 0, 0])
 
-function valueAt({ times, values }: Track, now: number) {
+export function valueAt({ times, values }: Track, now: number) {
   const width = values.length / times.length, next = Math.max(1, times.findIndex((t) => t >= now)), s = (now - times[next - 1]) / (times[next] - times[next - 1])
   const made = Array.from({ length: width }, (_, k) => values[(next - 1) * width + k] * (1 - s) + values[next * width + k] * s), size = Math.hypot(...made)
   return width === 4 ? made.map((v) => v / size) : made
 }
 
 /** Where a joint takes a point of the model, as seen from the joint that carries it. */
-function carried(moves: Moves, joint: Joint, point: number[], now: number) {
+export function carried(moves: Moves, joint: Joint, point: number[], now: number) {
   const [x, y, z, w] = joint.turn ? valueAt(joint.turn, now) : [0, 0, 0, 1], size = joint.size ? valueAt(joint.size, now)[0] : 1
   const [a, b, c] = away(point, joint.at).map((v) => v * size), [i, j, k] = [2 * (y * c - z * b), 2 * (z * a - x * c), 2 * (x * b - y * a)]
   const moved = [a + w * i + y * k - z * j, b + w * j + z * i - x * k, c + w * k + x * j - y * i], slide = joint.slide ? valueAt(joint.slide, now) : restOf(moves, joint)
@@ -61,6 +61,28 @@ function fuse(pieces: Piece[]): Piece {
   }
 }
 
+/** The same model with one piece for all that goes together in the same paint. */
+export function gathered(model: Model): Model {
+  const { nodes } = model.gltf, groups = new Map<string, Piece[]>()
+  for (const p of model.pieces) {
+    const { joint, name = '' } = nodes[p.node], key = [joint, p.material, name.startsWith('flash_') && name, Object.keys(p.attributes)].join()
+    groups.set(key, [...(groups.get(key) ?? []), p])
+  }
+  return groups.size < model.pieces.length ? { ...model, pieces: [...groups.values()].map((g) => (g.length > 1 ? fuse(g) : g[0])) } : model
+}
+
+/** Without the joints that do nothing: what they have goes with what carries them. */
+export function busy(model: Model, moves: Moves): { model: Model; moves: Moves } {
+  const idle = new Map(moves.joints.filter((j) => !j.turn && !j.slide && !j.size).map((j) => [j.name, j.parent]))
+  // The points of a skin say which bone they follow by its number.
+  if (!idle.size || moves.bends) return { model, moves }
+  const on = (name?: string | null): string | null => { let at = name ?? null; while (at !== null && idle.has(at)) at = idle.get(at)!; return at }
+  return {
+    moves: { ...moves, joints: moves.joints.filter((j) => !idle.has(j.name)).map((j) => ({ ...j, parent: on(j.parent) })) },
+    model: gathered({ ...model, gltf: { ...model.gltf, nodes: model.gltf.nodes.map((n) => ({ ...n, joint: on(n.joint) ?? undefined })) } }),
+  }
+}
+
 /**
  * The same model in at most this many pieces, as MSFS limits them by size on the screen. What is missed the least stops moving by itself
  * and goes along with what carries it. Left out is what comes and goes, like the soil in a bucket, and what is small and would stay behind, like a rod in the air.
@@ -71,19 +93,18 @@ export function fewer(model: Model, moves: Moves, most: number): Model {
   const whole = areaOf(pieces)
   const ofJoint = ({ name }: Joint) => pieces.filter((p) => nodes[p.node].joint === name)
   while (pieces.length > most) {
-    const groups = new Map<string, Piece[]>()
-    for (const p of pieces) {
-      const { joint, name = '' } = nodes[p.node], key = [joint, p.material, name.startsWith('flash_') && name, Object.keys(p.attributes)].join()
-      groups.set(key, [...(groups.get(key) ?? []), p])
-    }
-    if (groups.size < pieces.length) { pieces = [...groups.values()].map((g) => (g.length > 1 ? fuse(g) : g[0])); continue }
-    const ends = [...left].filter((j) => ![...left].some((o) => o.parent === j.name)).map((joint) => ({ joint, ...measure(moves, joint, ofJoint(joint)) }))
+    const before = pieces.length
+    pieces = gathered({ gltf: { ...model.gltf, nodes }, pieces }).pieces
+    if (pieces.length < before) continue
+    // The first one may be the way of the whole thing, and then it stays: without it that would be somewhere else.
+    const ends = [...left].filter((j) => !j.stays).filter((j) => ![...left].some((o) => o.parent === j.name)).map((joint) => ({ joint, ...measure(moves, joint, ofJoint(joint)) }))
     // Of a skin nothing stays behind: there is no more to gain.
     if (!ends.length || moves.bends) break
     const { joint, far, area } = ends.reduce((a, b) => (b.far * b.size < a.far * a.size ? b : a))
     left.delete(joint)
     if (joint.size || (far > BEHIND && area < SMALL * whole)) { const gone = ofJoint(joint); pieces = pieces.filter((p) => !gone.includes(p)) }
-    for (const n of nodes) if (n.joint === joint.name) n.joint = joint.parent ?? undefined
+    // Lights weigh nothing, and have to be the same in every version.
+    for (const n of nodes) if (n.joint === joint.name && n.mesh !== undefined) n.joint = joint.parent ?? undefined
   }
   return { gltf: { ...model.gltf, nodes }, pieces }
 }

@@ -3,6 +3,7 @@
 # joined: bar_* bar_*, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, liners body, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, cowl wipers, mirrors mirrors, hinges body, disc disc, frame disc, rack rack, bumper body, bumper_r body, words body, checks_white body, checks_orange body, strips body, flares body, frame body, handles body, wheel dash, latch latch, words_r body, chevron body, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
 from bar import *
 from cab import *
+from moves import moving
 
 W, WF, WR, R = 1.0, -1.86, 1.72, 0.352   # half width of the straight drawing, axles, wheel
 BACK = 2.76
@@ -236,12 +237,15 @@ part("flaps", "rubber_seal", [box(0.24, 0.010, 0.27, (0.835 * k, w + 0.460, 0.31
 # --- Wheels: van tyres on steel rims with hand holes
 half = [(0.0, 0.352), (0.022, 0.352), (0.024, 0.344), (0.032, 0.344), (0.034, 0.352), (0.075, 0.349), (0.095, 0.341), (0.108, 0.326), (0.115, 0.300), (0.1165, 0.275), (0.113, 0.245), (0.104, 0.222), (0.097, 0.208)]
 part_at = standing(0.838, (WF, WR), R)
-part("tyre", "rubber_tyre", turned([(-x, r) for x, r in half[:0:-1]] + half, 40), at=part_at, sharp=40)
+turns = dict(wheel_l=(None, (0.838, WF, R)), wheel_r=(None, (-0.838, WF, R)), wheels_1=(None, (0, WR, R)))
+which = [("wheel_l" if m.translation.x > 0 else "wheel_r") if m.translation.y < 0 else "wheels_1" for m in part_at]
+moving(12, turns, lambda t: {}, spins=turns)
+part("tyre", "rubber_tyre", turned([(-x, r) for x, r in half[:0:-1]] + half, 40), at=part_at, moves=which, sharp=40)
 lugs = [rot(outwards(loft([[(k * x, v * 0.022 * s + (0.008 if x > 0.09 else -0.008) * k, r) for x, r, v in ((x0, r0, -1), (x1, r1, -1), (x1, r1, 1), (x0, r0, 1))] for x0, r0, x1, r1, s in ((0.040, 0.345, 0.100, 0.330, 1), (0.041, 0.3565, 0.106, 0.341, 0.92))])), x=360 * (i + (0.5 if k > 0 else 0)) / 26) for i in range(26) for k in SIDES]
-part("tread", "rubber_tyre", lugs, at=part_at, detail=0.6)
+part("tread", "rubber_tyre", lugs, at=part_at, moves=which, detail=0.6)
 face = turned([(0.030, 0), (0.052, 0), (0.052, 0.045), (0.034, 0.060), (0.030, 0.085), (0.048, 0.105), (0.060, 0.130), (0.052, 0.165), (0.030, 0.196), (0.012, 0.196), (0.030, 0.165), (0.036, 0.130), (0.012, 0.085), (0.012, 0)], 34)
 face = cut(face, [cyl(0.017, 0.4, "x", (0, 0.150 * cos(a), 0.150 * sin(a)), 10) for a in range(0, 360, 30)])
-part("rim", "metal_rim", face, turned([(-0.085, 0.206), (0.088, 0.206), (0.098, 0.217), (0.098, 0.200), (0.030, 0.186), (-0.085, 0.192)], 34), at=part_at)
-part("nut", "metal_zinc", [cyl(0.0115, 0.030, "x", (0.040, 0.070 * cos(a), 0.070 * sin(a)), 6) for a in range(0, 360, 60)], at=part_at)
-part("disc", "metal_disc", cyl(0.150, 0.022, "x", (-0.040, 0, 0), 30), cyl(0.075, 0.085, "x", (-0.022, 0, 0), 22), at=part_at, detail=0.5)
+part("rim", "metal_rim", face, turned([(-0.085, 0.206), (0.088, 0.206), (0.098, 0.217), (0.098, 0.200), (0.030, 0.186), (-0.085, 0.192)], 34), at=part_at, moves=which)
+part("nut", "metal_zinc", [cyl(0.0115, 0.030, "x", (0.040, 0.070 * cos(a), 0.070 * sin(a)), 6) for a in range(0, 360, 60)], at=part_at, moves=which)
+part("disc", "metal_disc", cyl(0.150, 0.022, "x", (-0.040, 0, 0), 30), cyl(0.075, 0.085, "x", (-0.022, 0, 0), 22), at=part_at, moves=which, detail=0.5)
 save()

@@ -14,8 +14,8 @@ walker = Worker("a", HERE, dict(man=1, age=34, kin=(0.6, 0, 0.4), muscle=0.4, ta
                 skin="skin_brown", hat="shell_yellow", vest="fabric_orange", legs="fabric_denim", shirt="fabric_grey", hair="fabric_hair_black", glass="glass_lens")
 show(walker)
 
-# --- In 13 seconds: six metres to the front, round, and back, with the pail swinging
-STEPS = 24
+# --- In 26 seconds: thirteen metres to the front, round, and back, with the pail swinging
+STEPS = 48
 SECONDS, HAND = STEPS * 0.54, Matrix.Translation(GRIP)
 
 
@@ -27,7 +27,7 @@ def step(k):
                                                    hands=(loose(-1, ahead=0.12 - 0.42 * d, turned=0.30, out=0.10), grasp(b, "L", pail.translation, pail.to_3x3() @ Vector((0, -1, 0)), (0.25, 0, 1), 0.0125))), {"a_pail": pail}
 
 
-walks = Walk(walker, SECONDS, STEPS, 6.9, 0.7, ((3.9, 1.3), (1.3, 0.75)) * 2, *sorted((step(k) for k in range(STEPS)), key=lambda k: k[0]), tools={"a_pail": HAND}, holds=(None, "a_pail"), more=breathing(SECONDS, 2.6, 0.3, 2, 11))
+walks = Walk(walker, SECONDS, STEPS, 13.6, 0.7, ((11.6, 1.3), (1.35, 0.75)) * 2, *sorted((step(k) for k in range(STEPS)), key=lambda k: k[0]), tools={"a_pail": HAND}, holds=(None, "a_pail"), more=breathing(SECONDS, 2.6, 0.3, 2, 11))
 alive(walks)
 PAIL = HERE @ Matrix.Translation(GRIP + Vector((0, 0, -0.455))) @ Matrix.Rotation(rad(4), 4, "X")
 if LOD:

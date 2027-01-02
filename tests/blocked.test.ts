@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { lasts } from '../src/shared/notam/active.ts'
+import { objectAt } from '../src/shared/notam/acts.ts'
 import { distance, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
 import { findStand, planNotices, touching } from '../src/shared/notam/plan.ts'
@@ -172,7 +173,8 @@ it('nothing stands inside anything else, whatever closes together', () => {
   for (const how of ['hours', 'days', 'months'] as const) {
     for (const text of ['TWY A CLSD', 'TWY A AND TWY B CLSD. STANDS 51 TO 53 CLSD', 'TWY B CLSD DUE DISABLED ACFT AT INT TWY A AND TWY B. STANDS 60 TO 62 CLSD', 'AD CLSD DUE WIP. TWY B CLSD', 'STANDS 51, 52, C53, 60, 61 AND 62A CLSD', 'TWY A2 CLSD DUE POTHOLE AT INT TWY A2 AND TWY A']) {
       const { objects } = plan(text, both, how)
-      const hits = objects.flatMap((a, i) => objects.slice(i + 1).filter((b) => touching(a, b)).map((b) => `${a.kind} and ${b.kind}`))
+      // Lorries that take turns go through the same places, at different times.
+      const hits = [0, 137, 411, 822, 1096, 1781].flatMap((clock) => objects.map((o) => objectAt(o, clock)).flatMap((a, i, all) => all.slice(i + 1).filter((b) => touching(a, b)).map((b) => `${a.kind} and ${b.kind}`)))
       expect(hits, `${text} (${how})`).toEqual([])
     }
   }

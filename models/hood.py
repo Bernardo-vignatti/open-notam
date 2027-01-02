@@ -2,7 +2,7 @@
 Metres, Z up, it drives to -Y. It goes from -4.87 to 4.08, and the top of its rails is at 1.03.
 """
 from lorry import *
-from lorry import chassis as _chassis, wheels as _wheels
+from lorry import chassis as _chassis, rolling as _rolling, wheels as _wheels
 
 FRONT_AXLE, CAB = -3.68, 1.02   # and half the width of the cab
 GLASS = ((-3.080, 2.005), (-2.765, 2.700))  # windscreen, bottom and top
@@ -191,6 +191,10 @@ def chassis(fine=True):
     part("engine_mounts", "metal_black", [box(0.79, 0.10, 0.12, (0, y, 0.82)) for y in (-2.98, -2.45)] + [bevel(box(0.66, 0.95, 0.36, (0, -3.55, 0.93)), (lambda p, d: True, 0.05), segs=1)], detail=0.4)
     part("spring_pads", "metal_black", [box(0.08, 0.10, 0.095, (0.515 * k, y, 0.738)) for k in SIDES for y in AXLES[1:]], detail=0.4)
     part("flap_tops", "metal_black", [box(0.36, 0.022, 0.075, (1.010 * k, -1.688, 0.752)) for k in SIDES], detail=0.4)
+
+
+def rolling():
+    return _rolling((FRONT_AXLE, *AXLES[1:]))
 
 
 def wheels(fine=True):

@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="Uma pista em recapeamento: um basculante levanta a caçamba na vibroacabadora, uma varredora limpa a faixa, uma fresadora enche o próximo caminhão, um rolo vai e volta e pessoas trabalham em volta"><br><b>Canteiro trabalhando</b><br>Escavadeiras cavam, basculantes alimentam a vibroacabadora, rolos vão e voltam, e as pessoas cavam, medem, conversam, sinalizam e andam pela obra.</td>
+<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="Uma pista em recapeamento: um basculante levanta a caçamba na vibroacabadora, uma varredora limpa a faixa, uma fresadora enche o próximo caminhão, um rolo vai e volta e pessoas trabalham em volta"><br><b>Canteiro trabalhando</b><br>A escavadeira enche um caminhão enquanto o outro descarrega, e depois eles trocam. Rolos vão e voltam, as pessoas cavam, medem, sinalizam e andam pela obra, e o que não está em uso fica estacionado, com as luzes apagadas.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones em volta de um buraco numa taxiway, com a caminhonete de operações ao lado"><br><b>Algo no caminho</b><br>Um buraco, cones em volta e a equipe do aeroporto.</td>
@@ -24,7 +24,7 @@
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="Uma pista fechada à noite: as lâmpadas do X, dos cavaletes, dos cones e dos veículos piscam, cada uma no seu ritmo"><br><b>Luzes</b><br>Os sinalizadores funcionam como os de verdade: espelho que gira, estrobo, LEDs que se revezam. Os faróis acendem à noite.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio no fim da tarde: caminhonete, carrinho de aeroporto, minicarregadeira, mini escavadeira, caminhão de pintura, caminhões, varredora, betoneira, pá carregadeira, guindastes e pessoas"><br><b>54 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Modelos num pátio no fim da tarde: caminhonete, carrinho de aeroporto, minicarregadeira, mini escavadeira, caminhão de pintura, caminhões, varredora, betoneira, pá carregadeira, guindastes e pessoas"><br><b>55 modelos</b><br>Todos feitos para este projeto, sem marcas. Outros estão a caminho.</td>
 </tr>
 </table>
 

@@ -15,7 +15,7 @@ def pose(t):
 
 
 if not LOD:
-    moving(12, {"disc_l": (None, (*DISCS[0], 0.2)), "disc_r": (None, (*DISCS[1], 0.2)), "roll": (None, LONG)}, pose, spins=["disc_l", "disc_r", "roll"])
+    moving(12, {"disc_l": (None, (*DISCS[0], 0.2)), "disc_r": (None, (*DISCS[1], 0.2)), "roll": (None, LONG), **rolling()}, pose, spins=["disc_l", "disc_r", "roll", *rolling()])
 
 LOOK = "carpaint_yellow"
 across = lambda d=0.0, top=HIGH: fillet([(-HALF + d + 0.06, LOW + d, 0.08), (HALF - d - 0.06, LOW + d, 0.08), (HALF - d, LOW + d + 0.42, 0.25), (HALF - d, top - d - 0.13, 0.12), (HALF - d - 0.17, top - d - 0.012, 0.16), (-HALF + d + 0.17, top - d - 0.012, 0.16), (-HALF + d, top - d - 0.13, 0.12), (-HALF + d, LOW + d + 0.42, 0.25)], segs=3)  # noqa: E731

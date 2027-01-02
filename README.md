@@ -24,7 +24,7 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="A lighted X in front of the threshold of a closed runway, late in the afternoon"><br><b>Closed runways</b><br>The lighted X at each end, as in real life.</td>
-<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A paver, tippers, a sweeper and a milling machine resurface a runway, behind a line of cones"><br><b>Works, at work</b><br>Machines dig, pave, sweep and paint. The scene follows what the notice says.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A paver, tippers, a sweeper and a milling machine resurface a runway, behind a line of cones"><br><b>Works, at work</b><br>Lorries are filled, drive off, tip and come back. Machines dig, pave, sweep and paint. The scene follows what the notice says.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="A stand under repair beside the terminal: a fence, a backhoe loader, a van, a utility cart, a generator and workers, with an airliner at the next gate"><br><b>Closed stands and taxiways</b><br>Fences, barriers or cones, depending on how long it lasts.</td>
@@ -73,14 +73,14 @@ An estimate, made from the models and the rules of the simulator. It has not bee
 | Scene | Objects | Frames per second | Video memory |
 |---|---|---|---|
 | A closed runway or taxiway | 25 to 40 | 3 to 5% fewer | up to 20 MB |
-| A stand under repair | 25 | 3% fewer | 150 MB |
-| Works on a runway or a taxiway | 100 | 12% fewer | 150 to 300 MB |
-| Several of them at once, on "Many" | 220 | 23% fewer | 300 MB |
+| A stand under repair | 25 | 3% fewer | 230 MB |
+| Works on a runway or a taxiway | 110 | 13% fewer | up to 330 MB |
+| Several of them at once, on "Many" | 230 | 24% fewer | 330 MB |
 
 - What counts is how many objects there are, more than how detailed they are: from far away each one is a simple shape. The loss may be half of this or twice as much. It is felt when the processor is the limit, as at big airports.
 - Nothing is placed until you are within 10 km of the airport. Choosing fewer objects in the settings helps too.
 - The video memory is with textures on High. On Ultra it is about twice that.
-- On the disk it takes about 2.2 GB.
+- On the disk it takes about 2.4 GB.
 
 </details>
 
@@ -96,7 +96,7 @@ NOTAMs ──> reader ──> planner ──> module ──> objects in MSFS
 
 The reader and the planner run in the panel. The module, also inside the simulator, reads the scenery, creates the objects and removes them. The layout is the one of the scenery you have loaded, so objects follow the runways you see.
 
-The 54 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
+The 55 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 </details>
 

@@ -6,11 +6,13 @@ import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads'
 import sharp from 'sharp'
-import { TITLES } from '../src/shared/engine.ts'
+import { modelOf, TITLES } from '../src/shared/engine.ts'
+import { ACTS, ALWAYS, secondsOf } from '../src/shared/notam/acts.ts'
+import { acted, carriedBy, crooked, darker, reachOf, scaled, still, unlit } from './acts.ts'
 import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, withSpecks } from './lights.ts'
-import { mostDraws, mostVertices, readModel, seenFromFar, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
+import { boxOf, mostDraws, mostVertices, readModel, seenFromFar, simplify, smallestSize, trianglesOf, verticesOf, withDust, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
-import { fewer, WORK } from './moves.ts'
+import { busy, fewer, gathered, WORK } from './moves.ts'
 import { open, save, shrink, used } from './pictures.ts'
 import { stampOf } from './stamp.mjs'
 
@@ -90,30 +92,70 @@ async function versionsOf(title, lights, afar) {
 }
 
 /** From its middle to its corners, in metres. */
-const sizeOf = ({ pieces }) => Math.hypot(...[0, 1, 2].map((k) => { let low = Infinity, high = -Infinity; for (const { attributes: { POSITION: p } } of pieces) for (let i = k; i < p.length; i += 3) { low = Math.min(low, p[i]); high = Math.max(high, p[i]) } return (high - low) / 2 }))
+const half = ({ low, high }) => Math.hypot(...low.map((v, k) => (high[k] - v) / 2)), sizeOf = ({ pieces }) => half(boxOf(pieces))
 const given = (title, what) => { const file = join(MODELS, `${title}_${what}.json`); return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined }
 const guidOf = (name) => { const h = createHash('md5').update(name).digest('hex'); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-') }
 const same = (from, to) => { try { linkSync(from, to) } catch { copyFileSync(from, to) } }
 
+/** With its joints, if it still has any, and no more pieces than the simulator allows for its size. */
+function moving(versions, moves) {
+  let left = moves
+  const made = versions.map((v) => { const b = busy(v.model, moves); left = b.moves; return { ...v, model: left.joints.length ? fewer(gathered(b.model), left, mostDraws(v.size)) : gathered(b.model) } })
+  return { versions: made, moves: left.joints.length ? left : undefined }
+}
+
+/** The model as an object does something of its own: on its way with the clock of the simulator, switched off, or of another size. */
+async function doing(kind, act, versions, moves, glow) {
+  if (act.size) return { versions: versions.map((v) => ({ ...v, model: darker(scaled(v.model, act.size), act.dark ?? 1) })), glow: [] }
+  if ('parked' in act) return { versions: versions.map((v) => ({ ...v, model: unlit(moves ? still(v.model, moves, act.parked) : v.model) })), glow: [] }
+  const wrong = act.way && moves ? crooked(kind, versions[0].model, moves) : []
+  if (wrong.length) throw new Error(`${kind}: ${wrong.join(', ')}`)
+  const all = acted(kind, act, moves ?? { seconds: 1, joints: [] }), made = moving(versions.map((v) => ({ ...v, model: carriedBy(v.model, all) })), all)
+  // The simulator looks at the room an object takes at rest, to hide it and to choose its version. Here that is all of its way.
+  if (all.joints[0].stays) {
+    const room = reachOf(versions[0].model, kind, act), times = half(room) / sizeOf(versions[0].model)
+    for (const v of made.versions) {
+      // Two specks at the corners of it, and something less of the rest where there is no room for them.
+      if (verticesOf(v.model) + 6 > mostVertices(v.size)) v.model = await simplify(v.model, mostVertices(v.size) - 6)
+      v.model = withDust(v.model, 0, [room.low, room.high]); v.seen = v.size; v.size *= times
+    }
+  }
+  return { ...made, glow, clock: secondsOf(act) }
+}
+
 async function build(kind) {
   const title = TITLES[kind], lights = lightsOf(kind, given(title, 'LAMPS') ?? []), moves = given(title, 'MOVES')
   const afar = fromAfar(lights, (joint) => moves?.joints.find((j) => j.name === joint)?.parent ?? undefined)
-  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights, afar), pictures = new Map(), glow = glowOf(turnsOf(afar))
-  if (moves) for (const v of versions) v.model = fewer(v.model, moves, mostDraws(v.size))
-  const times = AFAR[kind]
-  if (times) {
-    const reach = times * sizeOf(versions[0].model)
-    for (const v of versions) { v.model = seenFromFar(v.model, reach); v.size *= times }
+  const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights, afar), pictures = new Map(), glow = glowOf(turnsOf(afar)), times = AFAR[kind]
+  const lit = versions.map((v) => ({ ...v, model: withLights(v.model, lights) })), variants = []
+  // What it does by itself.
+  if (!ALWAYS.includes(kind)) {
+    const own = moves ? moving(lit, moves) : { versions: lit }
+    if (times) {
+      const reach = times * sizeOf(versions[0].model)
+      for (const v of own.versions) { v.model = seenFromFar(v.model, reach); v.seen = v.size; v.size *= times }
+    }
+    variants.push({ name: title, folder: 'model', ...own, glow })
   }
+  for (const [name, act] of Object.entries(ACTS[kind] ?? {})) variants.push({ name: modelOf({ kind, act: name }), folder: `model.${name}`, ...await doing(kind, act, 'parked' in act ? versions : lit, moves, glow) })
+
   rmSync(dir, { recursive: true, force: true })
-  for (const part of ['model', 'texture']) mkdirSync(join(dir, part), { recursive: true })
-  for (const [i, { model, paint }] of versions.entries()) {
-    const files = writeModel(withLights(model, lights), `${title}_LOD${i}`, (uri) => {
-      const name = paint === 'small' && !isPlain(uri) ? uri.replace(`${title}_`, `${title}_SMALL_`) : uri
-      pictures.set(name, { uri, ready: (paint === 'small' || isPlain(uri)) && small.get(uri) })
-      return `../texture/${name}`
-    }, moves)
-    for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, 'model', name), content)
+  mkdirSync(join(dir, 'texture'), { recursive: true })
+  for (const v of variants) {
+    mkdirSync(join(dir, v.folder))
+    for (const [i, { model, paint, size, seen = size }] of v.versions.entries()) {
+      const vertices = verticesOf(model), draws = model.pieces.length
+      if (vertices > mostVertices(seen) || draws > mostDraws(seen)) throw new Error(`${v.name} LOD${i}: ${vertices} vertices in ${draws} draws are too many at ${(seen * 100).toFixed(1)}% of the screen`)
+      const files = writeModel(model, `${v.name}_LOD${i}`, (uri) => {
+        const name = paint === 'small' && !isPlain(uri) ? uri.replace(`${title}_`, `${title}_SMALL_`) : uri
+        pictures.set(name, { uri, ready: (paint === 'small' || isPlain(uri)) && small.get(uri) })
+        return `../texture/${name}`
+      }, v.moves)
+      for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, v.folder, name), content)
+    }
+    writeFileSync(join(dir, v.folder, 'model.cfg'), lines('[models]', `normal=${v.name}.xml`))
+    writeFileSync(join(dir, v.folder, `${v.name}.xml`), lines('<?xml version="1.0" encoding="utf-8"?>', `<ModelInfo version="1.0" guid="{${guidOf(v.name)}}">`, '\t<LODS>',
+      ...v.versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${v.name}_LOD${i}.gltf"/>`), '\t</LODS>', ...playing(v), '</ModelInfo>'))
   }
   let texels = 0
   await Promise.all([...pictures].map(async ([name, { uri, ready }]) => {
@@ -127,17 +169,18 @@ async function build(kind) {
     else if (size < width) await sharp(from).resize(size).png().toFile(to)
     else same(from, to)
   }))
-  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', '[fltsim.0]', `title=${title}`, 'model=""', 'texture=""', '', '[General]', 'category=StaticObject', ...(glow.length || moves ? [`DistanceToNotAnimate=${glow.length ? 20_000 : moves.bends ? 1500 : 5000}`] : []), '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
-  writeFileSync(join(dir, 'model/model.cfg'), lines('[models]', `normal=${title}.xml`))
-  writeFileSync(join(dir, `model/${title}.xml`), lines('<?xml version="1.0" encoding="utf-8"?>', `<ModelInfo version="1.0" guid="{${guidOf(title)}}">`, '\t<LODS>',
-    ...versions.map(({ size }, i) => `\t\t<LOD minSize="${(size * 100).toFixed(1)}" ModelFile="${title}_LOD${i}.gltf"/>`), '\t</LODS>',
-    // It runs by itself from the moment the object is seen, each one from a moment of its own.
-    ...(moves ? [`\t<Animation name="${WORK}" guid="${guidOf(`${title} ${WORK}`)}" type="Standard" typeParam="AutoPlay,Random"/>`] : []), ...glow, '</ModelInfo>'))
-  for (const [i, { model, size }] of versions.entries()) {
-    const vertices = verticesOf(model), draws = model.pieces.length
-    if (vertices > mostVertices(size) || draws > mostDraws(size)) throw new Error(`${title} LOD${i}: ${vertices} vertices in ${draws} draws are too many at ${(size * 100).toFixed(1)}% of the screen`)
-  }
-  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), lights: lights.length, moving: moves?.bends ? 'all' : moves ? versions.map(({ model }) => new Set(model.pieces.map((p) => model.gltf.nodes[p.node].joint).filter(Boolean)).size).join(' ') : '', 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
+  const moved = variants.some((v) => v.moves)
+  writeFileSync(join(dir, 'sim.cfg'), lines('[VERSION]', 'Major=1', 'Minor=0', '', ...variants.flatMap(({ name, folder }, n) => [`[fltsim.${n}]`, `title=${name}`, `model="${folder.slice(6)}"`, 'texture=""', '']), '[General]', 'category=StaticObject', ...(glow.length || moved ? [`DistanceToNotAnimate=${glow.length ? 20_000 : moves.bends ? 1500 : 5000}`] : []), '', '[Surface]', '; On the ground, and not on the roof or the jetway above it.', 'IgnoreObjectsCollision=1'))
+  return { name: title.replace('OpenNOTAM_', ''), versions: versions.map(({ model, size }) => `${(size * 100).toFixed(0)}%: ${verticesOf(model)}`).join('  '), triangles: trianglesOf(versions[0].model), lights: lights.length, acts: variants.map((v) => v.folder.slice(6)).filter(Boolean).join(' '), 'MB of pictures': Math.round((texels * 4) / 3 / 1e5) / 10 }
+}
+
+/** What moves it. By itself, from the moment the object is seen, each one from a moment of its own, or all of them with one clock, as they wait for one another. */
+function playing({ name, moves, glow = [], clock }) {
+  const guid = guidOf(`${name} ${WORK}`)
+  const work = clock && moves ? [
+    '\t\t<Component ID="Work">', `\t\t\t<Animation Name="${WORK}" Guid="{${guid}}" Length="100" Type="Sim" TypeParam="AutoPlay">`, '\t\t\t\t<Parameter>', `\t\t\t\t\t<Code>(E:SIMULATION TIME, second) ${clock} % ${clock} / 100 *</Code>`,
+    '\t\t\t\t\t<Lag>0</Lag>', '\t\t\t\t\t<Wrap>TRUE</Wrap>', '\t\t\t\t</Parameter>', '\t\t\t</Animation>', '\t\t</Component>'] : []
+  return [...(moves && !clock ? [`\t<Animation name="${WORK}" guid="${guid}" type="Standard" typeParam="AutoPlay,Random"/>`] : []), ...(work.length || glow.length ? ['\t<Behaviors>', ...work, ...glow, '\t</Behaviors>'] : [])]
 }
 
 // Each object in a thread of its own, as choosing its versions is a lot of work.
@@ -147,7 +190,7 @@ else parentPort.postMessage(await build(workerData))
 async function main() {
   // Of the scripts here, and of the model itself, which has a stamp of its own. Next to the objects, where the package tool does not look.
   const NOTES = join(OBJECTS, '../made.json'), before = process.argv.includes('--changed') && existsSync(NOTES) ? JSON.parse(readFileSync(NOTES, 'utf8')) : {}, notes = {}
-  const scripts = stampOf(['build-objects.mjs', 'lights.ts', 'lods.ts', 'looks.ts', 'moves.ts', 'pictures.ts'].map((file) => `scripts/${file}`))
+  const scripts = stampOf(['build-objects.mjs', 'acts.ts', 'lights.ts', 'lods.ts', 'looks.ts', 'moves.ts', 'pictures.ts', '../src/shared/notam/acts.ts'].map((file) => join('scripts', file)))
   const stampFor = (kind) => { const file = join(MODELS, `${TITLES[kind]}_STAMP.txt`); return existsSync(file) ? `${scripts} ${readFileSync(file, 'utf8')}` : undefined }
   const done = new Set(kinds.filter((kind) => before[kind] && before[kind] === stampFor(kind) && existsSync(join(OBJECTS, TITLES[kind], 'sim.cfg'))))
   if (existsSync(OBJECTS)) for (const title of readdirSync(OBJECTS)) if (!kinds.some((kind) => done.has(kind) && TITLES[kind] === title)) rmSync(join(OBJECTS, title), { recursive: true, force: true })

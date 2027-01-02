@@ -97,15 +97,28 @@ export async function simplify(model: Model, vertices: number, paint = 2, bent =
  * and an X of four metres would be gone two kilometres away. The documentation suggests something larger around the object for this.
  */
 export function seenFromFar(model: Model, metres: number): Model {
-  const which = model.pieces.findIndex((p) => { const { joint, name } = model.gltf.nodes[p.node]; return !joint && !name?.startsWith('flash_') }), piece = model.pieces[which], count = countOf(piece)
-  const at = piece.attributes.POSITION, middle = [0, 1, 2].map((k) => { let low = Infinity, high = -Infinity; for (let i = k; i < at.length; i += 3) { low = Math.min(low, at[i]); high = Math.max(high, at[i]) } return (low + high) / 2 })
+  const which = model.pieces.findIndex((p) => { const { joint, name } = model.gltf.nodes[p.node]; return !joint && !name?.startsWith('flash_') }), { low, high } = boxOf([model.pieces[which]])
+  const [x, y, z] = low.map((v, k) => (v + high[k]) / 2)
+  return withDust(model, which, [[x - metres, y, z], [x + metres, y, z]])
+}
+
+/** From where to where these go, in metres. */
+export function boxOf(pieces: Piece[]) {
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
+  for (const { attributes: { POSITION: p } } of pieces) for (let i = 0; i < p.length; i++) { low[i % 3] = Math.min(low[i % 3], p[i]); high[i % 3] = Math.max(high[i % 3], p[i]) }
+  return { low, high }
+}
+
+/** One of its pieces with a speck in each of these places. */
+export function withDust(model: Model, which: number, places: number[][]): Model {
+  const piece = model.pieces[which], count = countOf(piece), more = places.length * 3
   const attributes = Object.fromEntries(Object.entries(piece.attributes).map(([name, values]) => {
-    const width = values.length / count, out = new (values.constructor as Float32ArrayConstructor)(values.length + 6 * width)
+    const width = values.length / count, out = new (values.constructor as Float32ArrayConstructor)(values.length + more * width)
     out.set(values)
-    for (let i = 0; i < 6; i++) out.set(name === 'POSITION' ? [middle[0] + (i < 3 ? -metres : metres) + (i % 3 === 1 ? 1e-3 : 0), middle[1] + (i % 3 === 2 ? 1e-3 : 0), middle[2]] : values.subarray(0, width), values.length + i * width)
+    for (let i = 0; i < more; i++) { const at = places[Math.floor(i / 3)]; out.set(name === 'POSITION' ? [at[0] + (i % 3 === 1 ? 1e-3 : 0), at[1] + (i % 3 === 2 ? 1e-3 : 0), at[2]] : values.subarray(0, width), values.length + i * width) }
     return [name, out]
   }))
-  return { ...model, pieces: model.pieces.map((p, i) => (i === which ? { ...p, attributes, indices: Uint32Array.from([...p.indices, ...[0, 1, 2, 3, 4, 5].map((n) => count + n)]) } : p)) }
+  return { ...model, pieces: model.pieces.map((p, i) => (i === which ? { ...p, attributes, indices: Uint32Array.from([...p.indices, ...Array.from({ length: more }, (_, n) => count + n)]) } : p)) }
 }
 
 /** Back to a .gltf and its .bin. `address` says where each picture is. */

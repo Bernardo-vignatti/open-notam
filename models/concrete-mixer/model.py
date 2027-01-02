@@ -93,7 +93,7 @@ part("roller_pins", "metal_black", [cyl(0.034, 0.34, "y", (x, y, z), 16, 0.005) 
 
 # --- Drum: shell, open at the mouth, ring, hand hole, the drip edge. It turns six times a minute, the way that brings the concrete out
 carried_by("drum")
-moving(10, {"drum": (None, FOOT)}, lambda t: {"drum": Matrix.Translation(FOOT) @ Matrix.Rotation(rad(-36 * t), 4, DRUM.col[1].to_3d()) @ Matrix.Translation(-FOOT)}, spins=("drum",))
+moving(10, {"drum": (None, FOOT), **rolling()}, lambda t: {"drum": Matrix.Translation(FOOT) @ Matrix.Rotation(rad(-36 * t), 4, DRUM.col[1].to_3d()) @ Matrix.Translation(-FOOT)}, spins=("drum", *rolling()))
 inner = [(4.70, 0.548), (3.96, 0.735), (3.90, 0.0)]
 part("drum", "paint_drum", leaning(turned([(0.015, 0), (0.02, 0.45), (0.06, 0.68)] + [p for p in SHAPE] + inner, 64, "y")), detail=1.8, sharp=40)
 part("ring", "metal_worn", leaning(turned([(RING - 0.050, wide(RING) - 0.02), (RING - 0.050, 0.908), (RING - 0.040, 0.918), (RING + 0.040, 0.918), (RING + 0.050, 0.908), (RING + 0.050, wide(RING) - 0.05)], 64, "y")))

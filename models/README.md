@@ -27,7 +27,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 54 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
+`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 55 take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
 
 `npm run tools` installs what it needs in `.tools/`, as long as there is a Python 3.11: [Blender as a library](https://pypi.org/project/bpy/) 4.5.18 and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2. To use your own, set `PYTHON` and `MSFS_EXPORTER`, which is its `addons` folder. They are painted on the graphics card when Blender can use it. `GPU=0` keeps them on the processor.
 
@@ -77,13 +77,32 @@ The simulator makes them flash by itself (`ASOBO_macro_light` in the glTF). What
 
 ## Movement
 
-Fourteen machines work by themselves, over and over: the excavators, large and small, the backhoe loader, the wheel loader and the skid steer dig and empty their buckets, the roller goes back and forth, the tipper feeds the paver, whose auger turns, the milling machine fills a lorry, the drum of the mixer turns, so do the brooms of the sweeper, the two cranes turn slowly, and the pipe on the crane lorry sways. So do all the people.
+Everything in the works moves. Excavators and loaders dig and fill lorries, the lorries drive away, tip and come back, rollers go back and forth, one tipper feeds the paver while the next one waits, and a pickup or an airport cart goes round. What is not in use is parked with its lamps off. People dig, rake, measure, walk and talk.
 
 A `model.py` gives each part its joint (`part(..., moves="boom")`, or `carried_by("boom")` for all that follow), and `moving(seconds, joints, pose)` says where each joint is at each second. It starts again where it ended. Only turns, slides and changes of size in all directions at once: MSFS gets a stretch in one direction wrong. The result goes to a small `.moves.json` next to the model, with as few moments as it takes to stay within a millimetre.
 
-`npm run objects` puts the joints and one animation, `work`, in every version (`scripts/moves.ts`), and the `.xml` starts it at a moment of its own for each object. Each joint is one more thing to draw, and MSFS allows few of them from afar. There the small parts stand still, and in the end the whole machine does.
+`npm run objects` puts the joints and one animation, `work`, in every version (`scripts/moves.ts`). What works alone starts it at a moment of its own for each object. Each joint is one more thing to draw, and MSFS allows few of them from afar. There the small parts stand still, and in the end the whole machine does.
 
-Nobody knows what each machine is doing when you look, so the places where they work (`SWEPT` in `src/shared/notam/works.ts`) have to be safe at any moment. The tests fail when a person, a vehicle or another machine is within reach. Only the bed of a lorry, a heap or a trench may be under a bucket.
+What works alone can be at any moment when you look, so the places where they work (`SWEPT` in `src/shared/notam/works.ts`) have to be safe at all of them.
+
+### Driving around, and taking turns
+
+An object that the add-on places does not move in MSFS. So what drives is an animation as well: the whole lorry goes along its way, with its wheels turning and steering, and comes back to where it started. `src/shared/notam/acts.ts` has all of it, and is the only place to change:
+
+| | |
+|---|---|
+| `ACTS` | What each vehicle can do: haul earth, feed the paver, carry gravel, go back and forth, or `off`, parked with everything switched off |
+| `way` | Where it is at each second, in metres from where it works, and which way it faces |
+| `work` | Which part of its own movement (the bed going up, the bucket opening) happens at which second |
+| `ahead` | How much later the same way is for the second of a pair, so that one lorry tips while the other is loaded |
+
+All of them go by the clock of the simulator instead of a random moment (`playing` in `scripts/build-objects.mjs`), and all ways of a scene take the same time or a whole part of it. So the lorry is there when the excavator turns to it, and has gone when the next one backs in.
+
+Each act is one more model of the same object, in a folder of its own (`model.haul`, `model.off`), with the same textures: it takes room on the disk, but the simulator keeps its pictures only once.
+
+The tests go through every kind of works, size, width and stage, at thirty moments of each. They fail when two things touch, when somebody is where a vehicle will pass, or when earth falls anywhere but in a lorry, on a heap or in a hole.
+
+### People
 
 People bend, so they are not pieces but a skin over 24 bones each. Every point of the body and of the clothes follows up to four bones, and a shovel or a clipboard is a bone of its own, which the hands follow. A `model.py` says what somebody does with `Act(worker, seconds, *keys, tools=..., holds=...)`: a pose at each of some moments, made like the one at rest, and where the tools are then. The build fails when an arm does not reach or a wrist would have to do what nobody can. `Walk` adds the feet: each one stays where it was put down until it is its turn again. `alive(...)` writes it all, for everybody in the model.
 

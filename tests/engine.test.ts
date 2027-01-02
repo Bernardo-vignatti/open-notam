@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MsfsLink } from '../src/main/msfs/link.ts'
-import { Engine, TITLES } from '../src/shared/engine.ts'
+import { Engine, MODELS, TITLES } from '../src/shared/engine.ts'
 import { changesAt } from '../src/shared/notam/active.ts'
 import { parsePasted } from '../src/shared/notam/parse.ts'
 import { parsePlan, planAddress } from '../src/shared/notam/simbrief.ts'
@@ -20,7 +20,7 @@ const until = async (ok: () => boolean) => { for (let i = 0; i < 300 && !ok(); i
 const inSim = (title: string) => [...sim.objects.values()].filter((o) => o.title === title).length
 const status = () => engine.state.notams.map((n) => n.status)
 
-async function start(titles = Object.values(TITLES)) {
+async function start(titles = MODELS) {
   sim = new FakeMsfs({ titles })
   port = await sim.listen()
   engine = new Engine({ link: new MsfsLink({ remote: { host: '127.0.0.1', port }, retryMs: 50, replyMs: 1_000 }), version: '0', simbrief: async (user) => { asked = planAddress(user); return answer.json() }, now: () => now })
@@ -162,7 +162,7 @@ describe('when the simulator does not help', () => {
     await sim.close()
     await until(() => engine.state.link === 'searching')
     expect(engine.state).toMatchObject({ airport: null, placed: 0, objects: [] })
-    sim = new FakeMsfs({ titles: Object.values(TITLES) })
+    sim = new FakeMsfs({ titles: MODELS })
     await sim.listen(port)
     await until(() => engine.state.link === 'connected')
     await until(() => sim.objects.size === count) // by itself: the pasted notice is still there

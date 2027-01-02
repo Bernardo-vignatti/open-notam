@@ -1,6 +1,7 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
 import { alongRunway, delta, distance, offset, outside, within } from '../geo.ts'
 import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
+import { placesOf } from './acts.ts'
 import { loosen } from './room.ts'
 import { aroundTower, standWork, workSite, type Size, type WorkSite } from './site.ts'
 import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, SIZE, type Prop } from './works.ts'
@@ -52,7 +53,7 @@ const APART = 2 * Math.max(...Object.values(SIZE).map(({ front, back, side }) =>
 export function touching(a: PlannedObject, b: PlannedObject): boolean {
   if (!within(a, b, APART) || FLAT.includes(a.kind) !== FLAT.includes(b.kind)) return false
   const corners = (o: PlannedObject, other: PlannedObject) => {
-    const { front, back, side } = roomOf(o.kind, other.kind), { east, north } = delta(a, o), h = (o.heading * Math.PI) / 180
+    const { front, back, side } = roomOf(o, other.kind), { east, north } = delta(a, o), h = (o.heading * Math.PI) / 180
     return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [east + f * Math.sin(h) + s * Math.cos(h), north + f * Math.cos(h) - s * Math.sin(h)])
   }
   const one = corners(a, b), two = corners(b, a)
@@ -63,6 +64,8 @@ export function touching(a: PlannedObject, b: PlannedObject): boolean {
     return Math.max(...p) > Math.min(...q) + 0.01 && Math.max(...q) > Math.min(...p) + 0.01
   })
 }
+/** The same for all the places that they go through. */
+const inTheWay = (a: PlannedObject, b: PlannedObject) => (a.act || b.act ? placesOf(a).some((p) => placesOf(b).some((q) => touching(p, q))) : touching(a, b))
 
 /** 9 for '09L', and the letter. */
 const parts = (end: string) => ({ number: Number.parseInt(end), letter: end.replace(/\d+/, '') })
@@ -389,7 +392,7 @@ function placeOf(airport: Airport, s: Site): Point | null {
 
 function build(props: Prop[], centre: Point, heading: number): PlannedObject[] {
   const a = (heading * Math.PI) / 180
-  return props.map((p) => ({ kind: p.kind, heading: (heading + p.heading + 360) % 360, ...offset(centre, p.ahead * Math.sin(a) + p.right * Math.cos(a), p.ahead * Math.cos(a) - p.right * Math.sin(a)) }))
+  return props.map((p) => ({ kind: p.kind, ...(p.act && { act: p.act }), heading: (heading + p.heading + 360) % 360, ...offset(centre, p.ahead * Math.sin(a) + p.right * Math.cos(a), p.ahead * Math.cos(a) - p.right * Math.sin(a)) }))
 }
 
 /** Metres from a tower crane to the farthest thing that serves it. */
@@ -585,7 +588,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     // Without the works, no material for them either.
     if (rank > 1 && full.has(g[0].source)) continue
     // Where two rows meet at a corner, or a row meets the cones around something, the first one there stays.
-    const fresh = g.filter((o) => !seen.has(objectKey(o)) && !objects.some((x) => touching(x, o)))
+    const fresh = g.filter((o) => !seen.has(objectKey(o)) && !objects.some((x) => inTheWay(x, o)))
     // A ring of cones with nothing inside says little: it gives its place to the works, which stand where nobody passes anyway.
     const inside = rank === 2 ? safe.find((x) => x.rank === 3 && x.objects[0].source === g[0].source)?.objects.length ?? 0 : 0
     if (objects.length + fresh.length + inside > limit) {
@@ -599,4 +602,4 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
 }
 
 /** The same object, planned twice, has the same key: to the decimetre or so. */
-export const objectKey = (o: PlannedObject) => `${o.kind} ${o.lat.toFixed(6)} ${o.lon.toFixed(6)} ${Math.round(o.heading)}`
+export const objectKey = (o: PlannedObject) => `${o.kind}${o.act ? `:${o.act}` : ''} ${o.lat.toFixed(6)} ${o.lon.toFixed(6)} ${Math.round(o.heading)}`

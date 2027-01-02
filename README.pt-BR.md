@@ -24,7 +24,7 @@ NOTAMs reais como objetos 3D no Microsoft Flight Simulator 2020. Gratuito e de c
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="Um X iluminado na frente da cabeceira de uma pista fechada, no fim da tarde"><br><b>Pistas fechadas</b><br>O X iluminado em cada ponta, como na vida real.</td>
-<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="Uma vibroacabadora, basculantes, uma varredora e uma fresadora recapeiam uma pista, atrás de uma linha de cones"><br><b>Obras trabalhando</b><br>As máquinas cavam, asfaltam, varrem e pintam. A cena segue o que o aviso diz.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="Uma vibroacabadora, basculantes, uma varredora e uma fresadora recapeiam uma pista, atrás de uma linha de cones"><br><b>Obras trabalhando</b><br>Os caminhões são carregados, saem, descarregam e voltam. As máquinas cavam, asfaltam, varrem e pintam. A cena segue o que o aviso diz.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="Uma posição em reparo ao lado do terminal: tapume, retroescavadeira, van, carrinho de serviço, gerador e trabalhadores, com um avião no portão vizinho"><br><b>Posições e taxiways fechadas</b><br>Tapumes, barreiras ou cones, conforme a duração.</td>
@@ -73,14 +73,14 @@ Uma estimativa, feita com os modelos e as regras do simulador. Ainda não foi me
 | Cena | Objetos | Quadros por segundo | Memória de vídeo |
 |---|---|---|---|
 | Uma pista ou taxiway fechada | 25 a 40 | 3 a 5% menos | até 20 MB |
-| Uma posição em reparo | 25 | 3% menos | 150 MB |
-| Obra numa pista ou taxiway | 100 | 12% menos | 150 a 300 MB |
-| Várias ao mesmo tempo, em "Muitos" | 220 | 23% menos | 300 MB |
+| Uma posição em reparo | 25 | 3% menos | 230 MB |
+| Obra numa pista ou taxiway | 110 | 13% menos | até 330 MB |
+| Várias ao mesmo tempo, em "Muitos" | 230 | 24% menos | 330 MB |
 
 - O que pesa é a quantidade de objetos, mais do que o detalhe de cada um: de longe, todos viram formas simples. A perda pode ser metade disso ou o dobro. Ela aparece quando o limite é o processador, como em aeroportos grandes.
 - Nada é colocado até você chegar a 10 km do aeroporto. Escolher menos objetos nos ajustes também ajuda.
 - A memória de vídeo é com as texturas em Alto. No Ultra é cerca do dobro.
-- No disco ele ocupa uns 2,2 GB.
+- No disco ele ocupa uns 2,4 GB.
 
 </details>
 
@@ -96,7 +96,7 @@ NOTAMs ──> leitor ──> planejador ──> módulo ──> objetos no MSFS
 
 O leitor e o planejador rodam no painel. O módulo, também dentro do simulador, lê o cenário, cria os objetos e os remove. O desenho é o do cenário que você tem carregado, então os objetos seguem as pistas que você vê.
 
-Os 54 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
+Os 55 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
 
 </details>
 

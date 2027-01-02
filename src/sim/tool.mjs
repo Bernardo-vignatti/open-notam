@@ -99,10 +99,13 @@ function simObject(dir, to) {
     guids.add(guid)
     const lods = [...xml.matchAll(/<LOD minSize="([\d.]+)" ModelFile="([^"]+)"\/>/g)].map((m) => ({ size: Number(m[1]), file: join(models, m[2]) }))
     if (!lods.length) fail(`${main} has no LOD`)
-    const animation = /<Animation\b([^>]*)\/>/.exec(xml)?.[1], given = Object.fromEntries([...(animation ?? '').matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
+    // Either it runs by itself, or what it shows is worked out all the time from a value of the simulator.
+    const animation = /<Animation\b([^>]*?)\/?>/.exec(xml)?.[1], given = Object.fromEntries([...(animation ?? '').matchAll(/(\w+)="([^"]*)"/g)].map((m) => [m[1][0].toLowerCase() + m[1].slice(1), m[2]])), clock = given.type === 'Sim' && /<Component ID="Work">\s*<Animation [^>]*[^/]>\s*<Parameter>\s*<Code>\(E:SIMULATION TIME, second\) ([\d.]+) % \1 \/ 100 \*<\/Code>\s*<Lag>0<\/Lag>\s*<Wrap>TRUE<\/Wrap>\s*<\/Parameter>\s*<\/Animation>\s*<\/Component>/.exec(xml)?.[1]
     if (animation) {
+      if (given.type === 'Sim') given.guid = /^\{(.*)\}$/.exec(given.guid)?.[1]
       if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(given.guid) || guids.has(given.guid)) fail(`${main}: the GUID of its animation is wrong or used twice`)
-      if (given.type !== 'Standard' || given.typeParam?.split(',').some((w) => !['AutoPlay', 'Random'].includes(w)) || !given.typeParam.includes('AutoPlay')) fail(`${main}: nothing starts its animation`)
+      if (given.type === 'Sim' ? !clock || given.length !== '100' || !/<Behaviors>[\s\S]*<Animation /.test(xml) : given.type !== 'Standard') fail(`${main}: nothing says how far its animation is`)
+      if (given.typeParam?.split(',').some((w) => !['AutoPlay', 'Random'].includes(w)) || !given.typeParam.includes('AutoPlay')) fail(`${main}: nothing starts its animation`)
       guids.add(given.guid)
     }
     let shining, moving
@@ -117,6 +120,7 @@ function simObject(dir, to) {
       if (!animation !== !gltf.animations) fail(`${file} ${animation ? 'does not move' : 'moves'}, and ${main} says something else`)
       const moves = animation && movesIn(gltf, file, given.name, numbers)
       if (animation) skinsIn(gltf, file, numbers)
+      if (clock && Math.abs(JSON.parse(moves)[0] - clock) > 1e-3) fail(`${file} moves for ${JSON.parse(moves)[0]} s, and its clock has ${clock}`)
       if (moves !== (moving ??= moves)) fail(`${file} does not move like the first version`)
       if (!i) for (const [, node] of xml.matchAll(/<Component ID="\w+" Node="(\w+)">/g)) if (!gltf.nodes.some((n) => n.name === node && n.mesh !== undefined)) fail(`${main} wants to change ${node}, and ${file} has no such piece`)
       for (const { bufferView, count, componentType, type } of gltf.accessors) {

@@ -1,5 +1,6 @@
 // Keeps the simulator showing what the notices say right now, for one airport at a time.
 import { distance } from './geo.ts'
+import { ACTS, ALWAYS, baseOf } from './notam/acts.ts'
 import { changesAt, lasts, stageAt, statusAt } from './notam/active.ts'
 import { readClosures } from './notam/closures.ts'
 import { parsePasted } from './notam/parse.ts'
@@ -18,8 +19,12 @@ export const TITLES: Record<ObjectKind, string> = {
    'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum',
   'concrete-barrier': 'OpenNOTAM_ConcreteBarrier', pipes: 'OpenNOTAM_Pipes', pallets: 'OpenNOTAM_Pallets', container: 'OpenNOTAM_Container', 'portable-toilet': 'OpenNOTAM_PortableToilet',
   'cable-drum': 'OpenNOTAM_CableDrum', 'arrow-board': 'OpenNOTAM_ArrowBoard', generator: 'OpenNOTAM_Generator', barricade: 'OpenNOTAM_Barricade',
-  cracks: 'OpenNOTAM_Cracks', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', 'fresh-asphalt': 'OpenNOTAM_FreshAsphalt', 'white-line': 'OpenNOTAM_WhiteLine', 'yellow-line': 'OpenNOTAM_YellowLine', 'new-slab': 'OpenNOTAM_NewSlab', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',
+  cracks: 'OpenNOTAM_Cracks', pit: 'OpenNOTAM_Pit', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', 'fresh-asphalt': 'OpenNOTAM_FreshAsphalt', 'white-line': 'OpenNOTAM_WhiteLine', 'yellow-line': 'OpenNOTAM_YellowLine', 'new-slab': 'OpenNOTAM_NewSlab', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',
 }
+
+/** The name of the model that does this. Each act has one of its own, next to the one that does what its kind does by itself. */
+export const modelOf = ({ kind, act }: Pick<PlannedObject, 'kind' | 'act'>) => `${TITLES[kind]}${act ? `_${act[0].toUpperCase()}${act.slice(1)}` : ''}`
+export const MODELS = (Object.keys(TITLES) as ObjectKind[]).flatMap((kind) => [...(ALWAYS.includes(kind) ? [] : [undefined]), ...Object.keys(ACTS[kind] ?? {})].map((act) => modelOf({ kind, act })))
 
 /** How many objects at most, and how far it goes: with few, the closure and the main machines, but not the material and the rest of the camp. */
 const AMOUNT: Record<Amount, { limit: number; upTo: number }> = { few: { limit: 60, upTo: 3 }, normal: { limit: 150, upTo: 9 }, many: { limit: 300, upTo: 9 } }
@@ -51,8 +56,8 @@ export class Engine {
   private readonly where = new Map<string, Point | null>()
   /** The airport of the flight that the aircraft is at. */
   private here: string | null = null
-  /** Kinds that the simulator refused. They go last the next time. */
-  private readonly unwelcome = new Set<ObjectKind>()
+  /** Models that the simulator refused. They go last the next time. */
+  private readonly unwelcome = new Set<string>()
   private scene: { of: string; at: Airport; plan: Scene } | null = null
   private clock?: ReturnType<typeof setInterval>
   private readonly listeners = new Set<(s: AppState) => void>()
@@ -240,16 +245,16 @@ export class Engine {
 
   private async place(objects: PlannedObject[]) {
     if (this.o.link.state !== 'connected' || this.state.missingModels) return
-    const late = (o: PlannedObject) => Number(this.unwelcome.has(o.kind)), missing = objects.filter((o) => !this.placed.has(objectKey(o))).sort((a, b) => late(a) - late(b))
+    const late = (o: PlannedObject) => Number(this.unwelcome.has(modelOf(o))), missing = objects.filter((o) => !this.placed.has(objectKey(o))).sort((a, b) => late(a) - late(b))
     // In small groups, so the simulator does not stutter.
     for (let i = 0; i < missing.length; i += 10) {
-      const some = missing.slice(i, i + 10), results = await Promise.allSettled(some.map(async (o) => { this.placed.set(objectKey(o), await this.o.link.place(TITLES[o.kind], o)) }))
+      const some = missing.slice(i, i + 10), results = await Promise.allSettled(some.map(async (o) => { this.placed.set(objectKey(o), await this.o.link.place(modelOf(o), baseOf(o))) }))
       this.update({ placed: this.placed.size })
       const problems = results.map((r) => (r.status === 'rejected' ? String(r.reason) : '')), first = problems.find((p) => p)
       if (!first) continue
       this.o.note?.(first)
       if (/CREATE_OBJECT_FAILED|TOO_MANY/.test(first)) {
-        problems.forEach((p, k) => { if (p) this.unwelcome.add(some[k].kind) })
+        problems.forEach((p, k) => { if (p) this.unwelcome.add(modelOf(some[k])) })
         // When it takes none of them, they are not there. When it takes some, it tries again later.
         this.update(this.placed.size ? { refused: true } : { missingModels: true })
       }

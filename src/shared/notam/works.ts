@@ -1,6 +1,7 @@
 // Works, cranes and things in the way: what a notice says about them, and what stands there.
 import type { Job, ObjectKind, Point, Reference, Site } from '../types.ts'
 import { readClosures } from './closures.ts'
+import { scaleOf } from './acts.ts'
 import { isSpanish, normalize } from './words.ts'
 
 const WORKS = /\b(?:WIP|WORKS? IN PROGRESS|OBRAS?|CONSTRUCTION|CONSTRUCAO|CONSTRUCCION|TRABAJOS? EN (?:PROGRESO|EJECUCION|CURSO|PROCESO)|CONST(?: DE)? ZANJAS?)\b/
@@ -125,18 +126,23 @@ export const SIZE: Record<ObjectKind, { front: number; back: number; side: numbe
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
   'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 }, generator: { front: 2.15, back: 2.95, side: 0.95 }, barricade: { front: 0.33, back: 0.33, side: 1.2 },
-  cracks: { front: 2, back: 2, side: 2 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 }, 'white-line': { front: 3, back: 3, side: 0.6 }, 'yellow-line': { front: 3, back: 3, side: 0.45 },
+  cracks: { front: 2, back: 2, side: 2 }, pit: { front: 2.8, back: 2.8, side: 2.5 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 }, 'white-line': { front: 3, back: 3, side: 0.6 }, 'yellow-line': { front: 3, back: 3, side: 0.45 },
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
   'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 }, 'hood-truck': { front: 5, back: 4.3, side: 1.6 }, sweeper: { front: 3.9, back: 4.3, side: 1.6 }, 'paint-truck': { front: 7.2, back: 4.9, side: 1.9 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
 }
 
 /** What hangs over something else: the conveyor of a milling machine over the lorry it loads, the chute of a mixer over the slab it pours, a hoe over what it takes. */
-const OVER: Partial<Record<ObjectKind, { other: ObjectKind; room: { front?: number; back?: number } }>> = {
-  'milling-machine': { other: 'dump-truck', room: { front: 4.3 } }, 'concrete-mixer': { other: 'new-slab', room: { back: 4.1 } }, 'backhoe-loader': { other: 'gravel-heap', room: { back: 2.5 } },
+const OVER: Partial<Record<ObjectKind, { others: ObjectKind[]; room: { front?: number; back?: number } }>> = {
+  'milling-machine': { others: ['tipping-truck'], room: { front: 4.3 } }, 'concrete-mixer': { others: ['new-slab'], room: { back: 4.1 } }, 'backhoe-loader': { others: ['gravel-heap', 'pit', 'trench'], room: { back: 2.5 } }, excavator: { others: ['pit', 'trench'], room: { front: 2.6 } },
+  // The body of a lorry goes over the foot of the heap that it tips on, which is round, and its wheels do not.
+  'dump-truck': { others: ['soil-heap', 'gravel-heap'], room: { back: 2.4 } }, 'hood-truck': { others: ['soil-heap', 'gravel-heap'], room: { back: 2.4 } }, 'tipping-truck': { others: ['gravel-heap'], room: { back: 2.4 } },
 }
 /** The room an object takes beside another. */
-export const roomOf = (kind: ObjectKind, other: ObjectKind) => (OVER[kind]?.other === other ? { ...SIZE[kind], ...OVER[kind].room } : SIZE[kind])
+export function roomOf({ kind, act }: Pick<Prop, 'kind' | 'act'>, other: ObjectKind) {
+  const room = OVER[kind]?.others.includes(other) ? { ...SIZE[kind], ...OVER[kind].room } : SIZE[kind], s = scaleOf(kind, act)
+  return s === 1 ? room : { front: room.front * s, back: room.back * s, side: room.side * s }
+}
 
 /** What a machine, or what somebody holds, goes over as it works: from `from` to `to` metres of the point it turns about, which is `about` metres ahead of its
  * origin, looking `turn` degrees to its right, and `side` metres to both sides of that line. Measured on the models. */
@@ -150,23 +156,23 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
   // It digs ahead, lets the earth go on its left, and its own back goes round with it.
   'mini-excavator': [...[0, -14, -28, -42, -56, -70].map((turn) => ({ turn, from: 0.5, to: 2.5, side: 0.4 })), { turn: 0, from: -0.85, to: 0.85, side: 0.85 }],
   roller: [{ turn: 0, from: 2, to: 5.6, side: 1.25 }],
-  // Its gate swings out behind, over what it fills.
-  'tipping-truck': [{ turn: 180, from: 4, to: 5.8, side: 1.3 }],
+  // Their gates swing out behind, over what they fill.
+  'tipping-truck': [{ turn: 180, from: 4, to: 5.8, side: 1.3 }], 'dump-truck': [{ turn: 180, from: 4, to: 6, side: 1.3 }], 'hood-truck': [{ turn: 180, from: 4, to: 6, side: 1.3 }],
   // A shovel, a rake, the light sticks and a hand that points. The last one goes up and down, and round at both ends.
   workers: [{ turn: 0, from: 0, to: 1.05, side: 1.15 }], 'workers-rake': [{ turn: 0, from: 0, to: 1.55, side: 1.2 }], 'workers-guide': [{ turn: 0, from: 0, to: 0.8, side: 1.05 }], 'workers-talk': [{ turn: 0, from: 0, to: 0.75, side: 1 }],
-  'workers-walk': [{ turn: 0, from: -3.8, to: 3.8, side: 0.7 }],
+  'workers-walk': [{ turn: 0, from: -7.2, to: 7.2, side: 0.7 }],
 }
 /** What may be under that: what a bucket digs, where it opens, the heap it takes from, and what somebody stands beside. */
-export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'trench'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench'], 'wheel-loader': ['gravel-heap'], 'skid-steer': ['soil-heap', 'gravel-heap'], 'mini-excavator': ['trench'], 'tipping-truck': ['paver'], workers: ['trench'], 'workers-guide': ['new-slab', 'trench'] }
+export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'hood-truck', 'trench', 'pit'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench', 'pit'], 'wheel-loader': ['gravel-heap', 'pit'], 'skid-steer': ['soil-heap', 'gravel-heap'], 'mini-excavator': ['trench', 'soil-heap'], 'tipping-truck': ['paver', 'gravel-heap', 'milling-machine'], 'dump-truck': ['soil-heap', 'gravel-heap'], 'hood-truck': ['soil-heap', 'gravel-heap'], workers: ['trench', 'pit'], 'workers-rake': ['pit'], 'workers-guide': ['new-slab', 'trench'] }
 
 /** Pictures on the ground: a machine may stand on them. */
 export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut', 'white-line', 'yellow-line']
 
-/** Something in a work site: metres ahead of its centre, metres to the right, and where it points. */
-export interface Prop { kind: ObjectKind; ahead: number; right: number; heading: number }
+/** Something in a work site: metres ahead of its centre, metres to the right, and where it points. `act`: what it does there, if that is not what it always does (acts.ts). One that goes about is here where its way starts. */
+export interface Prop { kind: ObjectKind; ahead: number; right: number; heading: number; act?: string }
 export interface Scene { props: Prop[] }
 
-export const prop = (kind: ObjectKind, ahead: number, right: number, heading = 0): Prop => ({ kind, ahead, right, heading })
+export const prop = (kind: ObjectKind, ahead: number, right: number, heading = 0, act?: string): Prop => ({ kind, ahead, right, heading, ...(act && { act }) })
 
 /** Cones around a point, wider ahead than across, and the operations car next to them, its beacons on. */
 const around = (long: number, wide: number, count: number, car: number): Scene => ({

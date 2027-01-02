@@ -4,7 +4,8 @@ import { memo } from 'preact/compat'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { delta, distance, runwayEnds } from '../shared/geo.ts'
 import { t } from '../shared/i18n.ts'
-import { SIZE } from '../shared/notam/works.ts'
+import { objectAt } from '../shared/notam/acts.ts'
+import { roomOf } from '../shared/notam/works.ts'
 import type { Airport, ObjectKind, PlannedObject, Point } from '../shared/types.ts'
 import { paintOf } from './words.ts'
 
@@ -71,7 +72,7 @@ function Thing({ o, spot: [x, y], scale, faded, pick }: { o: PlannedObject; spot
     const arm = Math.max(3, scale * 0.015)
     return <g class={faded ? 'faded' : ''} transform={turn} onClick={pick}><path class="lit-x-glow" d={`M${-arm} ${-arm}L${arm} ${arm}M${arm} ${-arm}L${-arm} ${arm}`} stroke-width={arm * 1.1} /><path class="lit-x" d={`M${-arm} ${-arm}L${arm} ${arm}M${arm} ${-arm}L${-arm} ${arm}`} stroke-width={arm * 0.55} /></g>
   }
-  const { front, back, side } = SIZE[o.kind], half = Math.max(side, least), ahead = Math.max(front, least), behind = Math.max(back, least)
+  const { front, back, side } = roomOf(o, o.kind), half = Math.max(side, least), ahead = Math.max(front, least), behind = Math.max(back, least)
   return (
     <g class={faded ? 'faded' : ''} transform={turn} onClick={pick}>
       {jib && <line class="jib" x1="0" y1={-jib[0]} x2="0" y2={jib[1]} stroke-width={Math.max(1.4, scale / 420)} />}
@@ -92,8 +93,10 @@ const useSize = (ref: { current: Element | null }) => {
   return shape
 }
 
-export function AirportMap({ airport, objects, picked, pick, children }: { airport: Airport; objects: PlannedObject[]; picked: string | null; pick: (source: string) => void; children?: ComponentChildren }) {
+export function AirportMap({ airport, objects: given, picked, pick, children }: { airport: Airport; objects: PlannedObject[]; picked: string | null; pick: (source: string) => void; children?: ComponentChildren }) {
   const frame = useRef<HTMLDivElement>(null), { width, height, letters } = useSize(frame), shorter = Math.min(width, height)
+  // What goes about is where it would be at the start of the clock, where no two of them are in one place.
+  const objects = useMemo(() => given.map((o) => objectAt(o, 0)), [given])
   const at = useMemo(() => (p: Point): Spot => { const { east, north } = delta(airport, p); return [east, -north] }, [airport])
   const everything = useMemo(() => {
     const all = [...airport.runways.flatMap((r) => runwayEnds(r).map(at)), ...airport.taxiways.flatMap((x) => [at(x.from), at(x.to)])]

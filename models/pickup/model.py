@@ -3,6 +3,7 @@
 # joined: checks cab, bull cab, bumper_low cab, hooks cab, skid cab, slashes bumper, beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tray cab, bar_bolts sport_bar, tread tyre, liners bed, liners cab, words bed, bumper cab, frame cab, cowl wipers, disc disc, frame frame, gate_latch gate_latch, lamp_cover lamp_box, lamp_back lamp_box, mirrors mirrors, sport_bar sport_bar, slashes cab, wheel wheel, frame disc, bull bumper, bull bumper_low, bull winch, bull bull, winch winch, winch cable, bull intake, skid bumper_low, bull skid, bull frame, hooks bumper_low, bull plate_f, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *
 from bar import *
 from cab import *
+from moves import moving
 
 W = 0.92              # half width of the straight drawing
 WF, WR = -1.60, 1.485  # axles
@@ -311,11 +312,14 @@ nuts = [cyl(0.017, 0.05, "x", (0.062, 0.0635 * cos(a), 0.0635 * sin(a)), 7) for 
 face = cut(face, holes, nuts)
 barrel = turned([(-0.105, 0.2235), (0.099, 0.2235), (0.107, 0.233), (0.107, 0.2125), (0.02, 0.196), (-0.105, 0.210)], 24)
 spots = [Matrix.Translation((k * 0.785, w, R)) @ Matrix.Rotation(0 if k > 0 else math.pi, 4, "Z") @ Matrix.Diagonal((1, 0.967, 0.967, 1)) for k in SIDES for w in (WF, WR)]
-part("tyre", "tyre_road", tyre, at=spots, sharp=40)
-part("tread", "tyre_road", blocks, at=spots, detail=0.6)
-part("rim", "metal_rim", face, barrel, at=spots)
-part("cap", "plastic_gloss", cyl(0.031, 0.012, "x", (0.053, 0, 0), 14, 0.004), at=spots)
-part("nut", "chrome_rod", [cyl(0.0105, 0.034, "x", (0.050, 0.0635 * cos(a), 0.0635 * sin(a)), 6) for a in range(30, 390, 60)], at=spots)
-part("disc", "metal_disc", cyl(0.158, 0.022, "x", (-0.030, 0, 0), 26), cyl(0.080, 0.075, "x", (-0.012, 0, 0), 18), at=spots, detail=0.5)
-part("caliper", "metal_black", prism(fillet(circle(0.178, segs=10, start=60, end=120) + circle(0.115, segs=10, start=60, end=120)[::-1]), "x", -0.065, 0.004), at=spots, detail=0.5)
+turns = dict(wheel_l=(None, (0.785, WF, R)), wheel_r=(None, (-0.785, WF, R)), wheels_1=(None, (0, WR, R)))
+which = [("wheel_l" if m.translation.x > 0 else "wheel_r") if m.translation.y < 0 else "wheels_1" for m in spots]
+moving(12, turns, lambda t: {}, spins=turns)
+part("tyre", "tyre_road", tyre, at=spots, moves=which, sharp=40)
+part("tread", "tyre_road", blocks, at=spots, moves=which, detail=0.6)
+part("rim", "metal_rim", face, barrel, at=spots, moves=which)
+part("cap", "plastic_gloss", cyl(0.031, 0.012, "x", (0.053, 0, 0), 14, 0.004), at=spots, moves=which)
+part("nut", "chrome_rod", [cyl(0.0105, 0.034, "x", (0.050, 0.0635 * cos(a), 0.0635 * sin(a)), 6) for a in range(30, 390, 60)], at=spots, moves=which)
+part("disc", "metal_disc", cyl(0.158, 0.022, "x", (-0.030, 0, 0), 26), cyl(0.080, 0.075, "x", (-0.012, 0, 0), 18), at=spots, moves=which, detail=0.5)
+part("caliper", "metal_black", prism(fillet(circle(0.178, segs=10, start=60, end=120) + circle(0.115, segs=10, start=60, end=120)[::-1]), "x", -0.065, 0.004), at=spots, moves="", detail=0.5)
 save()

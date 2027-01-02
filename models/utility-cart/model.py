@@ -3,6 +3,7 @@
 # joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, bearers bearers, hood *, grille* *, lamp_* *, bull bull, chassis *, tread tyre, rim *, hub rim, nut rim, flares *, floor *, seat* seat*, rests *, posts *, roof *, glass *, screen_rim *, wheel wheel, wheel dash, box box, box *, trim *, side_* *, steps steps, steps chassis, mirrors mirrors, belts *, cones cones, cone_feet cones, cone_feet cone_feet, cone_tape cones, tools *, beacon_foot roof, words *, bulkhead *, body *, axles *, roof *, seat_base *, buckle_stems *, buckles *, radio* *, gauges* *, dials* *, needles* *, glove_box *, switches *, key *, cup_rings *, paper* *, pedals *, gear* *, gutter *, bar_* *, aerial *, roof_* *, wiper *, grips *, mirror_in *, pane_* *, box_skin *, checks *, signs *, sign_rims *, tail_signs *, side_marks *, hood_checks *, latches_h *, markers *, bin *, bin_lid *, broom* *, bristles *, bottle* *, staff* *, flag_* *, springs *, motor *, flaps *, hitch *, spots *, seat_box *, kick *, apron *, apron_lines *, bumper *, beam *, liners_f *, hood_words *, post* *, rail_clips *, tread_plates *, plate_f *, fender_screws *, shackles *
 from bar import *
 from cab import *
+from moves import moving
 
 R, FA, RA, TRACK = 0.292, -1.120, 1.230, 0.585                # wheels, front and rear axle, half the track
 BASE, TOP = (-0.755, 1.005), (-0.415, 1.905)                  # the windscreen, from its foot to the roof
@@ -62,13 +63,16 @@ random.seed(12)
 EDGE, FINE = (lambda p, d: True, 0.006), (lambda p, d: True, 0.004)
 # --- Wheels: road tyres on pressed steel rims
 at = standing(TRACK, (FA, RA), R)
+turns = dict(wheel_l=(None, (TRACK, FA, R)), wheel_r=(None, (-TRACK, FA, R)), wheels_1=(None, (0, RA, R)))
+which = [("wheel_l" if m.translation.x > 0 else "wheel_r") if m.translation.y < 0 else "wheels_1" for m in at]
+moving(12, turns, lambda t: {}, spins=turns)
 half = [(0, 0.2915), (0.050, 0.2905), (0.074, 0.285), (0.090, 0.272), (0.096, 0.240), (0.092, 0.212), (0.082, 0.190), (0.078, 0.184)]
-part("tyre", "tyre_road", turned([(-x, r) for x, r in half[:0:-1]] + half, 40), at=at, sharp=40)
-part("tread", "tyre_road", [turned([(x - 0.0095, 0.284), (x - 0.0085, 0.2945), (x + 0.0085, 0.2945), (x + 0.0095, 0.284)], 40) for x in (-0.050, -0.025, 0.0, 0.025, 0.050)], at=at, detail=0.7)
+part("tyre", "tyre_road", turned([(-x, r) for x, r in half[:0:-1]] + half, 40), at=at, moves=which, sharp=40)
+part("tread", "tyre_road", [turned([(x - 0.0095, 0.284), (x - 0.0085, 0.2945), (x + 0.0085, 0.2945), (x + 0.0095, 0.284)], 40) for x in (-0.050, -0.025, 0.0, 0.025, 0.050)], at=at, moves=which, detail=0.7)
 disc = turned([(0.022, 0), (0.030, 0.045), (0.034, 0.066), (0.020, 0.085), (0.038, 0.118), (0.044, 0.140), (0.030, 0.168), (0.018, 0.172), (0.026, 0.140), (0.018, 0.112), (0.004, 0.085), (0.012, 0.045), (0.008, 0)], 34)
-part("rim", "paint_dark", cut(disc, [cyl(0.0115, 0.3, "x", (0.03, 0.140 * cos(a), 0.140 * sin(a)), 12) for a in range(0, 360, 30)]), turned([(-0.080, 0.172), (0.076, 0.172), (0.086, 0.190), (0.092, 0.188), (0.084, 0.164), (0.070, 0.160), (-0.080, 0.160)], 34), at=at, detail=1.2)
-part("hub", "metal_black", turned([(0.020, 0), (0.020, 0.034), (0.050, 0.032), (0.058, 0.026), (0.058, 0)], 22), at=at)
-part("nut", "metal_zinc", [cyl(0.0105, 0.020, "x", (0.036, 0.057 * cos(a), 0.057 * sin(a)), 6) for a in range(36, 396, 72)], at=at)
+part("rim", "paint_dark", cut(disc, [cyl(0.0115, 0.3, "x", (0.03, 0.140 * cos(a), 0.140 * sin(a)), 12) for a in range(0, 360, 30)]), turned([(-0.080, 0.172), (0.076, 0.172), (0.086, 0.190), (0.092, 0.188), (0.084, 0.164), (0.070, 0.160), (-0.080, 0.160)], 34), at=at, moves=which, detail=1.2)
+part("hub", "metal_black", turned([(0.020, 0), (0.020, 0.034), (0.050, 0.032), (0.058, 0.026), (0.058, 0)], 22), at=at, moves=which)
+part("nut", "metal_zinc", [cyl(0.0105, 0.020, "x", (0.036, 0.057 * cos(a), 0.057 * sin(a)), 6) for a in range(36, 396, 72)], at=at, moves=which)
 part("axles", "metal_black", [cyl(0.032, 1.205, "x", (0, y, R), 14) for y in (FA, RA)], ball(0.105, (0.06, RA, R), 16, (1.2, 1, 1)), [tube([(0.40 * k, y, R + 0.02), (0.375 * k, y, 0.47)], 0.034, 12) for k in SIDES for y in (FA, RA)], detail=0.5)
 
 # --- Frame, floor, steps
@@ -257,6 +261,6 @@ part("springs", "metal_black", [tube(curve([(0.400 * k, RA - 0.38 + 0.07 * i, 0.
 part("motor", "metal_aluminium", turned([(0, 0), (0, 0.082), (0.012, 0.088), (0.180, 0.088), (0.200, 0.070), (0.200, 0)], 22, "y", (0.060, RA - 0.300, R)), [move(frame(circle(0.094, segs=22), circle(0.086, segs=22), "y", RA - 0.270 + 0.020 * i, RA - 0.264 + 0.020 * i), 0.060, 0, R) for i in range(7)], detail=0.4)
 part("flaps", "rubber_seal", [box(0.200, 0.008, 0.190, (0.585 * k, RA + 0.392, 0.325)) for k in SIDES], detail=0.5)
 part("hitch", "metal_black", box(0.060, 0.120, 0.050, (0, 1.765, 0.400), 0.005), cyl(0.010, 0.080, "z", (0, 1.805, 0.430), 10), ball(0.026, (0, 1.805, 0.482), 14), detail=0.5)
-part("valves", "metal_zinc", cyl(0.0045, 0.040, "x", (0.080, 0.155, 0), 7), at=at, detail=0.4)
+part("valves", "metal_zinc", cyl(0.0045, 0.040, "x", (0.080, 0.155, 0), 7), at=at, moves=which, detail=0.4)
 part("tread_plates", "metal_aluminium", [box(0.0030, 0.560, 0.074, (0.6245 * k, -0.110, 0.428)) for k in SIDES], [move(rot(box(0.0030, 0.030, 0.0075), 40 if (i + j) % 2 else -40), 0.6268 * k, -0.366 + 0.0267 * i, 0.4085 + 0.0195 * j) for k in SIDES for i in range(20) for j in range(3)], detail=0.8)
 save()

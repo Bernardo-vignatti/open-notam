@@ -145,28 +145,28 @@ describe('the package', () => {
   beforeAll(async () => {
     mkdirSync(models); mkdirSync(join(out, 'PackageDefinitions'), { recursive: true })
     writeFileSync(project, readFileSync('package/PackageDefinitions/open-notam.xml'))
-    for (const title of ['OpenNOTAM_Cone', 'OpenNOTAM_Van', 'OpenNOTAM_Roller']) {
-      for (const [lod, side] of [200, 120, 20, 8].entries()) save(hill(side, title, lod > 1, title.endsWith('Roller') ? 'pane@drum' : 'pane'), `${title}_LOD${lod}`, models)
+    for (const title of ['OpenNOTAM_Cone', 'OpenNOTAM_Pickup', 'OpenNOTAM_Paver']) {
+      for (const [lod, side] of [200, 120, 20, 8].entries()) save(hill(side, title, lod > 1, title.endsWith('Paver') ? 'pane@drum' : 'pane'), `${title}_LOD${lod}`, models)
       const picture = (size: number) => sharp({ create: { width: size, height: size, channels: 3, background: 'orange' } }).png()
       // Seen on the left half, and black under the rest.
       const glass = sharp(Buffer.from(Array.from({ length: 1024 * 1024 }, (_, i) => (i % 1024 < 512 ? [200, 100, 50, 255] : [0, 0, 0, 0])).flat()), { raw: { width: 1024, height: 1024, channels: 4 } }).png()
       await Promise.all([picture(2048).toFile(join(models, `${title}_ALBEDO.png`)), picture(4096).toFile(join(models, `${title}_COMP.png`)), glass.toFile(join(models, `${title}_GLASS_ALBEDO.png`)), picture(32).toFile(join(models, `${title}_FAR_ALBEDO.png`))])
     }
-    // The pane is the glass of a lamp that flashes, and the van has headlights as well.
+    // The pane is the glass of a lamp that flashes, and the pickup has headlights as well.
     const lamps: Lamp[] = [{ part: 'lens', finish: 'lamp_beacon', low: [0, 0, 2.99], high: [1, 1, 3.01] }, { part: 'bulbs', finish: 'lamp_head', low: [-1, 0, 2], high: [-0.9, 0.1, 2.1] }]
-    writeFileSync(join(models, 'OpenNOTAM_Van_LAMPS.json'), JSON.stringify(lamps))
+    writeFileSync(join(models, 'OpenNOTAM_Pickup_LAMPS.json'), JSON.stringify(lamps))
     for (const lod of [0, 1, 2, 3]) {
-      const file = join(models, `OpenNOTAM_Van_LOD${lod}.gltf`), gltf = JSON.parse(readFileSync(file, 'utf8'))
+      const file = join(models, `OpenNOTAM_Pickup_LOD${lod}.gltf`), gltf = JSON.parse(readFileSync(file, 'utf8'))
       gltf.materials[1].emissiveTexture = { index: 0 }
       writeFileSync(file, JSON.stringify(gltf))
     }
     const moves: Moves = { seconds: 2, joints: [{ name: 'drum', parent: null, at: [0, 0, 3], turn: { times: [0, 1, 2], values: [0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, -1] } }] }
-    writeFileSync(join(models, 'OpenNOTAM_Roller_MOVES.json'), JSON.stringify(moves))
-    run('cone', 'van', 'roller')
+    writeFileSync(join(models, 'OpenNOTAM_Paver_MOVES.json'), JSON.stringify(moves))
+    run('cone', 'pickup', 'paver')
   }, 60_000)
 
   it('has the lights in every version, and the glass of those that flash in a piece that glows with them', () => {
-    const dir = join(objects, 'OpenNOTAM_Van'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Van.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
+    const dir = join(objects, 'OpenNOTAM_Pickup'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Pickup.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
     for (const { nodes } of files) expect(nodes.filter((n: { extensions?: object }) => n.extensions && 'ASOBO_macro_light' in n.extensions).map((n: { name: string }) => n.name)).toEqual(['light_0', 'light_1'])
     expect(files[0].scenes[0].nodes.map((n: number) => files[0].nodes[n].name)).toEqual(['hill', 'flash_0', 'light_0', 'light_1'])
     expect(xml).toMatch(/<Component ID="Flash_0" Node="flash_0">/)
@@ -175,7 +175,7 @@ describe('the package', () => {
   })
 
   it('has the same animation in every version of a machine, and has it start by itself', () => {
-    const dir = join(objects, 'OpenNOTAM_Roller'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Roller.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
+    const dir = join(objects, 'OpenNOTAM_Paver'), xml = readFileSync(join(dir, 'model/OpenNOTAM_Paver.xml'), 'utf8'), files = [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(dir, 'model', file), 'utf8')))
     expect(xml).toMatch(/<\/LODS>\r\n\t<Animation name="work" guid="[0-9a-f-]{36}" type="Standard" typeParam="AutoPlay,Random"\/>/)
     for (const { nodes, scenes, animations } of files) {
       expect(scenes[0].nodes.map((n: number) => nodes[n].name)).toEqual(['hill', 'drum'])
@@ -183,17 +183,36 @@ describe('the package', () => {
       expect(animations).toHaveLength(1)
     }
     expect(readFileSync(join(dir, 'sim.cfg'), 'utf8')).toContain('\r\nDistanceToNotAnimate=5000\r\n')
-    for (const still of ['Cone', 'Van']) expect(readFileSync(join(objects, `OpenNOTAM_${still}/model/OpenNOTAM_${still}.xml`), 'utf8')).not.toContain('<Animation')
+    for (const still of ['Cone', 'Pickup']) expect(readFileSync(join(objects, `OpenNOTAM_${still}/model/OpenNOTAM_${still}.xml`), 'utf8')).not.toContain('<Animation')
+  })
+
+  it('has a model of its own for each thing that it does, with the same pictures', () => {
+    const car = join(objects, 'OpenNOTAM_Pickup'), read = (folder: string, title: string) => { const xml = readFileSync(join(car, folder, `${title}.xml`), 'utf8'); return { xml, files: [...xml.matchAll(/ModelFile="(.+?)"/g)].map(([, file]) => JSON.parse(readFileSync(join(car, folder, file), 'utf8'))), sizes: [...xml.matchAll(/minSize="([\d.]+)"/g)].map(([, size]) => Number(size)) } }
+    expect([...readFileSync(join(car, 'sim.cfg'), 'utf8').matchAll(/\[fltsim\.(\d)\]\r\ntitle=(\w+)\r\nmodel="(\w*)"\r\ntexture=""/g)].map((m) => m.slice(1))).toEqual([['0', 'OpenNOTAM_Pickup', ''], ['1', 'OpenNOTAM_Pickup_Rounds', 'rounds'], ['2', 'OpenNOTAM_Pickup_Off', 'off']])
+    const always = read('model', 'OpenNOTAM_Pickup'), goes = read('model.rounds', 'OpenNOTAM_Pickup_Rounds'), off = read('model.off', 'OpenNOTAM_Pickup_Off')
+    // On the clock of the simulator, with the lamps going.
+    expect(goes.xml).toMatch(/<Behaviors>\r\n\t\t<Component ID="Work">\r\n\t\t\t<Animation Name="work" Guid="\{[0-9a-f-]{36}\}" Length="100" Type="Sim" TypeParam="AutoPlay">\r\n\t\t\t\t<Parameter>\r\n\t\t\t\t\t<Code>\(E:SIMULATION TIME, second\) 108 % 108 \/ 100 \*<\/Code>/)
+    expect(goes.xml.match(/<Behaviors>/g)).toHaveLength(1)
+    expect(goes.xml).toContain('Node="flash_0"')
+    for (const { nodes, scenes, animations } of goes.files) { expect(scenes[0].nodes.map((n: number) => nodes[n].name)).toEqual(['way']); expect(animations[0].channels.map((c: { target: { path: string } }) => c.target.path)).toEqual(['translation']) }
+    // It takes more room, and would change version and go out of sight too soon.
+    expect(goes.sizes[0]).toBeGreaterThan(always.sizes[0] * 1.02)
+    expect(off.sizes).toEqual(always.sizes)
+    // Parked, with its lamps out.
+    expect(off.xml).not.toMatch(/Behaviors|Animation/)
+    for (const { nodes, materials } of off.files) { expect(nodes.every((n: { name: string; extensions?: object }) => !n.name.startsWith('flash_') && !('ASOBO_macro_light' in (n.extensions ?? {})))).toBe(true); expect(materials.every((m: { emissiveTexture?: object }) => !m.emissiveTexture)).toBe(true) }
+    const asked = (g: { images: { uri: string }[] }) => g.images.map((i) => i.uri)
+    expect(new Set([...goes.files, ...off.files].flatMap(asked))).toEqual(new Set(always.files.flatMap(asked)))
   })
 
   it('passes the strict make-believe package tool', () => {
     mkdirSync(join(out, 'PackageSources/modules'), { recursive: true }); writeFileSync(join(out, 'PackageSources/modules/OpenNOTAM.wasm'), 'x')
     for (const from of ['PackageSources', 'open-notam.xml']) cpSync(join('package', from), join(out, from), { recursive: true })
-    expect(execFileSync(process.execPath, [resolve('src/sim/tool.mjs'), 'open-notam.xml'], { cwd: out, encoding: 'utf8' })).toContain('3 objects')
+    expect(execFileSync(process.execPath, [resolve('src/sim/tool.mjs'), 'open-notam.xml'], { cwd: out, encoding: 'utf8' })).toContain('5 objects')
   })
 
   it('has a folder for each object, with what MSFS expects and nothing else', () => {
-    expect(readdirSync(objects).sort()).toEqual(['OpenNOTAM_Cone', 'OpenNOTAM_Roller', 'OpenNOTAM_Van'])
+    expect(readdirSync(objects).sort()).toEqual(['OpenNOTAM_Cone', 'OpenNOTAM_Paver', 'OpenNOTAM_Pickup'])
     const cone = join(objects, 'OpenNOTAM_Cone')
     expect(readdirSync(cone).sort()).toEqual(['model', 'sim.cfg', 'texture'])
     expect(readFileSync(join(cone, 'sim.cfg'), 'utf8')).toMatch(/\[fltsim\.0\]\r\ntitle=OpenNOTAM_Cone\r\n[\s\S]*\[General\]\r\ncategory=StaticObject\r\n/)
@@ -201,7 +220,7 @@ describe('the package', () => {
   })
 
   it('lists the versions from the most detailed to the simplest, each within the limit', () => {
-    const model = join(objects, 'OpenNOTAM_Van/model'), xml = readFileSync(join(model, 'OpenNOTAM_Van.xml'), 'utf8')
+    const model = join(objects, 'OpenNOTAM_Pickup/model'), xml = readFileSync(join(model, 'OpenNOTAM_Pickup.xml'), 'utf8')
     const versions = [...xml.matchAll(/<LOD minSize="([\d.]+)" ModelFile="(.+?)"\/>/g)].map(([, size, file]) => ({ size: Number(size) / 100, vertices: verticesOf(readModel(join(model, file))) }))
     expect(versions.length).toBeGreaterThan(4)
     versions.forEach(({ size, vertices }, i) => {
@@ -213,13 +232,13 @@ describe('the package', () => {
   })
 
   it('has every picture the models ask for, and no other', async () => {
-    const van = join(objects, 'OpenNOTAM_Van'), asked = new Set(readdirSync(join(van, 'model')).filter((f) => f.endsWith('.gltf')).flatMap((f) => readModel(join(van, 'model', f)).gltf.images!.map((i) => i.uri)))
-    for (const uri of asked) expect(existsSync(join(van, 'model', uri)), uri).toBe(true)
-    expect(readdirSync(join(van, 'texture')).sort()).toEqual([...asked].map((uri) => uri.replace('../texture/', '')).sort())
-    const width = async (name: string) => (await sharp(join(van, 'texture', name)).metadata()).width
-    expect(await Promise.all(['OpenNOTAM_Van_ALBEDO.png', 'OpenNOTAM_Van_COMP.png', 'OpenNOTAM_Van_SMALL_ALBEDO.png', 'OpenNOTAM_Van_SMALL_GLASS_ALBEDO.png', 'OpenNOTAM_Van_FAR_ALBEDO.png'].map(width))).toEqual([2048, 2048, 512, 256, 32])
+    const car = join(objects, 'OpenNOTAM_Pickup'), asked = new Set(readdirSync(join(car, 'model')).filter((f) => f.endsWith('.gltf')).flatMap((f) => readModel(join(car, 'model', f)).gltf.images!.map((i) => i.uri)))
+    for (const uri of asked) expect(existsSync(join(car, 'model', uri)), uri).toBe(true)
+    expect(readdirSync(join(car, 'texture')).sort()).toEqual([...asked].map((uri) => uri.replace('../texture/', '')).sort())
+    const width = async (name: string) => (await sharp(join(car, 'texture', name)).metadata()).width
+    expect(await Promise.all(['OpenNOTAM_Pickup_ALBEDO.png', 'OpenNOTAM_Pickup_COMP.png', 'OpenNOTAM_Pickup_SMALL_ALBEDO.png', 'OpenNOTAM_Pickup_SMALL_GLASS_ALBEDO.png', 'OpenNOTAM_Pickup_FAR_ALBEDO.png'].map(width))).toEqual([2048, 2048, 512, 256, 32])
     // What is transparent keeps its colour, or a dark line would show around it.
-    const glass = await sharp(join(van, 'texture/OpenNOTAM_Van_SMALL_GLASS_ALBEDO.png')).raw().toBuffer()
+    const glass = await sharp(join(car, 'texture/OpenNOTAM_Pickup_SMALL_GLASS_ALBEDO.png')).raw().toBuffer()
     expect([...glass.subarray(0, 4), ...glass.subarray(255 * 4, 256 * 4)]).toEqual([200, 100, 50, 255, 200, 100, 50, 0])
   })
 

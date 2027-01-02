@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ANSWER, ASK, ModuleLink } from '../src/panel/module.ts'
-import { Engine, TITLES } from '../src/shared/engine.ts'
+import { Engine, MODELS, TITLES } from '../src/shared/engine.ts'
 import { BLOCKS, buildAirport, definition, noRows, type Rows } from '../src/shared/facility.ts'
 import type { Link } from '../src/shared/types.ts'
 import { ModuleHost } from '../src/sim/host.ts'
@@ -19,7 +19,7 @@ describe.skipIf(!existsSync(FILE))('the module inside MSFS', () => {
   })
   async function start(given: World = world) {
     const heard: Answer[] = [], ears: ((text: string) => void)[] = [(text) => heard.push(...(JSON.parse(text.replace(/\0$/, '')) as Answer[]))]
-    const host = await new ModuleHost({ titles: Object.values(TITLES), world: given, hear: (event, text) => { expect(event).toBe(ANSWER); for (const ear of ears) ear(text) } }).load(readFileSync(FILE))
+    const host = await new ModuleHost({ titles: MODELS, world: given, hear: (event, text) => { expect(event).toBe(ANSWER); for (const ear of ears) ear(text) } }).load(readFileSync(FILE))
     hosts.push(host)
     const frames = (n = 1) => { while (n--) host.frame() }
     /** What it answers to some asks, in the order of the asks. */

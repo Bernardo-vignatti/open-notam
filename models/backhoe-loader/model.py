@@ -94,7 +94,7 @@ if LOD:
 # --- The hoe digs behind, turns to the right of the machine, opens its bucket there, and comes back.
 # At each moment: how far back the hinge of its bucket is, how high its lowest point, how far it is curled, and how far the hoe is turned.
 EVERY = 15.0
-way = smoothly(EVERY, (0.0, 5.35, 0.02, -36, 0), (3.2, 4.10, -0.02, 14, 0), (4.4, 3.90, 0.35, 56, 2), (5.8, 4.00, 1.1, 64, 18), (7.5, 4.60, 1.5, 58, 50), (8.1, 4.70, 1.5, 50, 52), (9.4, 4.75, 1.5, -46, 52), (10.1, 4.75, 1.5, -48, 51), (12.5, 5.10, 0.8, -40, 8), (13.9, 5.40, 0.30, -36, 0))
+way = smoothly(EVERY, (0.0, 5.35, -0.08, -36, 0), (1.7, 4.80, -0.40, -12, 0), (3.2, 4.15, -0.24, 14, 0), (4.4, 3.90, 0.35, 56, 2), (5.8, 4.00, 1.1, 64, 18), (7.5, 4.60, 1.5, 58, 50), (8.1, 4.70, 1.5, 50, 52), (9.4, 4.75, 1.5, -46, 52), (10.1, 4.75, 1.5, -48, 51), (12.5, 5.10, 0.8, -40, 8), (13.9, 5.40, 0.30, -36, 0))
 RIMS = shell + [(-0.345, -0.858)]
 rams = {name: Ram(*ends) for name, ends in RAMS.items()}
 KING = (0, 1.80, 0.70)
@@ -124,7 +124,7 @@ loads = {name: Load(lambda t: dig(t)["scoop"], MOUTH, (0, H2[0] - 0.45, H2[1] - 
 moving(EVERY, dict(king=(None, KING), boom=("king", (0, *H0)), dipper=("boom", (0, *H1)), scoop=("dipper", (0, *H2)), lever=("dipper", (0, *ROCK)), link=("lever", (0, *LINK)), lift=("king", (0, *RAMS["lift"][0])), lift_rod=("lift", (0, *RAMS["lift"][1])),
                    crowd=("boom", (0, *RAMS["crowd"][0])), crowd_rod=("crowd", (0, *RAMS["crowd"][1])), curl=("dipper", (0, *RAMS["curl"][0])), curl_rod=("curl", (0, *LINK)), right=(None, (-0.415, 1.630, 0.72)), right_rod=("right", (-0.185, 1.870, 0.72)), left=(None, (0.415, 1.630, 0.72)), left_rod=("left", (0.185, 1.870, 0.72)),
                    soil=(None, (0, *H2)), clods=(None, (0, *H2))),
-       lambda t: {**dig(t), **{name: load(t) for name, load in loads.items()}}, under=loads)
+       lambda t: {**dig(t), **{name: load(t) for name, load in loads.items()}}, under=(*loads, "scoop"))
 bends = [slant(led(here["boom"], H1), led(here["dipper"], H2)) - slant(led(here["boom"], H0), led(here["boom"], H1)) for here in ({k: about(KING, "Z", -way(t)[3]) @ m for k, m in dig(t).items()} for t in np.linspace(0, EVERY, 90))]
 bends = [(b + 180) % 360 - 180 for b in bends]
 

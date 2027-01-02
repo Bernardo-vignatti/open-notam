@@ -10,7 +10,7 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="A runway being resurfaced: a tipper raises its body into the paver, a sweeper cleans the strip, a milling machine fills the next lorry, a roller goes back and forth and people work around them"><br><b>A site at work</b><br>Excavators dig, tippers feed the paver, rollers go back and forth, and people dig, measure, talk, signal and walk about.</td>
+<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="A runway being resurfaced: a tipper raises its body into the paver, a sweeper cleans the strip, a milling machine fills the next lorry, a roller goes back and forth and people work around them"><br><b>A site at work</b><br>The excavator fills a lorry while the other one tips, and then they swap. Rollers go back and forth, people dig, measure, signal and walk about, and what is not in use is parked with its lamps off.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones around a hole in a taxiway, with the operations car beside them"><br><b>Something in the way</b><br>A hole, cones around it and the airport's crew.</td>
@@ -24,7 +24,7 @@
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace"><br><b>Lights</b><br>Warning lamps work as the real ones do: a mirror that turns, a flash tube, LEDs in turns. Headlights come on at night.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron at the end of the day: pickup, airport cart, small loader, small excavator, paint truck, lorries, sweeper, concrete mixer, wheel loader, cranes and people"><br><b>54 models</b><br>All made for this project, with no brands. Others are on the way.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron at the end of the day: pickup, airport cart, small loader, small excavator, paint truck, lorries, sweeper, concrete mixer, wheel loader, cranes and people"><br><b>55 models</b><br>All made for this project, with no brands. Others are on the way.</td>
 </tr>
 </table>
 

@@ -1,8 +1,66 @@
 """The body of a tipper on the 6x4 lorry, and what is in it: of the one that is loaded, and of the one that tips. Metres, Z up, it drives to -Y."""
 from lorry import *
+from moves import about, carried, grown, moving, on, slid, smoothly
 
 FRONT, REAR = -1.24, 4.02
 HOLD = fillet([(-0.85, 1.215, 0.10), (0.85, 1.215, 0.10), (1.117, 1.51, 0.12), (1.162, 2.60), (-1.162, 2.60), (-1.117, 1.51, 0.12)], segs=4)  # the inside, across
+
+
+# --- How it is filled and emptied. The simulator never sees this as it is here: which part of it goes when is in src/shared/notam/acts.ts
+HINGE, TOP, LIP = (0, 4.00, 1.04), (0, 4.19, 2.515), (0, 4.02, 1.225)   # the body turns behind, and the gate above, and what it carries leaves at the edge
+MIDDLE = (0, 1.44, 1.22)                                                # where a heap in it starts
+FOOT, HEAD = (0.60, 1.066), (-0.75, 1.070)                              # its two rams, seen from the side: on the chassis, and under the body
+STAGES, RUNS = 2, 3                                                     # what a ram has inside, and lumps on their way down
+MOVES = dict(body=(None, HINGE), gate=("body", TOP), load=("body", LIP), ram=(None, (0, *FOOT))) | {f"stage{i}": ("ram", (0, *FOOT)) for i in range(1, STAGES + 1)} | {f"run{k}": (None, LIP) for k in range(RUNS)}
+
+
+def running(t, k, body, strong, each=1.0):
+    """A lump slides along the floor of the body, and then falls behind it."""
+    s = (t / each + k / RUNS) % 1
+    if strong < 0.05 or s > 0.97:
+        return slid(z=-4) @ grown(LIP, 0.02)
+    slide, edge = 0.60, 0.55                                            # metres along the floor, and how much of the time that takes
+    if s < edge:
+        return body @ slid(y=-slide * (1 - (s / edge) ** 1.6)) @ grown(LIP, strong * (0.55 + 0.45 * s / edge))
+    fall = (s - edge) / (1 - edge)
+    return slid(y=0.16 * fall, z=-0.42 * fall ** 1.7) @ body @ grown(LIP, strong)
+
+
+def tipping(t, a, left, about_=LIP, strong=0.0):
+    """Where everything is with the body a degrees up. left: how much of its load there is, a heap with its foot at about_. strong: how much of it runs out."""
+    body = about(HINGE, "X", -a)
+    head = on(body, HEAD)
+    ram = carried(FOOT, HEAD, FOOT, head)
+    more, long = (math.dist(FOOT, head) - math.dist(FOOT, HEAD)) / STAGES, math.dist(FOOT, HEAD)
+    here = dict(body=body, gate=body @ about(TOP, "X", 0.92 * a + 20 * strong), load=body @ grown(about_, left), ram=ram)
+    here |= {f"stage{i}": ram @ slid(y=(HEAD[0] - FOOT[0]) / long * more * i, z=(HEAD[1] - FOOT[1]) / long * more * i) for i in range(1, STAGES + 1)}
+    return here | {f"run{k}": running(t, k, body, strong) for k in range(RUNS)}
+
+
+def tips(wheels=None):
+    """It gets three buckets in the first 10 seconds. In the 20 after that its body goes up, all of it runs out, and the body comes down empty."""
+    every, wheels = 30, wheels or rolling()
+    angle = smoothly(every, (0, 0), (11, 0), (18, 36), (23.5, 38), (29.4, 0))
+    full = smoothly(every, (0, 0.02), (3.3, 0.60), (6.6, 0.82), (10, 1.0), (14.8, 1.0), (22.5, 0.02))
+
+    def pose(t):
+        a, left = angle(t)[0], full(t)[0]
+        return tipping(t, a, left, MIDDLE if t < 12 else LIP, float(smooth(np.float64(a), 20, 27)) * (left > 0.06) * (t < 23.5))
+
+    if not LOD:
+        moving(every, MOVES | wheels, pose, spins=wheels, under=[f"run{k}" for k in range(RUNS)])
+
+
+def runs(look, wide=0.66):
+    """What runs out."""
+    random.seed(12)
+    for k in range(RUNS):
+        far_ = wide + 0.05 * k
+        ridge = mound(lambda x, y: 0.15 * max(0.0, 1 - (abs(x) / far_) ** 2.4) * max(0.0, 1 - ((y + 0.16) / 0.22) ** 2) ** 0.7 + 0.5 * rough(x, y, 20 + k) + 0.004, np.linspace(-far_, far_, 20), np.linspace(-0.38, 0.06, 8), 0.0)  # noqa: B023
+        lumps = [move(ball(random.uniform(0.02, 0.05), segs=6), random.uniform(-far_, far_), random.uniform(-0.40, 0.10), random.uniform(0.02, 0.15)) for _ in range(13)]
+        place = lambda *many: [move(m, 0, LIP[1], LIP[2]) for m in each(many)]  # noqa: E731
+        part(f"runs{k}", look, place(outwards(ridge)), sharp=70, moves=f"run{k}", detail=0.5)
+        part(f"run_lumps{k}", look, place(*lumps), sharp=20, moves=f"run{k}", detail=0.4)
 
 
 def tipper_far(what="earth_rubble", load_on=None):
@@ -45,15 +103,18 @@ def tipper(gate_on=None):
     part("tarp", "fabric_tarp", [cyl(0.055, 5.10, "y", (1.215, 1.40, 2.535), 12)] + [torus(0.056, 0.007, (1.215, y, 2.535), "y", 12, 4) for y in (-0.7, 0.7, 2.1, 3.5)], detail=0.6)
 
 
-def ram_ahead():
-    """What lifts it, between the cab and the body."""
-    part("ram", "chrome_rod", [cyl(0.075, 0.50, "z", (0, -1.42, 2.10), 22)])
-    part("ram_barrel", "paint_orange", [cyl(0.125, 1.02, "z", (0, -1.42, 1.38), 26, 0.01), cyl(0.10, 0.12, "z", (0, -1.42, 1.92), 24, 0.008)])
-    part("ram_foot", "metal_black", [box(0.66, 0.20, 0.10, (0, -1.42, 0.86)), box(0.24, 0.14, 0.12, (0, -1.38, 2.38), 0.015)], detail=0.6)
+def rams():
+    """Two rams that grow out of one another, flat between the rails until they lift."""
+    lying = lambda r, a, b, edge=0.006: [cyl(r, abs(b - a), "y", (0.21 * k, (a + b) / 2, 1.068), 18, edge) for k in SIDES]  # noqa: E731
+    part("ram", "paint_dark", lying(0.064, 0.60, -0.60), moves="ram")
+    part("stage1", "chrome_rod", lying(0.052, 0.50, -0.66), moves="stage1")
+    part("stage2", "chrome_rod", lying(0.040, 0.44, -0.75), moves="stage2")
+    part("ram_ears", "metal_black", [box(0.60, 0.15, 0.09, (0, 0.665, 1.035), 0.01)], moves="")
+    part("ram_heads", "metal_black", [box(0.60, 0.07, 0.05, (0, -0.76, 1.120), 0.01)], moves="body")
 
 
-def heaped(what="earth_rubble", stones_of="earth_stone", count=48, pours=False):
-    """A heap that slides down to the walls, with stones of every size. pours: it goes down to the gate, where it runs out."""
+def heaped(what="earth_rubble", stones_of="earth_stone", count=48, hold=HOLD):
+    """A heap that slides down to the walls and to the gate, where it runs out, with stones of every size. hold: the inside of the body."""
     random.seed(7)
     nx, ny = 27, 58
 
@@ -62,16 +123,15 @@ def heaped(what="earth_rubble", stones_of="earth_stone", count=48, pours=False):
         ends = min(1, v / 0.30, (1 - v) / 0.24)
         base = 2.06 + 0.62 * max(0, ends) ** 0.8 * (1 - 0.62 * u ** 1.7) + 0.12 * math.sin(y * 2.1 + 0.6) * (1 - u)
         p = Vector((x, y, 0))
-        return base + 0.10 * noise.fractal(p * 1.6, 1, 2, 3) + 0.045 * abs(noise.fractal(p * 6.5 + Vector((3, 1, 0)), 1, 2, 3)) + 0.018 * noise.noise(p * 21) - (0.86 * float(smooth(np.float64(y), 2.2, 4.0)) if pours else 0)
+        return base + 0.10 * noise.fractal(p * 1.6, 1, 2, 3) + 0.045 * abs(noise.fractal(p * 6.5 + Vector((3, 1, 0)), 1, 2, 3)) + 0.018 * noise.noise(p * 21) - 0.86 * float(smooth(np.float64(y), 2.2, 4.0))
 
     xs, ys = np.linspace(-1.150, 1.150, nx), np.linspace(FRONT + 0.021, REAR + 0.075, ny)
     ground = [(x, y, heap(x, y)) for y in ys for x in xs]
     n = nx * ny
     faces = [[j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i] for j in range(ny - 1) for i in range(nx - 1)]
     rim = [i for i in range(nx)] + [j * nx + nx - 1 for j in range(1, ny)] + [(ny - 1) * nx + i for i in range(nx - 2, -1, -1)] + [j * nx for j in range(ny - 2, 0, -1)]
-    load = mesh(ground + [(ground[i][0], ground[i][1], 1.10 if pours else 1.95) for i in rim], faces + [[rim[a], rim[(a + 1) % len(rim)], n + (a + 1) % len(rim), n + a] for a in range(len(rim))] + [[n + a for a in range(len(rim))]])
-    if pours:
-        load = common(outwards(load), prism(offset(HOLD, -0.003), "y", FRONT + 0.021, REAR + 0.03))
+    load = mesh(ground + [(ground[i][0], ground[i][1], 1.10) for i in rim], faces + [[rim[a], rim[(a + 1) % len(rim)], n + (a + 1) % len(rim), n + a] for a in range(len(rim))] + [[n + a for a in range(len(rim))]])
+    load = common(outwards(load), prism(offset(hold, -0.003), "y", FRONT + 0.021, REAR + 0.03))
     part("load", what, outwards(load), sharp=70)
     top = BVHTree.FromPolygons([v.co for v in load.vertices], [p.vertices for p in load.polygons])
     stones = []

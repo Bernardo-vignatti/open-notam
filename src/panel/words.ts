@@ -80,7 +80,7 @@ export type Paint = 'x' | 'block' | 'crane' | 'machine' | 'crew' | 'dug'
 const PAINTS: [Exclude<Paint, 'machine'>, ObjectKind[]][] = [
   ['x', ['runway-x']], ['block', ['barrier', 'barricade', 'concrete-barrier', 'fence', 'cone', 'traffic-drum']], ['crane', ['crane', 'tower-crane']],
   ['crew', ['workers', 'workers-survey', 'workers-kneel', 'workers-rake', 'workers-guide', 'workers-talk', 'workers-walk']],
-  ['dug', ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'new-slab', 'trench', 'cable-cut', 'white-line', 'yellow-line']],
+  ['dug', ['cracks', 'pit', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'new-slab', 'trench', 'cable-cut', 'white-line', 'yellow-line']],
 ]
 /** What is in no other group is a machine, or its material. */
 export const paintOf = (kind: ObjectKind): Paint => PAINTS.find(([, kinds]) => kinds.includes(kind))?.[0] ?? 'machine'

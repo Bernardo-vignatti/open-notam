@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { lightsOf, turnsOf, withLights } from '../scripts/lights.ts'
 import { writeModel, type Model } from '../scripts/lods.ts'
-import { fewer, WORK, type Joint, type Moves } from '../scripts/moves.ts'
+import { busy, fewer, WORK, type Joint, type Moves } from '../scripts/moves.ts'
 
 const half = Math.SQRT1_2
 /** An arm that goes up a quarter of a turn in 2 s and down again, with a hand at its end that slides out, and soil that comes and goes. */
@@ -67,6 +67,9 @@ describe('a machine that moves', () => {
   it('moves in fewer pieces from afar: first without the soil, then with the small parts still', () => {
     expect(named(fewer(machine(), MOVES, 5))).toEqual(PARTS.map(([name]) => [name, 1]))
     expect(named(fewer(machine(), MOVES, 4))).toEqual([['body', 1], ['body_arm', 1], ['glass_arm', 1], ['body_hand', 1]])
+    // What does nothing goes with what carries it, and its light as well. Otherwise a light stays with its part in all of them.
+    const lit = (m: Model): Model => ({ ...m, gltf: { ...m.gltf, nodes: [...m.gltf.nodes, { name: 'light_0', joint: 'hand' }] } }), onOf = (m: Model) => m.gltf.nodes.at(-1)!.joint, quiet: Moves = { ...MOVES, joints: MOVES.joints.map((j): Joint => (j.name === 'hand' ? { name: j.name, parent: j.parent, at: j.at } : j)) }, calm = busy(lit(machine()), quiet)
+    expect([calm.moves.joints.some((j) => j.name === 'hand'), onOf(calm.model), onOf(fewer(lit(machine()), MOVES, 2))]).toEqual([false, MOVES.joints.find((j) => j.name === 'hand')!.parent, 'hand'])
     const three = fewer(machine(), MOVES, 3)
     expect(named(three)).toEqual([['body', 1], ['body_arm', 2], ['glass_arm', 1]])
     expect([...three.pieces[1].indices]).toEqual([0, 1, 2, 3, 4, 5])
@@ -124,6 +127,7 @@ describe('somebody who moves', () => {
   })
 
   it('moves the same in every version, and never falls apart', () => {
+    expect(busy(person(3), PERSON).moves).toBe(PERSON)
     expect(fewer(person(3), PERSON, 2).pieces.map((p) => p.indices.length / 3)).toEqual([3])
     expect(gltf.animations[0].channels.map((c: { target: { node: number; path: string } }) => `${gltf.nodes[c.target.node].name} ${c.target.path}`)).toEqual(['trunk translation', 'arm rotation'])
   })

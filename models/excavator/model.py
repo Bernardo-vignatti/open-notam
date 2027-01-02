@@ -88,10 +88,10 @@ if LOD:
         part("tracks", "metal_track", [box(0.60, 4.4, 0.92, (1.19 * k, 0, 0.46)) for k in SIDES], moves="")
     save()
 
-# --- It digs in front of it, turns to its left, opens the bucket over the lorry there, and comes back, high until it is past it.
+# --- It digs in front of it, in the hole that is there (pit or trench): below the ground nobody sees the bucket. It turns to its left, opens the bucket over the lorry there, and comes back, high until it is past it.
 # At each moment: how far ahead the hinge of the bucket is, how high its lowest point, how far it is curled, and where the house looks.
 EVERY = 18.0
-way = smoothly(EVERY, (0.0, 6.5, 0.02, -42, 0), (3.6, 4.75, -0.03, 12, 0), (5.0, 4.5, 0.45, 60, 2), (6.4, 4.8, 1.5, 70, 18), (8.8, 6.1, 3.05, 54, 66), (9.4, 6.3, 3.1, 46, 70), (10.9, 6.45, 3.1, -48, 70), (11.6, 6.45, 3.1, -52, 69), (13.3, 6.4, 3.1, -50, 33), (15.0, 6.3, 1.3, -46, 7), (16.5, 6.6, 0.45, -42, 0))
+way = smoothly(EVERY, (0.0, 6.5, -0.10, -42, 0), (1.9, 5.7, -0.58, -18, 0), (3.7, 4.8, -0.36, 16, 0), (5.1, 4.5, 0.45, 60, 2), (6.4, 4.8, 1.5, 70, 18), (8.8, 6.1, 3.05, 54, 66), (9.4, 6.3, 3.1, 46, 70), (10.9, 6.45, 3.1, -48, 70), (11.6, 6.45, 3.1, -52, 69), (13.3, 6.4, 3.1, -50, 33), (15.0, 6.3, 1.3, -46, 7), (16.5, 6.6, 0.45, -42, 0))
 RIMS = shell_out + [(0.545, -1.370)]
 lift, crowd, curl = Ram(G, H), Ram(C, A), Ram(Q, J)
 
@@ -117,7 +117,7 @@ loads = {name: Load(lambda t: dig(t)["bucket"], (0, 1, 0), (0, B[0] - 0.2, B[1] 
 pose = lambda t: {**dig(t), **{name: load(t) for name, load in loads.items()}}  # noqa: E731
 joints = dict(house=(None, (0, 0, 1)), boom=("house", (0, *F)), arm=("boom", (0, *T)), bucket=("arm", (0, *B)), rocker=("arm", (0, *L)), link=("rocker", (0, *J)), lift=("house", (0, *G)), lift_rod=("lift", (0, *H)),
               crowd=("boom", (0, *C)), crowd_rod=("crowd", (0, *A)), curl=("arm", (0, *Q)), curl_rod=("curl", (0, *J)), soil=(None, (0, *B)), clods=(None, (0, *B)), more_clods=(None, (0, *B)))
-moving(EVERY, joints, pose, under=loads)
+moving(EVERY, joints, pose, under=(*loads, "bucket"))
 bends = [slant(*(on(here["house"].inverted() @ here["arm"], p) for p in (T, B))) for here in (dig(EVERY * i / 90) for i in range(90))]
 
 random.seed(4)

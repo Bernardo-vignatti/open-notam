@@ -3,6 +3,7 @@
 # joined: beacon* *, strobe* *, led_* *, bar_a* *, bar_b* *, tread tyre, lamp_cover lamp_box, lamp_back lamp_box, frame frame, wheel wheel, disc disc, mirrors mirrors, fenders cab, dash wheel, door_bars panes, frame ram_foot, frame drum_r, frame drum, drum_r rim_in, stones stones, stones load, mirror_arms visor, springs springs, silencer silencer_arms, side_guard_arms side_guard_arms, wheel *, gauges* *, dials* *, needles* *, pedals *, gear* *, radio* *, door_rest *, seats seats, belts *, buckles *, glove *, grille_mesh grille_mesh, steps tanks, steps steps, hood hood, tank_straps tanks, stack_arms stack, stack_guard stack, visor cab, seals panes, engine_mounts frame, spring_pads springs, deck *, vats *, vat_* *, beads *, bead_* *, lines* *, house *, louvres *, posts *, canopy *, rails *, guns *, carriage *, castor* *, pointer *, pointer_* *, console *, screens *, op_* *, cones cones, cone_feet cones, cone_feet cone_feet, cone_tape cones, bar_* *, boards *, board_arms *, words *, skirt *
 from hood import *
 from bar import light_bar
+from moves import moving
 
 LOOK = "carpaint_white"
 DECK, AHEAD, BEHIND = 1.225, -1.330, 4.150     # the top of the deck, and where it begins and ends
@@ -21,6 +22,8 @@ if LOD:
         part("band", "paint_yellow", cyl(0.514, 0.34, "z", (0.600, -0.720, DECK + 0.80), 10))
     part("beacon", "lamp_beacon", box(1.15, 0.26, 0.08, (0, 3.330, ROOF + 0.10)) if near else prism([(3.20, ROOF + 0.04), (3.46, ROOF + 0.04), (3.33, ROOF + 0.16)], "x", -0.58, 0.58), sharp=60 if near else 180)
     save()
+
+moving(12, rolling(), lambda t: {}, spins=rolling())
 
 cab(LOOK, fine=False)
 chassis(fine=False)

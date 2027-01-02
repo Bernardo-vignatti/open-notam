@@ -141,7 +141,7 @@ for item in wanted:
     else:
         before = set(bpy.data.objects)
         path = name if name.endswith(".glb") else os.path.join(folder, f"OpenNOTAM_{name}_LOD{lod or 0}.gltf")
-        bpy.ops.import_scene.gltf(filepath=path)
+        bpy.ops.import_scene.gltf(filepath=path, disable_bone_shape=True)  # or there is a white ball at the feet of some people
         lamps = lights_in(path, set(bpy.data.objects) - before)
         for o in set(bpy.data.objects) - before - set(lamps):
             if lamps and o.name.startswith("flash_"):

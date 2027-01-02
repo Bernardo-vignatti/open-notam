@@ -158,15 +158,16 @@ export function withSpecks(model: Model, afar: Light[], glows: (material: number
 /**
  * Makes each of those pieces glow only when its light is on. The lights count from the moment the object appears,
  * so this does too: it keeps when it was first asked, and wants an answer at any distance (DistanceToNotAnimate in sim.cfg).
+ * It goes inside of the Behaviors of the model.
  */
 export function glowOf(turns: Turn[]): string[] {
   const number = (v: number) => String(Number(v.toFixed(4)))
-  return turns.length ? ['\t<Behaviors>', ...turns.flatMap(({ name, glow: { every, on, fade } }, i) => {
+  return turns.flatMap(({ name, glow: { every, on, fade } }, i) => {
     const now = '(E:SIMULATION TIME, second)'
     // Many digits, or glass and light would drift apart within an hour.
     const time = `(O:Since) 0 == if{ ${now} (>O:Since) } ${now} (O:Since) - ${Number(every.toFixed(8))} % sp0`
     const lit = on.map(([from, to]) => (fade ? `l0 ${number(from)} - ${fade} / 0 max 1 min ${number(to + fade)} l0 - ${fade} / 0 max 1 min *` : from ? `l0 ${number(from)} >= l0 ${number(to)} < and` : `l0 ${number(to)} <`))
     const code = `${time} ${lit.join(' ')}${' or'.repeat(lit.length - 1)}`
     return [`\t\t<Component ID="Flash_${i}" Node="${name}">`, '\t\t\t<EmissiveFactor>', '\t\t\t\t<Parameter>', `\t\t\t\t\t<Code>${code.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</Code>`, '\t\t\t\t</Parameter>', '\t\t\t</EmissiveFactor>', '\t\t</Component>']
-  }), '\t</Behaviors>'] : []
+  })
 }

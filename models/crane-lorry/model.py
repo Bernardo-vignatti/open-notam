@@ -113,7 +113,7 @@ hx, hz = C[0], point(OUTER, L2, -0.040)[1]
 carried_by("load")
 EVERY, HANGS = 24.0, (0, hx, hz)
 wave = lambda n, t: sin(360 * n * t / EVERY)  # noqa: E731
-moving(EVERY, dict(load=(None, HANGS)), lambda t: dict(load=about(HANGS, "Y", 1.5 * wave(9, t) * (0.7 + 0.3 * wave(1, t))) @ about(HANGS, "X", 0.7 * wave(8, t)) @ about(HANGS, "Z", 7 * wave(1, t) + 2.5 * wave(3, t))))
+moving(EVERY, dict(load=(None, HANGS), **rolling()), lambda t: dict(load=about(HANGS, "Y", 1.5 * wave(9, t) * (0.7 + 0.3 * wave(1, t))) @ about(HANGS, "X", 0.7 * wave(8, t)) @ about(HANGS, "Z", 7 * wave(1, t) + 2.5 * wave(3, t))), spins=rolling())
 part("hook", "metal_black", bevel(prism(hull((hx, hz), (hx, hz - 0.115), 0.036, 0.030), "x", -0.014, 0.014), (lambda *_: True, 0.004), segs=1), cyl(0.032, 0.055, "z", (0, hx, hz - 0.165), 18, 0.006), cyl(0.016, 0.05, "z", (0, hx, hz - 0.205), 12))
 curl = [(hx, hz - 0.21), (hx - 0.004, hz - 0.25), (hx - 0.045, hz - 0.285), (hx - 0.060, hz - 0.335), (hx - 0.035, hz - 0.385), (hx + 0.012, hz - 0.398), (hx + 0.052, hz - 0.370), (hx + 0.062, hz - 0.325)]
 part("hook_claw", "paint_yellow", bevel(prism(strip(curve(curl, 4), np.interp(np.linspace(0, 1, len(curve(curl, 4))), [0, 0.3, 0.7, 1], [0.034, 0.040, 0.050, 0.014])), "x", -0.016, 0.016), (lambda *_: True, 0.006), segs=1))

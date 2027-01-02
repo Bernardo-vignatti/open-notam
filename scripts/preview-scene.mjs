@@ -1,15 +1,16 @@
 // Pictures of what the app places for a notice, on a small make-believe airport and with the finished models.
 // Usage: npm run scene -- <out.png> <place> "<notice>" [hours|days|months] [eye x,y,z] [aim x,y,z] [lens]
-// STAGE=1 to 4 is how far the works are. TIMES, as in models/preview.py, has the machines move, each from a moment of its own.
-// MODELS is the folder they come from. Only those of the package have lights and movement: all of their `model` and `texture` folders in one.
+// STAGE=1 to 4 is how far the works are. TIMES, as in models/preview.py, has the machines move.
+// MODELS is the folder they come from: all of the `model`, `model.*` and `texture` folders of the package (npm run objects) in one `model` and one `texture`. Those have the lights, the movement and what goes about.
 // Needs the models in .models/msfs, and PYTHON with bpy (see models/README.md).
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { TITLES } from '../src/shared/engine.ts'
+import { modelOf } from '../src/shared/engine.ts'
 import { delta, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
+import { baseOf, doing } from '../src/shared/notam/acts.ts'
 import { planNotices } from '../src/shared/notam/plan.ts'
 import { readSites, worksIn } from '../src/shared/notam/works.ts'
 
@@ -57,8 +58,8 @@ if (!text) { console.error('Usage: npm run scene -- <out.png> <stands of the air
 const south = eye && Number(eye.split(',')[1]) > 500 ? 900 : 0, nearer = (spot) => { const [x, y, z] = spot.split(',').map(Number); return [x, y - south, z].join(',') }
 const plan = planNotices(airportWith(place === '-' ? [] : place.split(',')), readClosures(text).map((c) => ({ ...c, works: worksIn(text), lasts, stage: Number(STAGE) })), readSites(text).map((s) => ({ ...s, lasts })))
 for (const p of plan.problems) console.log(p.what, p.name)
-// In the pictures, a model with no turn faces south.
-const items = plan.objects.map((o, i) => { const { east, north } = delta(origin, o); return `${TITLES[o.kind].replace('OpenNOTAM_', '')}@${east.toFixed(2)},${(north - south).toFixed(2)},${Math.round(o.heading + 180) % 360},${((i * 3.7) % 19).toFixed(1)}` })
+// In the pictures, a model with no turn faces south. What keeps to the clock is where that says, and everything else starts at a moment of its own.
+const items = plan.objects.map((o, i) => { const { east, north } = delta(origin, baseOf(o)); return `${modelOf(o).replace('OpenNOTAM_', '')}@${east.toFixed(2)},${(north - south).toFixed(2)},${Math.round(o.heading + 180) % 360},${doing(o.kind, o.act) ? 0 : ((i * 3.7) % 19).toFixed(1)}` })
 console.log(items.join(' '))
 const file = join(mkdtempSync(join(tmpdir(), 'open-notam-')), 'ground.json')
 const { asphalt, lines, white, concrete } = ground(), moved = (all) => all.map(([a, b, c, d, thick]) => [a, b - south, c, d - south, thick])

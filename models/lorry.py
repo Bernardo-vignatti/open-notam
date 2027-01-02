@@ -223,8 +223,13 @@ def rear():
     part("chevron", "stripe_red_white", [box(0.80, 0.004, 0.105, (0.74 * k, 4.081, 0.56)) for k in SIDES])
 
 
+def rolling(axles=AXLES):
+    """The joints of its wheels: the front ones steer, each on its own, and both pairs behind only roll. Where it goes is not in the model, see src/shared/notam/acts.ts."""
+    return dict(wheel_l=(None, (1.065, axles[0], R)), wheel_r=(None, (-1.065, axles[0], R)), wheels_1=(None, (0, axles[1], R)), wheels_2=(None, (0, axles[2], R)))
+
+
 def wheels(fine=True, axles=AXLES):
-    """Singles in front and pairs behind."""
+    """Singles in front and pairs behind, on the joints of rolling()."""
     # --- Wheels: steel discs with hand holes, singles in front and pairs behind
     half = [(0, 0.520), (0.026, 0.520), (0.028, 0.508), (0.038, 0.508), (0.040, 0.520), (0.092, 0.517), (0.132, 0.508), (0.148, 0.490), (0.154, 0.450), (0.154, 0.395), (0.140, 0.330), (0.126, 0.300), (0.118, 0.288)]
     half = half if fine else [p for i, p in enumerate(half) if i not in (1, 2, 3, 6, 11)]  # without the groove in the middle
@@ -238,15 +243,17 @@ def wheels(fine=True, axles=AXLES):
     ringed = lambda x, r, n=10: [cyl(0.0165, 0.040, "x", (x, r * cos(360 * i / n), r * sin(360 * i / n)), 6 if fine else 5) for i in range(n)]  # noqa: E731
     at = lambda x, ys: [Matrix.Translation((k * x, w, R)) @ Matrix.Rotation(0 if k > 0 else math.pi, 4, "Z") for k in SIDES for w in ys]  # noqa: E731
     outer, inner = at(1.065, axles), at(0.725, axles[1:])
-    part("tyre", "rubber_tyre", tyre, at=outer, sharp=45)
-    part("tread", "rubber_tyre", lugs, at=outer, detail=0.6)
-    part("tyre_in", "rubber_tyre", turned([(-0.118, 0.288), (-0.154, 0.395), (-0.150, 0.485), (-0.125, 0.530), (0.125, 0.530), (0.150, 0.485), (0.154, 0.395), (0.118, 0.288)], round_), at=inner, sharp=45, detail=0.4)
-    part("rim_f", "metal_rim", cut(front_face, hand(0.232)), copy(barrel), at=at(1.065, axles[:1]))
-    part("rim_r", "metal_rim", cut(rear_face, hand(0.232)), copy(barrel), at=at(1.065, axles[1:]))
-    part("rim_in", "metal_rim", cyl(0.290, 0.20, "x", (0.0, 0, 0), 20), at=inner, detail=0.4)
-    part("hub_f", "metal_black", cyl(0.085, 0.05, "x", (0.125, 0, 0), 26, 0.012), at=at(1.065, axles[:1]))
-    part("hub_r", "metal_black", cyl(0.118, 0.16, "x", (0.0, 0, 0), 28, 0.018), cyl(0.060, 0.03, "x", (0.090, 0, 0), 20, 0.008), at=at(1.065, axles[1:]))
-    part("nut_f", "metal_zinc", ringed(0.118, 0.122), at=at(1.065, axles[:1]))
-    part("nut_r", "metal_zinc", ringed(-0.062, 0.148), at=at(1.065, axles[1:]))
-    part("drum", "metal_black", cyl(0.205, 0.17, "x", (-0.065, 0, 0), 24), at=at(1.065, axles[:1]), detail=0.4)
-    part("drum_r", "metal_black", cyl(0.205, 0.16, "x", (-0.12, 0, 0), 24), cyl(0.17, 0.17, "x", (0.155, 0, 0), 20), at=inner, detail=0.4)
+    each = lambda ys: [("wheel_l" if k > 0 else "wheel_r") if w < 0 else f"wheels_{axles.index(w)}" for k in SIDES for w in ys]  # noqa: E731
+    every, front, behind = each(axles), each(axles[:1]), each(axles[1:])
+    part("tyre", "rubber_tyre", tyre, at=outer, moves=every, sharp=45)
+    part("tread", "rubber_tyre", lugs, at=outer, moves=every, detail=0.6)
+    part("tyre_in", "rubber_tyre", turned([(-0.118, 0.288), (-0.154, 0.395), (-0.150, 0.485), (-0.125, 0.530), (0.125, 0.530), (0.150, 0.485), (0.154, 0.395), (0.118, 0.288)], round_), at=inner, moves=behind, sharp=45, detail=0.4)
+    part("rim_f", "metal_rim", cut(front_face, hand(0.232)), copy(barrel), at=at(1.065, axles[:1]), moves=front)
+    part("rim_r", "metal_rim", cut(rear_face, hand(0.232)), copy(barrel), at=at(1.065, axles[1:]), moves=behind)
+    part("rim_in", "metal_rim", cyl(0.290, 0.20, "x", (0.0, 0, 0), 20), at=inner, moves=behind, detail=0.4)
+    part("hub_f", "metal_black", cyl(0.085, 0.05, "x", (0.125, 0, 0), 26, 0.012), at=at(1.065, axles[:1]), moves=front)
+    part("hub_r", "metal_black", cyl(0.118, 0.16, "x", (0.0, 0, 0), 28, 0.018), cyl(0.060, 0.03, "x", (0.090, 0, 0), 20, 0.008), at=at(1.065, axles[1:]), moves=behind)
+    part("nut_f", "metal_zinc", ringed(0.118, 0.122), at=at(1.065, axles[:1]), moves=front)
+    part("nut_r", "metal_zinc", ringed(-0.062, 0.148), at=at(1.065, axles[1:]), moves=behind)
+    part("drum", "metal_black", cyl(0.205, 0.17, "x", (-0.065, 0, 0), 24), at=at(1.065, axles[:1]), moves=front, detail=0.4)
+    part("drum_r", "metal_black", cyl(0.205, 0.16, "x", (-0.12, 0, 0), 24), cyl(0.17, 0.17, "x", (0.155, 0, 0), 20), at=inner, moves=behind, detail=0.4)

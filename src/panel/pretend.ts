@@ -1,7 +1,7 @@
 // A make-believe MSFS for the panel, in the page itself: what its pages have, the module, and a plan. For the tests and the demonstration.
 import './old.ts'
 import { BLOCKS, type BlockName } from '../shared/facility.ts'
-import { TITLES } from '../shared/engine.ts'
+import { MODELS } from '../shared/engine.ts'
 import { ModuleHost } from '../sim/host.ts'
 import { world, type Row } from '../sim/world.ts'
 import { ANSWER, ASK } from './module.ts'
@@ -15,7 +15,7 @@ interface Simulator { ask(text: string): void; titles(): string[]; newFlight(): 
 const ears: Record<string, ((text: string) => void)[]> = {}, hear = (event: string, text: string) => (ears[event] ?? []).forEach((ear) => ear(text))
 
 async function compiled(): Promise<Simulator> {
-  const host = await new ModuleHost({ titles: Object.values(TITLES), hear }).load(Uint8Array.from(atob(MODULE), (c) => c.charCodeAt(0)))
+  const host = await new ModuleHost({ titles: MODELS, hear }).load(Uint8Array.from(atob(MODULE), (c) => c.charCodeAt(0)))
   setInterval(() => host.frame(), 16)
   setInterval(() => host.happen('1sec'), 1000)
   return { ask: (text) => host.call(ASK, text), titles: () => Array.from(host.objects.values(), (o) => o.title), newFlight: () => host.newFlight() }
@@ -33,7 +33,7 @@ function simple(): Simulator {
     if (ask === 'hello') return { id, flight }
     if (ask === 'airport') return { id, airport: world[icao] ? lists(world[icao]) : null }
     if (ask === 'place') {
-      if (Object.values(TITLES).indexOf(title) < 0) return { id, error: 'CREATE_OBJECT_FAILED' }
+      if (MODELS.indexOf(title) < 0) return { id, error: 'CREATE_OBJECT_FAILED' }
       objects.set(++next, title)
       return { id, object: next }
     }

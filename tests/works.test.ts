@@ -4,6 +4,8 @@ import { delta, distance, offset } from '../src/shared/geo.ts'
 import { readClosures } from '../src/shared/notam/closures.ts'
 import { onRunway, planNotices } from '../src/shared/notam/plan.ts'
 import { stageAt } from '../src/shared/notam/active.ts'
+import { actOf, doing, secondsOf } from '../src/shared/notam/acts.ts'
+import { propAt } from '../src/shared/notam/room.ts'
 import { aroundTower, standWork, workSite } from '../src/shared/notam/site.ts'
 import { FLAT, readPositions, readSites, roomOf, SIZE, SWEPT, UNDER, worksIn, type Prop } from '../src/shared/notam/works.ts'
 import type { Airport, Closure, Job, Notam, PlannedObject, Point, Stage, TaxiSegment } from '../src/shared/types.ts'
@@ -45,14 +47,34 @@ function overlap(a: Box, b: Box): boolean {
   })
 }
 /** Whether two models, seen from above, touch. Machines may stand on what is flat. */
-const touch = (a: Prop, b: Prop) => FLAT.includes(a.kind) === FLAT.includes(b.kind) && overlap({ ...a, ...roomOf(a.kind, b.kind) }, { ...b, ...roomOf(b.kind, a.kind) })
-/** What a machine goes over while it works. */
-const swept = (p: Prop): Box[] => (SWEPT[p.kind] ?? []).map(({ turn, from, to, side, about = 0 }) => { const h = (p.heading * Math.PI) / 180; return { ahead: p.ahead + about * Math.cos(h), right: p.right + about * Math.sin(h), heading: p.heading + turn, front: to, back: -from, side } })
+const touch = (a: Prop, b: Prop) => FLAT.includes(a.kind) === FLAT.includes(b.kind) && overlap({ ...a, ...roomOf(a, b.kind) }, { ...b, ...roomOf(b, a.kind) })
+/** What the arms of a machine go over while it works. */
+const armsOf = (p: Prop): Box[] => (SWEPT[p.kind] ?? []).map(({ turn, from, to, side, about = 0 }) => { const h = (p.heading * Math.PI) / 180; return { ahead: p.ahead + about * Math.cos(h), right: p.right + about * Math.sin(h), heading: p.heading + turn, front: to, back: -from, side } })
 const LOW = ['cone', 'barrier', 'concrete-barrier', 'fence', 'traffic-drum']
+/** And what they go over at a moment of the clock. Something parked does nothing, and what keeps to the clock only works when it is where it does. */
+const swept = (p: Prop, clock?: number): Box[] => {
+  const act = doing(p.kind, p.act)
+  if (!act) return actOf(p.kind, p.act) ? [] : armsOf(p)
+  const total = secondsOf(act), now = clock === undefined ? -1 : (clock + (act.ahead ?? 0)) % total
+  return act.work?.some(([from, to]) => now > from && now < to) ? armsOf(propAt(p, clock!)) : []
+}
+/** Moments of the clock that find every vehicle in many places of its way next to any other one. */
+const MOMENTS = Array.from({ length: 30 }, (_, i) => i * 137.3)
+const named = (a: Prop, b: Prop) => `${a.kind} ${a.ahead.toFixed(1)} and ${b.kind} ${b.ahead.toFixed(1)}`
+/** What touches what: as they stand, and with those that go about wherever they are by then. */
+const clashes = (props: Prop[]) => {
+  const goes = props.filter((p) => doing(p.kind, p.act)), stays = props.filter((p) => !doing(p.kind, p.act))
+  return [
+    ...stays.flatMap((a, i) => stays.slice(i + 1).filter((b) => touch(a, b)).map((b) => named(a, b))),
+    ...(goes.length ? MOMENTS : []).flatMap((clock) => { const now = goes.map((p) => propAt(p, clock)); return now.flatMap((a, i) => [...now.slice(i + 1), ...stays].filter((b) => Math.hypot(a.ahead - b.ahead, a.right - b.right) < 18 && touch(a, b)).map((b) => `${named(a, b)} at ${clock.toFixed(0)} s`)) }),
+  ]
+}
 /** Who or what a machine would hit at some moment, whatever each of them is doing. What closes the site is low, and a bucket passes over it. */
-const hit = (props: Prop[]) => props.flatMap((m) => swept(m).flatMap((box) => props.filter((o) => o !== m && !FLAT.includes(o.kind) && !UNDER[m.kind]?.includes(o.kind) && (m.kind === 'roller' || m.kind === 'wheel-loader' || !LOW.includes(o.kind))
-  && [{ ...o, ...SIZE[o.kind] }, ...swept(o)].some((b) => overlap(box, b))).map((o) => `${m.kind} ${m.ahead.toFixed(1)} at ${box.heading} and ${o.kind} ${o.ahead.toFixed(1)}`)))
-const clashes = (props: Prop[]) => props.flatMap((a, i) => props.slice(i + 1).filter((b) => touch(a, b)).map((b) => `${a.kind} ${a.ahead.toFixed(1)} and ${b.kind} ${b.ahead.toFixed(1)}`))
+const hit = (props: Prop[]) => (props.some((p) => doing(p.kind, p.act)) ? [undefined, ...MOMENTS] : [undefined]).flatMap((clock) => {
+  const now = clock === undefined ? props.filter((p) => !doing(p.kind, p.act)) : props.map((p) => propAt(p, clock))
+  return props.flatMap((m) => (clock !== undefined && !doing(m.kind, m.act) ? [] : swept(m, clock)).flatMap((box) => now.filter((o) => (o.kind !== m.kind || o.act !== m.act) && !FLAT.includes(o.kind) && !UNDER[m.kind]?.includes(o.kind) && (m.kind === 'roller' || m.kind === 'wheel-loader' || !LOW.includes(o.kind)) && Math.hypot(o.ahead - box.ahead, o.right - box.right) < 14
+    && [{ ...o, ...roomOf(o, o.kind) }, ...(doing(o.kind, o.act) ? [] : swept(o))].some((b) => overlap(box, b))).map((o) => `${m.kind} ${m.ahead.toFixed(1)} at ${box.heading} and ${o.kind} ${o.ahead.toFixed(1)}, ${clock ?? 'always'}`)))
+})
 const JOBS: Job[] = ['general', 'repair', 'slab', 'trench', 'lights', 'resurfacing', 'painting', 'cleaning']
 
 describe('a work site', () => {
@@ -66,12 +88,22 @@ describe('a work site', () => {
       for (const p of props) { expect(Math.abs(p.ahead), name).toBeLessThan(site.half); expect(Math.abs(p.right), name).toBeLessThanOrEqual(site.side) }
     }
   }, 20_000)
+  it.each(JOBS)('for %s leaves room around what drives, for who works there and for what is parked', (job) => {
+    // What fills, empties or waits for another one has to be next to it.
+    const PAIRS = [['tipping-truck', 'paver'], ['tipping-truck', 'milling-machine'], ['dump-truck', 'excavator'], ['hood-truck', 'excavator'], ['skid-steer', 'mini-excavator'], ['wheel-loader', 'pit'], ['concrete-mixer', 'new-slab']], LYING = /heap|pallets|pipes|drum/, ROOM = 0.7
+    for (const size of ['small', 'large'] as const) for (const width of [15, 23, 45]) for (const stage of [1, 2, 3, 4] as const) for (const words of ['taxiway B', 'runway 09/27']) {
+      const site = workSite(job, size, width, 'days', stage, words), props = [...site.front, ...site.stock].filter((p) => !FLAT.includes(p.kind) && !LOW.includes(p.kind) && !LYING.test(p.kind))
+      const near = MOMENTS.flatMap((clock) => { const now = props.map((p) => propAt(p, clock)); return now.flatMap((a, i) => (doing(a.kind, a.act)?.way.some(([, ...legs]) => legs.length) ? now : []).filter((b, j) => i !== j && Math.hypot(a.ahead - b.ahead, a.right - b.right) < 18 && !PAIRS.some((two) => two.includes(a.kind) && two.includes(b.kind))
+        && (([r]) => overlap({ ...a, front: r.front + ROOM, back: r.back + ROOM, side: r.side + ROOM }, { ...b, ...roomOf(b, a.kind) }))([roomOf(a, b.kind)])).map((b) => `${a.kind} ${a.act} by ${b.kind} ${b.act ?? ''} at ${clock.toFixed(0)} s`)) })
+      expect(near, `${size} ${width} ${stage} ${words}`).toEqual([])
+    }
+  }, 20_000)
   it('has its lights turned to who is working', () => {
-    const MACHINES = ['excavator', 'backhoe-loader', 'roller', 'paver', 'milling-machine', 'concrete-mixer', 'paint-truck', 'sweeper'], PEOPLE = ['workers', 'workers-kneel', 'workers-rake', 'workers-survey', 'workers-guide']
+    const MACHINES = ['excavator', 'backhoe-loader', 'roller', 'paver', 'milling-machine', 'concrete-mixer', 'paint-truck', 'sweeper', 'pit', 'cracks'], PEOPLE = ['workers', 'workers-kneel', 'workers-rake', 'workers-survey', 'workers-guide']
     const scenes = JOBS.flatMap((job) => [23, 45].flatMap((width) => ([1, 2, 3, 4] as const).flatMap((stage) => ['B', 'C', 'D'].map((name) => workSite(job, 'large', width, 'days', stage, name).front))))
     for (const props of [...scenes, standWork(24), standWork(24, 'days', 'slab')]) for (const light of props.filter((p) => p.kind === 'light-tower')) {
       // The nearest machine at work, or with none the nearest people. The lamps look ahead.
-      const near = (kinds: string[]) => props.filter((p) => kinds.includes(p.kind)).map((p) => ({ far: Math.hypot(p.ahead - light.ahead, p.right - light.right), turn: Math.abs(((Math.atan2(p.right - light.right, p.ahead - light.ahead) * 180 / Math.PI - light.heading + 540) % 360) - 180) })).filter((x) => x.far < 14).sort((a, b) => a.far - b.far)[0]
+      const near = (kinds: string[]) => props.filter((p) => kinds.includes(p.kind) && p.act !== 'off').map((p) => ({ far: Math.hypot(p.ahead - light.ahead, p.right - light.right), turn: Math.abs(((Math.atan2(p.right - light.right, p.ahead - light.ahead) * 180 / Math.PI - light.heading + 540) % 360) - 180) })).filter((x) => x.far < 14).sort((a, b) => a.far - b.far)[0]
       const lit = near(MACHINES) ?? near(PEOPLE)
       expect(lit).toBeDefined()
       expect(lit.turn).toBeLessThan(75)
@@ -106,27 +138,27 @@ describe('a work site', () => {
     expect([at('2027-03-01T02:00Z', '2027-03-01T09:00Z', '2027-03-01T03:00Z'), at('2027-03-01T02:00Z', null, '2027-08-01T03:00Z')]).toEqual([2, 2])
     const kinds = (job: Job, stage: Stage) => new Set(workSite(job, 'medium', 45, 'days', stage).front.map((p) => p.kind))
     expect([1, 2, 3, 4].map((n) => kinds('trench', n as Stage).has('trench'))).toEqual([false, true, true, false])
-    expect([1, 2, 3, 4].map((n) => workSite('resurfacing', 'medium', 45, 'days', n as Stage).front.filter((p) => p.kind === 'fresh-asphalt').length)).toEqual([0, 2, 5, 6])
+    expect([1, 2, 3, 4].map((n) => workSite('resurfacing', 'medium', 45, 'days', n as Stage).front.filter((p) => p.kind === 'fresh-asphalt').length)).toEqual([0, 3, 7, 9])
     expect([1, 2, 3, 4].map((n) => kinds('general', n as Stage).has('excavator'))).toEqual([false, true, false, false])
   })
   it('has the small machines where the work is small, and where it ends', () => {
-    const kinds = (job: Job, stage: Stage, size: 'small' | 'medium' | 'large') => { const s = workSite(job, size, 23, 'days', stage); return [...s.front, ...s.stock, ...s.support].map((p) => p.kind) }
-    expect(kinds('general', 2, 'small')).toEqual(expect.arrayContaining(['mini-excavator', 'pothole', 'skid-steer', 'soil-heap', 'hood-truck']))
+    const kinds = (job: Job, stage: Stage, size: 'small' | 'medium' | 'large') => { const s = workSite(job, size, 23, 'days', stage); return [...s.front, ...s.stock, ...s.support].filter((p) => p.act !== 'off').map((p) => p.kind) }
+    expect(kinds('general', 2, 'small')).toEqual(expect.arrayContaining(['mini-excavator', 'pothole', 'skid-steer', 'soil-heap']))
     expect(kinds('general', 2, 'small')).not.toContain('excavator')
     expect(kinds('general', 2, 'medium')).not.toContain('mini-excavator')
     expect(kinds('general', 4, 'small')).toEqual(expect.arrayContaining(['skid-steer', 'utility-cart']))
     // Lamp after lamp: by hand, with the mini excavator, by hand, with the hoe of a loader.
     expect(kinds('lights', 2, 'large').filter((k) => ['mini-excavator', 'backhoe-loader'].includes(k))).toEqual(['mini-excavator', 'backhoe-loader'])
     expect(kinds('repair', 2, 'large').filter((k) => k === 'utility-cart')).toHaveLength(1)
-    // The skid steer stops short of its heap, and its bucket, 5.7 m ahead of it at most, tips over it.
-    const { front } = workSite('general', 'small', 45, 'days', 2), at = (kind: string) => front.find((p) => p.kind === kind)!, [skid, heap] = [at('skid-steer'), at('soil-heap')]
+    // The skid steer stops short of its heap on the other side, and its bucket, 5.7 m ahead of it at most, tips over it.
+    const { front } = workSite('general', 'small', 45, 'days', 2), at = (kind: string) => front.find((p) => p.kind === kind && p.act !== 'small')!, [skid, heap] = [propAt(at('skid-steer'), 20), at('soil-heap')]
     const apart = Math.hypot(heap.ahead - skid.ahead, heap.right - skid.right)
-    expect(apart - 3.4).toBeGreaterThan(3.8)
-    expect(apart - 3.4).toBeLessThan(5)
+    expect(apart).toBeGreaterThan(5.7)
+    expect(apart).toBeLessThan(7)
   })
   it('resurfaces in the order of a real one: new asphalt, rollers, paver, lorry, milled surface, milling machine, lorry', () => {
-    const line = (stage: Stage) => workSite('resurfacing', 'medium', 45, 'days', stage).front.filter((p) => Math.abs(p.right) < 1.1), where = (stage: Stage, kind: string) => line(stage).filter((p) => p.kind === kind).map((p) => p.ahead)
-    const [fresh, milled, [paver], [mill], lorries, rollers] = ['fresh-asphalt', 'milled-strip', 'paver', 'milling-machine', 'dump-truck', 'roller'].map((kind) => where(2, kind)), [tipping] = where(2, 'tipping-truck'), joint = Math.max(...fresh) + 3
+    const line = (stage: Stage) => workSite('resurfacing', 'medium', 45, 'days', stage).front.filter((p) => Math.abs(p.right) < 1.1), where = (stage: Stage, kind: string, mill = false) => line(stage).filter((p) => p.kind === kind && (p.act === 'mill') === mill).map((p) => p.ahead)
+    const [fresh, milled, [paver], [mill], rollers] = ['fresh-asphalt', 'milled-strip', 'paver', 'milling-machine', 'roller'].map((kind) => where(2, kind)), lorries = where(2, 'tipping-truck', true), [tipping] = where(2, 'tipping-truck'), joint = Math.max(...fresh) + 3
     expect(Math.min(...milled) - 3).toBeCloseTo(joint)
     expect(Math.abs(paver - joint)).toBeLessThan(3)
     expect(Math.max(...rollers)).toBeLessThan(paver)
@@ -142,11 +174,14 @@ describe('a work site', () => {
   it('paints a line behind the lorry that does it, yellow on a taxiway and white on a runway, and the brooms come before', () => {
     const front = (stage: Stage, width = 45, size: 'small' | 'medium' | 'large' = 'medium') => workSite('painting', size, width, 'hours', stage).front, where = (props: Prop[], kind: string) => props.filter((p) => p.kind === kind)
     for (const [width, line, other] of [[45, 'white-line', 'yellow-line'], [23, 'yellow-line', 'white-line']] as const) for (const size of ['small', 'medium', 'large'] as const) {
-      const props = front(2, width, size), [truck] = where(props, 'paint-truck'), lines = where(props, line).sort((a, b) => b.ahead - a.ahead)
+      const all = front(2, width, size), trucks = where(all, 'paint-truck'), [truck] = trucks, props = size === 'large' ? all.slice(0, all.findLastIndex((p) => p.kind === 'sweeper')) : all, lines = where(props, line).sort((a, b) => b.ahead - a.ahead)
+      // A large one has a second lorry, that comes from the other end.
+      expect(trucks.map((p) => p.heading)).toEqual(size === 'large' ? [0, 180] : [0])
       expect(lines.length).toBeGreaterThan(1)
       expect(where(props, other)).toEqual([])
       // Each piece begins where the one before it ends, and the last one where the guns are: 4.4 m behind the middle of the lorry, 1.4 m to its right.
-      expect(truck.ahead - lines[0].ahead - 3).toBeCloseTo(4.5)
+      const ends = Math.max(...Array.from({ length: 84 }, (_, t) => propAt(truck, t).ahead))
+      expect([ends - lines[0].ahead - 3, truck.ahead - lines.at(-1)!.ahead + 3]).toEqual([expect.closeTo(4.5), expect.closeTo(4.5)])
       for (const [i, l] of lines.entries()) { expect(lines[0].ahead - l.ahead).toBeCloseTo(6 * i); expect(l.right - truck.right).toBeCloseTo(1.4); expect(l.heading).toBe(0) }
       // Nobody stands on what is wet.
       for (const p of props.filter((p) => !FLAT.includes(p.kind) && p.kind !== 'paint-truck')) expect(Math.abs(p.right - lines[0].right) - SIZE[p.kind].side > 0.3 || p.ahead > lines[0].ahead + 3, p.kind).toBe(true)
@@ -161,7 +196,7 @@ describe('a work site', () => {
     expect(sweepers('resurfacing', 2, 'large')).toBe(1)
   })
   it('is alive, whatever is being built: machines at work, and people who do something', () => {
-    const moves = readdirSync('models').filter((kind) => existsSync(`models/${kind}/model.py`) && /^ *(moving|alive)\(/m.test(readFileSync(`models/${kind}/model.py`, 'utf8')))
+    const moves = readdirSync('models').filter((kind) => existsSync(`models/${kind}/model.py`) && /^ *(moving|alive|tips)\(/m.test(readFileSync(`models/${kind}/model.py`, 'utf8')))
     expect(moves).toEqual(expect.arrayContaining(Object.keys(SWEPT)))
     for (const job of JOBS) for (const size of ['small', 'medium', 'large'] as const) for (const stage of [1, 2, 3, 4] as const) {
       const { front, stock } = workSite(job, size, 45, 'days', stage), alive = [...front, ...stock].filter((p) => moves.includes(p.kind))
@@ -200,7 +235,7 @@ describe('a work site', () => {
     const { objects, problems } = plan('RWY 09/27 CLSD DUE WIP', { ...airport, runways: [airport.runways[0], { ...airport.runways[1], ...offset(origin, 700, 900) }] })
     const site = onPavement(objects)
     expect(problems).toEqual([])
-    expect(objects.map((o) => o.kind)).toEqual(expect.arrayContaining(['excavator', 'dump-truck', 'roller', 'light-tower', 'workers', 'fence', 'cone', 'cracks', 'patch', 'arrow-board', 'wheel-loader', 'soil-heap', 'container', 'van']))
+    expect(objects.map((o) => o.kind)).toEqual(expect.arrayContaining(['excavator', 'dump-truck', 'roller', 'light-tower', 'workers', 'fence', 'cone', 'pit', 'patch', 'arrow-board', 'gravel-heap', 'soil-heap', 'container', 'van']))
     expect(site.length).toBeGreaterThan(30)
     for (const o of machines(objects)) {
       expect(Math.abs(onRunway(airport.runways[0], o).right)).toBeLessThan(22.5 + 10)
@@ -235,7 +270,7 @@ describe('a work site', () => {
     const whole = all(500).objects, short = all(whole.length - 1)
     expect(kindsOf(whole)).toContain('container')
     expect(kindsOf(short.objects)).not.toContain('container')
-    expect(kindsOf(short.objects)).toContain('wheel-loader')
+    expect(kindsOf(short.objects)).toContain('gravel-heap')
     expect(short.problems.map((p) => p.what)).toEqual(['too-many'])
     expect(kindsOf(all(20).objects).filter((k) => k !== 'runway-x' && k !== 'barrier')).toEqual([])
   })
