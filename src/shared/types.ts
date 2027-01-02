@@ -47,6 +47,10 @@ export type LinkState = 'searching' | 'connected'
 export interface Link {
   readonly state: LinkState
   readonly simulator: string
+  /** Where the aircraft of the person is. Nothing when that is not known. */
+  readonly aircraft?: Point | null
+  /** The objects that the simulator took away by itself since the last time somebody asked. */
+  gone?(): number[]
   /** When the simulator comes or goes. */
   on(event: 'state', listener: () => void): unknown
   start(): void
@@ -168,7 +172,7 @@ export interface NotamView {
 }
 
 /** A flight plan from SimBrief. */
-export interface Plan { airports: string[]; notams: Notam[] }
+export interface Plan { airports: string[]; where: Record<string, Point>; notams: Notam[] }
 
 export interface AppState {
   version: string
@@ -182,8 +186,12 @@ export interface AppState {
   /** What should be in the simulator now, and how much of it is. */
   objects: PlannedObject[]
   placed: number
+  /** The aircraft is too far from the airport for anything to be there. */
+  away: boolean
   /** The simulator refused an object: the models are not in the Community folder. */
   missingModels: boolean
+  /** It took some and refused others, as when the add-ons together have placed all that it allows. */
+  refused: boolean
   simbrief: {
     user: string
     status: 'off' | 'loading' | 'ok' | 'no-notams' | 'unknown-user' | 'failed'

@@ -1,4 +1,4 @@
-import type { Notam, Plan } from '../types.ts'
+import type { Notam, Plan, Point } from '../types.ts'
 import { parsePasted, parseTime } from './parse.ts'
 
 type Json = Record<string, unknown>
@@ -39,7 +39,12 @@ export function parsePlan(plan: Json): Plan {
   const stops = [plan.origin, plan.destination, ...list(plan.alternate), ...list(plan.takeoff_altn)].flatMap(list)
   const airports = [...new Set(stops.map((s) => text(s.icao_code)).filter((s) => /^[A-Z0-9]{3,4}$/.test(s)))]
   if (airports.length < 2) throw new Error('Not a SimBrief flight plan')
+  const where: Record<string, Point> = {}
+  for (const s of stops) {
+    const lat = parseFloat(text(s.pos_lat)), lon = parseFloat(text(s.pos_long))
+    if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) where[text(s.icao_code)] = { lat, lon }
+  }
   const all = [...stops.flatMap((s) => list(s.notam).flatMap((n) => notam(n, text(s.icao_code)))), ...list(list(plan.notams)[0]?.notamdrec).flatMap((n) => notam(n, ''))]
   // The same notice may be listed twice in the plan.
-  return { airports, notams: all.filter((n, i) => all.findIndex((x) => x.icao === n.icao && (x.id === n.id || x.text === n.text)) === i) }
+  return { airports, where, notams: all.filter((n, i) => all.findIndex((x) => x.icao === n.icao && (x.id === n.id || x.text === n.text)) === i) }
 }

@@ -1,9 +1,9 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
-import { alongRunway, delta, distance, offset } from '../geo.ts'
+import { alongRunway, delta, distance, offset, outside, within } from '../geo.ts'
 import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
 import { loosen } from './room.ts'
 import { aroundTower, standWork, workSite, type Size, type WorkSite } from './site.ts'
-import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, type Prop } from './works.ts'
+import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, SIZE, type Prop } from './works.ts'
 
 /** One barrier unit, and the room between units. Metres. */
 export const BARRIER = { length: 3, gap: 1 }
@@ -13,7 +13,7 @@ const BARRICADE = { length: 2.4, gap: 0.9 }
 const NARROW = 18
 /** From the edge of a runway to where aircraft hold. Nothing goes closer to a runway in use. */
 const HOLD = 40
-const same = (a: Point, b: Point) => distance(a, b) < 1
+const same = (a: Point, b: Point) => within(a, b, 1)
 
 export interface Plan { objects: PlannedObject[]; problems: Problem[] }
 
@@ -45,9 +45,12 @@ function row(centre: Point, facing: number, width: number, lasts: Lasts = 'days'
   })
 }
 
+/** No two objects that are further apart than this can touch. */
+const APART = 2 * Math.max(...Object.values(SIZE).map(({ front, back, side }) => Math.hypot(Math.max(front, back), side)))
+
 /** Whether two objects, seen from above, take the same place. Machines may stand on what is flat on the ground. */
 export function touching(a: PlannedObject, b: PlannedObject): boolean {
-  if (FLAT.includes(a.kind) !== FLAT.includes(b.kind)) return false
+  if (!within(a, b, APART) || FLAT.includes(a.kind) !== FLAT.includes(b.kind)) return false
   const corners = (o: PlannedObject, other: PlannedObject) => {
     const { front, back, side } = roomOf(o.kind, other.kind), { east, north } = delta(a, o), h = (o.heading * Math.PI) / 180
     return [[front, side], [front, -side], [-back, -side], [-back, side]].map(([f, s]) => [east + f * Math.sin(h) + s * Math.cos(h), north + f * Math.cos(h) - s * Math.sin(h)])
@@ -252,7 +255,7 @@ const CURVE = 130
 /** A row wherever something in use leads into these segments, past the crossing and its curves. */
 function entrances(airport: Airport, segments: TaxiSegment[], closedNames: Set<string>, lasts?: Lasts, done: Node[] = []): PlannedObject[][] {
   const closed = graph(segments), ours = new Set(segments), onIt = (p: Point) => closed.some((n) => same(n.at, p))
-  const near = (t: TaxiSegment) => closed.some((n) => Math.min(distance(n.at, t.from), distance(n.at, t.to)) < 400)
+  const near = (t: TaxiSegment) => closed.some((n) => within(n.at, t.from, 400) || within(n.at, t.to, 400))
   const inUse = airport.taxiways.filter((t) => !ours.has(t) && t.kind !== 'parking' && t.kind !== 'runway' && !closedNames.has(t.name.toUpperCase()) && near(t))
   const runwayAt = (p: Point) => airport.runways.find((r) => { const { ahead, right } = onRunway(r, p); return Math.abs(right) <= r.width / 2 + 5 && Math.abs(ahead) <= r.length / 2 + 30 })
   // The curves from what stays in use to the closed one: who takes them has to find the row too.
@@ -267,7 +270,7 @@ function entrances(airport: Airport, segments: TaxiSegment[], closedNames: Set<s
   }
   const through = inUse.filter((t) => !curves.has(t))
   /** From 0, in the way, to 1, where there is room for everybody. */
-  const room = (p: Point) => Math.min(1, ...ends.map((e) => (distance(e.at, p) + 0.5) / 9), ...through.map((t) => toSegment(p, t) / wing(t.width)), ...airport.runways.map((r) => (toRunway(p, r) + 0.5) / HOLD))
+  const room = (p: Point) => Math.min(1, ...ends.map((e) => (distance(e.at, p) + 0.5) / 9), ...through.map((t) => (outside(p, t.from, t.to, wing(t.width)) ? 1 : toSegment(p, t) / wing(t.width))), ...airport.runways.map((r) => (toRunway(p, r) + 0.5) / HOLD))
 
   const meets = (n: Node) => !!runwayAt(n.at) || through.some((t) => same(t.from, n.at) || same(t.to, n.at))
   /** Whether the closed one goes, that way, to the crossing that a curve comes from. */
@@ -307,6 +310,9 @@ function toSegment(p: Point, t: TaxiSegment): number {
   return distance(p, nearestOn(p, t))
 }
 
+/** Whether a point is further than this from the centre line of a taxiway. An airport has thousands of pieces, and most of them are far away. */
+const clearOf = (p: Point, t: TaxiSegment, metres: number) => outside(p, t.from, t.to, metres) || toSegment(p, t) > metres
+
 /** The point of a centre line closest to another. */
 function nearestOn(p: Point, t: TaxiSegment): Point {
   const a = delta(p, t.from), b = delta(p, t.to), east = b.east - a.east, north = b.north - a.north
@@ -335,7 +341,7 @@ function closeStand(airport: Airport, s: Stand, inUse: TaxiSegment[], lasts?: La
   const line = leadIn(airport, s), out = line && !same(line.from, s) ? bearing(s, line.from) : (s.heading + 180) % 360, a = (out * Math.PI) / 180
   for (let far = Math.min(s.radius, line ? distance(line.from, s) : Infinity); far >= 1; far -= 1) {
     const cones = row(offset(s, far * Math.sin(a), far * Math.cos(a)), out, Math.min(1.6 * s.radius, 14), lasts ?? 'hours')
-    if (cones.every((o) => inUse.every((t) => toSegment(o, t) > t.width / 2 + 5))) return cones
+    if (cones.every((o) => inUse.every((t) => clearOf(o, t, t.width / 2 + 5)))) return cones
   }
   return null
 }
@@ -442,7 +448,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     else say(c, 'in-the-way')
     if (c.works && cones && (repaired.get(c.source) ?? 0) < 3) {
       // Aircraft pass closer to a stand than to anything else, so only this much room.
-      const inside = build(standWork(s.radius, c.lasts, c.works, s.name), s, s.heading).filter((o) => openTaxiways.every((t) => toSegment(o, t) > t.width / 2 + 8) && !cones.some((x) => touching(x, o)))
+      const inside = build(standWork(s.radius, c.lasts, c.works, s.name), s, s.heading).filter((o) => openTaxiways.every((t) => clearOf(o, t, t.width / 2 + 8)) && !cones.some((x) => touching(x, o)))
       add(inside, c.source, 3)
       repaired.set(c.source, (repaired.get(c.source) ?? 0) + 1)
     }
@@ -451,7 +457,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
   // Then who works there. Machines keep away from all the pavement in use, and from everything placed before them.
   const openRunways = airport.runways.filter((r) => !runways.some(([, x]) => x === r))
   const free = (p: Point, radius: number, wing: number) =>
-    openRunways.every((r) => toRunway(p, r) > HOLD + radius) && openTaxiways.every((t) => toSegment(p, t) > t.width / 2 + wing + radius) && groups.every((g) => g.objects.every((o) => distance(o, p) > radius + 3))
+    openRunways.every((r) => toRunway(p, r) > HOLD + radius) && openTaxiways.every((t) => clearOf(p, t, t.width / 2 + wing + radius)) && groups.every((g) => g.objects.every((o) => distance(o, p) > radius + 3))
   /** What tells one place from another, for scenes that are not all alike. */
   const wordsOf = (p: Point) => `${p.lat.toFixed(4)} ${p.lon.toFixed(4)}`
   /** Cones around something in the way, and the operations car beside it. */
@@ -481,9 +487,9 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     }
     if (!closed) return tell('still-open')
     // What lies across a taxiway blocks it. The others stay in use.
-    const across = new Set(lanes.filter((t) => toSegment(at, t) < t.width / 2).map((t) => t.name)), others = openTaxiways.filter((t) => !across.has(t.name))
-    const clear = (o: Point, room: number) => others.every((t) => toSegment(o, t) > t.width / 2 + room) && openRunways.every((r) => toRunway(o, r) > HOLD)
-    const paved = (p: Point) => airport.taxiways.some((t) => toSegment(p, t) < t.width / 2) || airport.runways.some((r) => toRunway(p, r) === 0) || airport.stands.some((x) => distance(x, p) < x.radius)
+    const across = new Set(lanes.filter((t) => !clearOf(at, t, t.width / 2)).map((t) => t.name)), others = openTaxiways.filter((t) => !across.has(t.name))
+    const clear = (o: Point, room: number) => others.every((t) => clearOf(o, t, t.width / 2 + room)) && openRunways.every((r) => toRunway(o, r) > HOLD)
+    const paved = (p: Point) => airport.taxiways.some((t) => !clearOf(p, t, t.width / 2)) || airport.runways.some((r) => toRunway(p, r) === 0) || airport.stands.some((x) => distance(x, p) < x.radius)
     const placed = groups.flatMap((g) => g.objects), around = loosen((s.wide ? AROUND_AIRCRAFT : s.hole && paved(at) ? AROUND_HOLE : AROUND_SPOT).props.map((p) => [p.kind === 'pickup' ? { ...p, kind: car } : p]), wordsOf(at)).flat()
     const ways = [0, 180, 90, 270].map((turn) => build(around, at, heading + turn))
     const fits = ways.find((g) => g.every((o) => o.kind !== car || (paved(o) && clear(o, 4) && !placed.some((x) => touching(x, o)))))
@@ -520,10 +526,10 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
   }
   /** Whether all of a site, there, keeps away from what is in use and from everything placed before it, and is on the pavement. */
   const fits = (site: WorkSite, objects: PlannedObject[], at: Point, heading: number, own: TaxiSegment[], on: (p: Point) => boolean) => {
-    const reach = Math.hypot(site.half, site.side), near = openTaxiways.filter((t) => !own.includes(t) && toSegment(at, t) < t.width / 2 + 12 + reach)
-    return [-1, -0.5, 0, 0.5, 1].every((k) => on(build([{ kind: 'cone', ahead: k * site.half, right: 0, heading: 0 }], at, heading)[0]))
-      && objects.every((o) => openRunways.every((r) => toRunway(o, r) > HOLD) && near.every((t) => toSegment(o, t) > t.width / 2 + 12))
-      && groups.every((g) => g.objects.every((o) => { const p = seenFrom(at, heading, o); return Math.abs(p.ahead) > site.half + 4.5 || Math.abs(p.right) > site.side + 4.5 }))
+    if (![-1, -0.5, 0, 0.5, 1].every((k) => on(build([{ kind: 'cone', ahead: k * site.half, right: 0, heading: 0 }], at, heading)[0]))) return false
+    const reach = Math.hypot(site.half, site.side), near = openTaxiways.filter((t) => !clearOf(at, t, t.width / 2 + 12 + reach) && !own.includes(t)), around = Math.hypot(site.half + 4.5, site.side + 4.5)
+    return objects.every((o) => openRunways.every((r) => toRunway(o, r) > HOLD) && near.every((t) => clearOf(o, t, t.width / 2 + 12)))
+      && groups.every((g) => g.objects.every((o) => { if (!within(at, o, around)) return true; const p = seenFrom(at, heading, o); return Math.abs(p.ahead) > site.half + 4.5 || Math.abs(p.right) > site.side + 4.5 }))
   }
   const working = new Set<string | undefined>()
   /** The biggest site that fits, as near the first place as it goes. One for each notice, even when it closes more than one thing. */
@@ -539,7 +545,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
         working.add(c.source)
         // What serves the people stands on the grass, on whichever side has room.
         const beside = [1, -1].map((way) => build(site.support.map((p) => ({ ...p, right: way * (width / 2 + p.right), heading: way * p.heading })), at, heading)).find((g) => g.every((o) =>
-          openRunways.every((r) => toRunway(o, r) > HOLD) && airport.taxiways.every((t) => toSegment(o, t) > t.width / 2 + (openTaxiways.includes(t) ? 12 : 3)) && airport.stands.every((s) => distance(o, s) > s.radius)
+          openRunways.every((r) => toRunway(o, r) > HOLD) && airport.taxiways.every((t) => clearOf(o, t, t.width / 2 + 12) || (!openTaxiways.includes(t) && clearOf(o, t, t.width / 2 + 3))) && airport.stands.every((s) => distance(o, s) > s.radius)
           && !groups.some((x) => x.objects.some((y) => distance(o, y) < 6))))
         add(beside ?? [], c.source, 5)
         return
@@ -558,7 +564,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
   for (const c of taxiways) {
     const segments = segmentsOf(airport, c) ?? [], longest = segments.map((t) => ({ t, length: distance(t.from, t.to) })).sort((a, b) => b.length - a.length)
     const places = longest.flatMap(({ t }) => [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].map((k) => ({ at: mix(t.from, t.to, k), heading: bearing(t.from, t.to) })))
-    if (longest.length) work(c, c.lasts === 'hours' ? 'small' : 'medium', longest[0].t.width, places, (p) => segments.some((t) => toSegment(p, t) < t.width / 4), segments)
+    if (longest.length) work(c, c.lasts === 'hours' ? 'small' : 'medium', longest[0].t.width, places, (p) => segments.some((t) => !clearOf(p, t, t.width / 4)), segments)
   }
 
   // Whatever the notice, nothing stands on a runway that is in use. A runway closed in part keeps its own barriers.

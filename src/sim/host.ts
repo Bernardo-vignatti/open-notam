@@ -5,7 +5,7 @@ import { world as defaultWorld, type Row, type World } from './world.ts'
 export interface HostObject { title: string; lat: number; lon: number; heading: number; onGround: boolean }
 interface Options { titles: string[]; world?: World; hear(event: string, text: string): void }
 
-const RECV = { EXCEPTION: 1, EVENT: 4, OBJECT_ADDREMOVE: 5, FILENAME: 6, FRAME: 7, ASSIGNED: 12, FACILITY: 28, FACILITY_END: 29 }
+const RECV = { EXCEPTION: 1, EVENT: 4, OBJECT_ADDREMOVE: 5, FILENAME: 6, FRAME: 7, DATA: 8, ASSIGNED: 12, FACILITY: 28, FACILITY_END: 29 }
 const SIZE = { f64: 8, f32: 4, i32: 4, u32: 4, s32: 32 } as const
 const HANDLE = 77
 const EVENTS: Record<string, number> = { Frame: RECV.FRAME, PauseFrame: RECV.FRAME, '1sec': RECV.EVENT, FlightLoaded: RECV.FILENAME, SimStart: RECV.EVENT, ObjectRemoved: RECV.OBJECT_ADDREMOVE }
@@ -19,12 +19,16 @@ export class ModuleHost {
   /** Takes the requests and never answers, as when something is stuck. */
   deaf = false
   paused = false
+  /** Where the aircraft of the person is. The module hears of it every second. */
+  aircraft: { lat: number; lon: number } | null = null
   private readonly o: Options
   private readonly world: World
   private memory!: WebAssembly.Memory
   private x!: { malloc(size: number): number; free(at: number): void; module_init(): void; module_deinit(): void; __wasm_call_ctors(): void; __indirect_function_table: WebAssembly.Table }
   private readonly events = new Map<string, number>()
   readonly fields: string[] = []
+  private readonly variables: string[] = []
+  private follow: [request: number, definition: number] | null = null
   private readonly ears = new Map<string, [run: number, context: number]>()
   private dispatch: [run: number, context: number] | null = null
   private open = false
@@ -69,6 +73,7 @@ export class ModuleHost {
   }
 
   happen(name: keyof typeof EVENTS & string, data = 0) {
+    if (name === '1sec') this.tellPlace()
     const id = this.events.get(name)
     if (id === undefined) return
     const extra = { [RECV.FILENAME]: 264, [RECV.FRAME]: 8, [RECV.OBJECT_ADDREMOVE]: 4, [RECV.EVENT]: 0 }[EVENTS[name]]!
@@ -83,6 +88,12 @@ export class ModuleHost {
   }
 
   takeAway(id: number) { if (this.objects.delete(id)) this.happen('ObjectRemoved', id) }
+
+  private tellPlace() {
+    if (!this.follow || !this.aircraft) return
+    const values = new Float64Array([this.aircraft.lat, this.aircraft.lon]), [request, definition] = this.follow
+    this.tell(RECV.DATA, [request, 0, definition, 0, 1, 1, values.length], new Uint8Array(values.buffer))
+  }
 
   // --- What it gives the module
 
@@ -109,6 +120,18 @@ export class ModuleHost {
         need(handle, 'SubscribeToSystemEvent')
         if (!(s(name) in EVENTS)) this.complaints.push(`Unknown event ${s(name)}`)
         this.events.set(s(name), id)
+        return 0
+      },
+      SimConnect_AddToDataDefinition: (handle: bigint, _id: number, name: number, unit: number, type: number) => {
+        need(handle, 'AddToDataDefinition')
+        if (type !== 4) this.complaints.push('Only doubles are expected')
+        this.variables.push(`${s(name)} ${s(unit)}`)
+        return 0
+      },
+      SimConnect_RequestDataOnSimObject: (handle: bigint, request: number, definition: number, object: number, period: number) => {
+        need(handle, 'RequestDataOnSimObject')
+        if (object || period !== 4 || this.variables.join() !== 'PLANE LATITUDE degrees,PLANE LONGITUDE degrees') this.complaints.push('Only the place of the aircraft, once a second, is expected')
+        this.follow = [request, definition]
         return 0
       },
       SimConnect_AddToFacilityDefinition: (handle: bigint, _id: number, field: number) => { need(handle, 'AddToFacilityDefinition'); this.fields.push(s(field)); return 0 },

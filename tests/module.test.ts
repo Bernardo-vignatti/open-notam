@@ -9,7 +9,7 @@ import { ModuleHost } from '../src/sim/host.ts'
 import { world, type World } from '../src/sim/world.ts'
 
 const FILE = '.module/OpenNOTAM.wasm', NOW = Date.parse('2026-12-31T03:00Z')
-type Answer = { id: number; error?: string; flight?: number; object?: number; airport?: Record<string, (number | string)[][]> | null }
+type Answer = { id: number; error?: string; flight?: number; at?: [number, number]; gone?: number[]; object?: number; airport?: Record<string, (number | string)[][]> | null }
 
 describe.skipIf(!existsSync(FILE))('the module inside MSFS', () => {
   const hosts: ModuleHost[] = []
@@ -81,6 +81,22 @@ describe.skipIf(!existsSync(FILE))('the module inside MSFS', () => {
     // The simulator may also keep what was there.
     host.happen('FlightLoaded')
     expect(host.objects.size).toBe(0)
+  })
+
+  it('says where the aircraft is, and what the simulator took away by itself', async () => {
+    const { host, ask } = await start(), at = { lat: -23.4355561234, lon: 179.1234567891 }
+    expect(ask({ ask: 'hello' })).toEqual([{ id: 1, flight: 1 }])
+    host.aircraft = at
+    host.happen('1sec')
+    expect(ask({ ask: 'hello' })[0]).toEqual({ id: 1, flight: 1, at: [expect.closeTo(at.lat, 9), expect.closeTo(at.lon, 9)] })
+    const [one, two, three] = ask(cone, cone, cone).map((a) => a.object!)
+    ask({ ask: 'remove', object: one }) // the panel knows of this one
+    host.takeAway(two)
+    host.takeAway(three)
+    expect(ask({ ask: 'hello' })[0].gone).toEqual([two, three])
+    expect(ask({ ask: 'hello' })[0].gone).toBeUndefined()
+    host.newFlight()
+    expect(ask({ ask: 'hello' })[0]).toEqual({ id: 1, flight: expect.any(Number) }) // until it hears again
   })
 
   it('does not wait for ever, and lets nothing behind that came too late', async () => {

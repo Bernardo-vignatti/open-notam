@@ -7,6 +7,8 @@ export const pt: Record<string, string> = {
   'Waiting for the simulator': 'Esperando o simulador',
   'Waiting for the simulator. If this does not change after the flight loads, check that the whole Open-NOTAM folder is inside Community.': 'Esperando o simulador. Se isto não mudar depois que o voo carregar, confira se a pasta inteira do Open-NOTAM está dentro da Community.',
   'The simulator does not have the Open-NOTAM models. Check the Community folder.': 'O simulador não tem os modelos do Open-NOTAM. Confira a pasta Community.',
+  'The simulator refused some objects. Other add-ons may be using all the room there is. Choose fewer objects in Settings.': 'O simulador recusou alguns objetos. Outros add-ons podem estar usando todo o espaço que existe. Escolha menos objetos nos Ajustes.',
+  'The objects appear when you are within {n} km of {icao}.': 'Os objetos aparecem quando você está a até {n} km de {icao}.',
   'The simulator has no airport {icao}.': 'O simulador não tem o aeroporto {icao}.',
   'Could not read {icao}. Try again.': 'Não deu para ler {icao}. Tente de novo.',
   'Another airport (ICAO)': 'Outro aeroporto (ICAO)',

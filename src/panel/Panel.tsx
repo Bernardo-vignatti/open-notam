@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { limitOf, type Engine } from '../shared/engine.ts'
+import { limitOf, REACH, type Engine } from '../shared/engine.ts'
 import { t } from '../shared/i18n.ts'
 import type { Amount, AppState, Group } from '../shared/types.ts'
 import { AirportMap } from './Map.tsx'
@@ -86,13 +86,15 @@ function Today(props: Props & { state: AppState }) {
         {airport && (
           <AirportMap airport={airport} objects={objects} picked={picked} pick={(s) => setPicked(picked === s ? null : s)}>
             <p class="name">{airport.name}</p>
-            <p class="placed" role="status">{state.missingModels ? '' : placed < objects.length ? t('Placing {placed} of {total}', { placed, total: objects.length }) : objects.length === 1 ? t('1 object in the simulator') : t('{n} objects in the simulator', { n: objects.length })}</p>
+            <p class="placed" role="status">{state.missingModels || state.away ? '' : placed < objects.length ? t('Placing {placed} of {total}', { placed, total: objects.length }) : objects.length === 1 ? t('1 object in the simulator') : t('{n} objects in the simulator', { n: objects.length })}</p>
           </AirportMap>
         )}
       </div>
       <div class="scroll">
         {state.link !== 'connected' && <p class="alert">{t('Waiting for the simulator. If this does not change after the flight loads, check that the whole Open-NOTAM folder is inside Community.')}</p>}
         {state.missingModels && <p class="alert">{t('The simulator does not have the Open-NOTAM models. Check the Community folder.')}</p>}
+        {state.refused && <p class="alert">{t('The simulator refused some objects. Other add-ons may be using all the room there is. Choose fewer objects in Settings.')}</p>}
+        {state.away && objects.length > 0 && <p class="calm">{t('The objects appear when you are within {n} km of {icao}.', { n: REACH / 1000, icao: airport!.icao })}</p>}
         {state.error && <p class="alert">{trouble(state.error)}</p>}
         {airport && !fresh && state.notams.length > 0 && <Notices state={state} now={now()} picked={picked} pick={(s) => setPicked(picked === s ? null : s)} turn={turn} />}
         {airport && !fresh && !state.notams.length && <p class="calm">{t('No notices for {icao} in what you loaded.', { icao: airport.icao })}</p>}

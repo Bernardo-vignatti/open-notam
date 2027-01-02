@@ -1,10 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MsfsLink } from '../src/main/msfs/link.ts'
 import { Engine, TITLES } from '../src/shared/engine.ts'
 import { changesAt } from '../src/shared/notam/active.ts'
 import { parsePasted } from '../src/shared/notam/parse.ts'
 import { parsePlan, planAddress } from '../src/shared/notam/simbrief.ts'
+import { buildAirport, noRows, type Rows } from '../src/shared/facility.ts'
+import type { LinkState, Point } from '../src/shared/types.ts'
 import { FakeMsfs } from '../src/sim/server.ts'
+import { world } from '../src/sim/world.ts'
 
 const at = (s: string) => Date.parse(`${s}Z`)
 const CLOSED = `(F6028/26 NOTAMN
@@ -208,5 +211,95 @@ describe('SimBrief', () => {
     await engine.loadPlan('')
     expect(engine.state.simbrief).toEqual({ user: '', status: 'off', airports: [] })
     await until(() => sim.objects.size === 0)
+  })
+})
+
+describe('where the aircraft is', () => {
+  const FAR = { lat: -10, lon: -50 }, SBGR = { lat: -23.435556, lon: -46.473056 }, SBGL = { lat: -22.81, lon: -43.2506 }
+  /** A connection with an aircraft to fly, and some room for objects. */
+  function flying(aircraft: Point | null, room = Infinity) {
+    const objects = new Map<number, string>(), asked: string[] = []
+    let tell = () => {}, next = 1, gone: number[] = []
+    const link = {
+      state: 'searching' as LinkState, simulator: '', aircraft, objects, asked, room,
+      on: (_: string, listener: () => void) => { tell = listener }, start() { link.state = 'connected'; tell() }, stop() {},
+      gone: () => { const all = gone; gone = []; return all },
+      takeAway: (...ids: number[]) => { for (const id of ids) objects.delete(id); gone.push(...ids) },
+      airport: async (icao: string) => { asked.push(icao); return world[icao] ? buildAirport(icao, { ...noRows(), ...world[icao] } as Rows) : null },
+      place: async (title: string) => { if (objects.size >= link.room) throw new Error('CREATE_OBJECT_FAILED'); objects.set(next, title); return next++ },
+      remove: (id: number) => { objects.delete(id) },
+    }
+    return link
+  }
+  const plan = { origin: { icao_code: 'SBGR', pos_lat: '-23.435556', pos_long: '-46.473056' }, destination: { icao_code: 'SBGL', pos_lat: '-22.810000', pos_long: '-43.250600' } }
+  const notices = (...list: [string, string][]) => list.map(([icao, e], i) => `(A000${i + 1}/26 NOTAMN\nA) ${icao} B) 2612240000 C) PERM\nE) ${e})`).join('\n\n')
+  const begin = (link: ReturnType<typeof flying>) => { const e = new Engine({ link, version: '0', simbrief: async () => plan, now: () => at('2026-12-31T03:00') }); e.start(1e8); return e }
+  afterEach(() => vi.restoreAllMocks())
+  let e: Engine
+  beforeEach(async () => { await start(); e = engine })
+  afterEach(() => e.stop())
+
+  it('follows a flight from one airport to the other, with nothing placed on the way', async () => {
+    const link = flying(SBGR)
+    e = begin(link)
+    await e.paste(notices(['SBGR', 'RWY 10R/28L CLSD'], ['SBGL', 'RWY 10/28 CLSD']))
+    await e.loadPlan('pilot')
+    expect([e.state.airport?.icao, e.state.away]).toEqual(['SBGR', false])
+    expect(link.objects.size).toBe(e.state.objects.length)
+    link.aircraft = { lat: -23.34, lon: -46.47 } // still in sight
+    await e.tick()
+    expect(link.objects.size).toBeGreaterThan(10)
+    link.aircraft = FAR
+    await e.tick()
+    expect([e.state.airport?.icao, e.state.away, e.state.placed, link.objects.size]).toEqual(['SBGR', true, 0, 0])
+    expect(e.state.objects.length).toBeGreaterThan(10) // the map still shows them
+    link.aircraft = SBGL
+    await e.tick()
+    expect([e.state.airport?.icao, e.state.away]).toEqual(['SBGL', false])
+    expect(link.objects.size).toBe(e.state.objects.length)
+    expect(link.asked).toEqual(['SBGR', 'SBGL'])
+  })
+  it('asks the simulator once where the airports of pasted notices are', async () => {
+    const link = flying(SBGL)
+    e = begin(link)
+    await e.paste(notices(['SBGR', 'RWY 10R/28L CLSD'], ['SBGL', 'RWY 10/28 CLSD'], ['SBBS', 'AD CLSD']))
+    await e.tick()
+    expect(e.state.airport?.icao).toBe('SBGL')
+    await e.tick()
+    expect(link.asked.filter((icao) => icao === 'SBBS')).toHaveLength(1)
+  })
+  it('leaves open the airport that a person chose, until the next arrival', async () => {
+    const link = flying(SBGR)
+    e = begin(link)
+    await e.loadPlan('pilot')
+    await e.readAirport('SBGL')
+    await e.tick()
+    expect([e.state.airport?.icao, e.state.away]).toEqual(['SBGL', true])
+  })
+  it('puts back what the simulator took away by itself', async () => {
+    const link = flying(SBGR)
+    e = begin(link)
+    await e.paste(notices(['SBGR', 'RWY 10R/28L CLSD']))
+    const all = link.objects.size
+    link.takeAway(...[...link.objects.keys()].slice(0, 7))
+    await e.sync()
+    expect([link.objects.size, e.state.placed]).toEqual([all, all])
+  })
+  it('says when there is no more room, and goes on when there is', async () => {
+    const link = flying(SBGR, 15)
+    e = begin(link)
+    await e.paste(notices(['SBGR', 'RWY 10R/28L CLSD']))
+    expect(e.state).toMatchObject({ refused: true, missingModels: false, placed: 15 })
+    link.room = Infinity
+    await e.sync()
+    expect(e.state.refused).toBe(false)
+    expect(link.objects.size).toBe(e.state.objects.length)
+  })
+  it('works as before when nobody knows where it is', async () => {
+    const link = flying(null)
+    e = begin(link)
+    await e.paste(notices(['SBGR', 'RWY 10R/28L CLSD']))
+    expect(link.objects.size).toBe(e.state.objects.length)
+    expect(e.state.away).toBe(false)
   })
 })

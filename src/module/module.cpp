@@ -19,12 +19,13 @@
 // The header of the SDK has to agree with ours.
 static_assert(sizeof(HANDLE) == 8 && sizeof(DWORD) == 4);
 static_assert(offsetof(SIMCONNECT_RECV_FACILITY_DATA, ItemIndex) == 32 && offsetof(SIMCONNECT_RECV_FACILITY_DATA, Data) == 40);
+static_assert(offsetof(SIMCONNECT_RECV_SIMOBJECT_DATA, dwData) == 40);
 static_assert(offsetof(SIMCONNECT_DATA_INITPOSITION, OnGround) == 48 && sizeof(SIMCONNECT_DATA_INITPOSITION) == 56);
 
 namespace {
 constexpr char ASK[] = "OpenNOTAM.Ask", ANSWER[] = "OpenNOTAM.Answer";
 enum Event : DWORD { FRAME, PAUSED_FRAME, SECOND, FLIGHT_LOADED, SIM_START, OBJECT_REMOVED };
-constexpr DWORD DEFINITION = 1;
+constexpr DWORD DEFINITION = 1, AIRCRAFT = 2; // of an airport, and of where the aircraft is, which is also the number of that request
 
 // The same as BLOCKS in src/shared/facility.ts. MSFS packs the reply in the order it was asked.
 enum Type { F64, F32, I32, U32, S32 };
@@ -54,9 +55,12 @@ struct Module {
   HANDLE sim = 0;
   bool open = false, loading = false;
   int flight = 1;
-  DWORD request = 1;
+  DWORD request = 10;
+  /** Where the aircraft is, in degrees. */
+  double lat = 0, lon = 0;
+  bool known = false;
   std::vector<Waiting> airports, creating;
-  std::vector<DWORD> objects;
+  std::vector<DWORD> objects, gone; // gone: what the simulator took away by itself, until the panel hears of it
   Text out;
 };
 Module *m = nullptr;
@@ -166,6 +170,7 @@ DWORD packet() {
 void clear() {
   for (const DWORD object : m->objects) SimConnect_AIRemoveObject(m->sim, object, m->request++);
   m->objects.clear();
+  m->gone.clear();
   for (Waiting &w : m->creating) {
     if (!w.unwanted) fail(w.ask, "CLEARED");
     w.unwanted = true;
@@ -175,12 +180,20 @@ void clear() {
 /** The simulator may have taken everything away. The panel sees another number and starts again. */
 void newFlight() {
   clear();
+  m->known = false;
   m->flight++;
 }
 
 void obey(const Ask &a) {
   if (!m->open) return fail(a.id, "NO_SIMCONNECT");
-  if (a.what == "hello") return say(a.id, "\"flight\":" + number(m->flight));
+  if (a.what == "hello") {
+    Text answer = "\"flight\":" + number(m->flight);
+    if (m->known) answer += ",\"at\":[" + number(m->lat) + "," + number(m->lon) + "]";
+    for (size_t i = 0; i < m->gone.size(); i++) answer += (i ? "," : ",\"gone\":[") + number(m->gone[i]);
+    if (!m->gone.empty()) answer += ']';
+    m->gone.clear();
+    return say(a.id, answer);
+  }
   if (a.what == "airport") {
     const DWORD request = m->request++;
     if (!SUCCEEDED(SimConnect_RequestFacilityData(m->sim, DEFINITION, request, a.icao.c_str()))) return fail(a.id, "REQUEST_FAILED");
@@ -301,8 +314,22 @@ void happened(const SIMCONNECT_RECV_EVENT &e) {
     case FLIGHT_LOADED: m->loading = true; newFlight(); break;
     // What was placed while the scenery loaded may be gone too. Later starts are only the end of a menu.
     case SIM_START: if (m->loading) newFlight(); m->loading = false; break;
-    case OBJECT_REMOVED: m->objects.erase(std::remove(m->objects.begin(), m->objects.end(), e.dwData), m->objects.end()); break;
+    case OBJECT_REMOVED: {
+      const auto own = std::find(m->objects.begin(), m->objects.end(), e.dwData);
+      if (own == m->objects.end()) break; // somebody else's, or removed from here
+      m->objects.erase(own);
+      m->gone.push_back(e.dwData);
+      break;
+    }
   }
+}
+
+void moved(const SIMCONNECT_RECV_SIMOBJECT_DATA &data) {
+  if (data.dwRequestID != AIRCRAFT || data.dwSize < offsetof(SIMCONNECT_RECV_SIMOBJECT_DATA, dwData) + 16) return;
+  double at[2];
+  std::memcpy(at, &data.dwData, sizeof at);
+  m->known = std::isfinite(at[0]) && std::isfinite(at[1]);
+  if (m->known) { m->lat = at[0]; m->lon = at[1]; }
 }
 
 void hearSimulator(SIMCONNECT_RECV *data, DWORD, void *) {
@@ -314,6 +341,7 @@ void hearSimulator(SIMCONNECT_RECV *data, DWORD, void *) {
     case SIMCONNECT_RECV_ID_EVENT_FRAME: happened(*static_cast<SIMCONNECT_RECV_EVENT *>(data)); break;
     case SIMCONNECT_RECV_ID_EXCEPTION: { const auto *e = static_cast<SIMCONNECT_RECV_EXCEPTION *>(data); refused(e->dwSendID, e->dwException); break; }
     case SIMCONNECT_RECV_ID_ASSIGNED_OBJECT_ID: { const auto *o = static_cast<SIMCONNECT_RECV_ASSIGNED_OBJECT_ID *>(data); created(o->dwRequestID, o->dwObjectID); break; }
+    case SIMCONNECT_RECV_ID_SIMOBJECT_DATA: moved(*static_cast<SIMCONNECT_RECV_SIMOBJECT_DATA *>(data)); break;
     case SIMCONNECT_RECV_ID_FACILITY_DATA: keepRow(*static_cast<SIMCONNECT_RECV_FACILITY_DATA *>(data)); break;
     case SIMCONNECT_RECV_ID_FACILITY_DATA_END: endAirport(static_cast<SIMCONNECT_RECV_FACILITY_DATA_END *>(data)->RequestId); break;
   }
@@ -337,6 +365,8 @@ extern "C" MSFS_CALLBACK void module_init() {
     {FRAME, "Frame"}, {PAUSED_FRAME, "PauseFrame"}, {SECOND, "1sec"}, {FLIGHT_LOADED, "FlightLoaded"}, {SIM_START, "SimStart"}, {OBJECT_REMOVED, "ObjectRemoved"},
   };
   for (const auto &e : EVENTS) SimConnect_SubscribeToSystemEvent(m->sim, e.event, e.name);
+  for (const char *name : {"PLANE LATITUDE", "PLANE LONGITUDE"}) SimConnect_AddToDataDefinition(m->sim, AIRCRAFT, name, "degrees");
+  SimConnect_RequestDataOnSimObject(m->sim, AIRCRAFT, AIRCRAFT, SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD_SECOND);
   // Once is enough in here: from now on the simulator calls it by itself.
   SimConnect_CallDispatch(m->sim, hearSimulator, nullptr);
 }
