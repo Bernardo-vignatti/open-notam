@@ -98,7 +98,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2]
+        part: [0, 1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v5
       # It starts from the last ones and makes again only what changed.
@@ -106,8 +106,8 @@ jobs:
         id: built
         with:
           path: .models/msfs
-          key: models-${{ matrix.part }}-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', '!models/device.py', 'scripts/build-models.mjs', 'scripts/stamp.mjs', 'scripts/where.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
-          restore-keys: models-${{ matrix.part }}-
+          key: part-${{ matrix.part }}-${{ hashFiles('models/**', '!models/**/*.md', '!models/preview.py', '!models/device.py', 'scripts/build-models.mjs', 'scripts/stamp.mjs', 'scripts/where.mjs', 'scripts/lamps.ts', 'src/shared/notam/works.ts', 'package-lock.json') }}
+          restore-keys: part-${{ matrix.part }}-
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -119,13 +119,17 @@ jobs:
         run: |
           npm ci
           npm run tools
-          npm run models -- --changed $(ls -d models/*/model.py models/*/lod0.sculta | cut -d/ -f2 | sort -u | awk 'NR % 3 == ${{ matrix.part }}')
+          # Chosen by its name, a model stays in the same part when others come. In two parts, it would be written twice, and one of them may be old.
+          mine=$(for m in $(ls -d models/*/model.py models/*/lod0.sculta | cut -d/ -f2 | sort -u); do
+            if [ $(($(printf %s "$m" | cksum | cut -d' ' -f1) % ${{ strategy.job-total }})) = ${{ matrix.part }} ]; then echo "$m"; fi
+          done)
+          npm run models -- --changed $mine
       # When one of them fails, the next time starts from the others.
       - uses: actions/cache/save@v5
         if: failure()
         with:
           path: .models/msfs
-          key: models-${{ matrix.part }}-unfinished-${{ github.run_id }}
+          key: part-${{ matrix.part }}-unfinished-${{ github.run_id }}
       # Also when one of them fails, to look at it.
       - uses: actions/upload-artifact@v6
         if: always()
@@ -165,6 +169,8 @@ jobs:
         with:
           name: models
           path: .models/msfs
+      - name: Check that each model is made from these files
+        run: npm run models -- --changed | tee said.txt && grep -q 'up to date' said.txt
       - run: npm run objects
       - name: Check it with a make-believe package tool
         run: node src/sim/tool.mjs .package/open-notam.xml && rm -r .package/Packages
