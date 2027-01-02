@@ -99,6 +99,12 @@ describe('closure texts', () => {
     // Italy: which ends count, and other aprons and stands to say where.
     ['TWY W BTN TWY BW (INCLUDED) AND APN TWY N (EXCLUDED) CLSD DUE TO WIP', ['taxiway | W | taxiway BW to taxiway N']],
     ['TXL R ABM STAND D11 AND STAND D12 CLSD', ['taxiway | R | apron ? to apron ?']],
+    ['PATIO 1 PRKG 3 AO 6 FECHADO', ['stand | 3', 'stand | 4', 'stand | 5', 'stand | 6']],
+    ['PATIO 1 PRKG 3, 4 E 7 AO 9 FECHADOS DEVIDO OBRAS', ['stand | 3', 'stand | 4', 'stand | 7', 'stand | 8', 'stand | 9']],
+    ['VAGAS 12 E 13 INTERDITADAS', ['stand | 12', 'stand | 13']],
+    ['PSN ESTACIONAMENTO 7 FECHADA', ['stand | 7']],
+    ['APN 2 PRKG PSN 3 CLSD', ['stand | 3']],
+    ['ACFT PRKG 24 HR CLSD', []],
     ['PRKG PSN 1-3, D AND G4-G5 CLOSED', ['stand | 1', 'stand | 2', 'stand | 3', 'stand | D', 'stand | G4', 'stand | G5']],
     // Lists on lines of their own, after what happens to them.
     ['THE FLW TWY CLSD DUE WIP:\n- TWY A\n- TWY B BTN TWY C AND TWY D', ['taxiway | A', 'taxiway | B | taxiway C to taxiway D']],
