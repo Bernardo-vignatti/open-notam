@@ -51,7 +51,7 @@ if LOD:
 random.seed(33)
 # --- Frame, axles and wheels
 part("chassis", "metal_black", [soft(box(0.060, 4.800, 0.240, (0.400 * k, 0.150, 0.520)), 0.006) for k in SIDES], [box(0.740, 0.080, 0.180, (0, y, 0.520)) for y in (-2.10, -0.40, 0.45, 2.45)], box(0.700, 1.200, 0.260, (0, 0.450, 0.540), 0.03), detail=0.4)
-part("axles", "metal_black", [cyl(0.085, 1.760, "x", (0, y, R), 18) for y in (FA, RA)], [ball(0.175, (0, y, R), 18, (1.1, 0.9, 1)) for y in (FA, RA)], [box(0.090, 0.800, 0.045, (0.540 * k, y, R + 0.105)) for k in SIDES for y in (FA, RA)], [box(0.110, 0.100, 0.060, (0.540 * k, y, R + 0.060)) for k in SIDES for y in (FA, RA)], detail=0.5)
+part("axles", "metal_black", [cyl(0.060, 2.010, "x", (0, y, R), 18) for y in (FA, RA)], [ball(0.175, (0, y, R), 18, (1.1, 0.9, 1)) for y in (FA, RA)], [box(0.090, 0.800, 0.045, (0.540 * k, y, R + 0.105)) for k in SIDES for y in (FA, RA)], [box(0.110, 0.100, 0.060, (0.540 * k, y, R + 0.060)) for k in SIDES for y in (FA, RA)], detail=0.5)
 where = standing(T, (FA, RA), R)
 part("tyre", "tyre_road", big_tyre(R - 0.012, 0.155, 0.212, 44), at=where, sharp=40)
 part("tread", "tyre_road", [m for i in range(40) for k in SIDES for m in [rot(rot(box(0.118, 0.040, 0.016, (0.066 * k, 0, R - 0.0080)), z=14 * k), 9 * i + 2.2 * k)]], at=where, detail=0.8)
