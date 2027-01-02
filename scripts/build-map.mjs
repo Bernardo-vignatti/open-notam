@@ -5,8 +5,8 @@ import { execSync } from 'node:child_process'
 import { REGIONS } from '../src/shared/regions.ts'
 
 const TEXTS = {
-  'docs/world.png': { lang: 'en', stages: { beta: 'The only one in the beta', next: 'Being researched', later: 'Later' } },
-  'docs/world.pt-BR.png': { lang: 'pt', stages: { beta: 'A única na beta', next: 'Em pesquisa', later: 'Mais adiante' } },
+  'docs/world.png': { lang: 'en', stages: { beta: 'The only one in the beta', next: 'Its own cones and barriers, after the beta', later: 'Later' } },
+  'docs/world.pt-BR.png': { lang: 'pt', stages: { beta: 'A única na beta', next: 'Cones e barreiras próprios, depois da beta', later: 'Mais adiante' } },
 }
 const FILL = { beta: '#f5b81f', next: '#8a7436', later: '#3b4047' }, NEXT_TO = { 'middle-east': '#474d56', 'southeast-asia': '#474d56', 'north-asia': '#424850', 'east-asia': '#3b4047' } // two neighbours that wait are told apart
 /** The countries of each region as the map calls them, and where its name goes: degrees east and north, or beside a line to there. What is not here is not drawn. */

@@ -1,7 +1,7 @@
 // Scenes seen from above: what touches what, what a machine reaches as it works, and the small disorder of a real place.
 import type { ObjectKind } from '../types.ts'
 import { doing, isStill, spotAt, stopsOf, wayOf, type Spot } from './acts.ts'
-import { FLAT, roomOf, SWEPT, UNDER, type Prop } from './works.ts'
+import { EDGES, FLAT, roomOf, SWEPT, UNDER, type Prop } from './works.ts'
 
 /** A rectangle on the ground: metres ahead of its point, behind it and to each side. */
 interface Box { ahead: number; right: number; heading: number; front: number; back: number; side: number }
@@ -44,13 +44,13 @@ function farOf(p: Prop) {
 export const spanOf = (p: Prop) => shadow(boxOf(p), Math.PI / 2)
 
 /** What closes a site is low, and the bucket of a hoe passes over it. */
-const LOW: ObjectKind[] = ['cone', 'barrier', 'concrete-barrier', 'fence', 'traffic-drum', 'red-cone', 'red-flag'], HIGH: ObjectKind[] = ['excavator', 'backhoe-loader']
+const HIGH: ObjectKind[] = ['excavator', 'backhoe-loader']
 /** Whether two things are in the way of each other, at rest or at any moment of what they do. Machines may stand on what is flat. */
-export function collide(a: Prop, b: Prop, gap: number) {
+function collide(a: Prop, b: Prop, gap: number) {
   if (Math.hypot(a.ahead - b.ahead, a.right - b.right) > farOf(a) + farOf(b) + gap) return false
   if (FLAT.includes(a.kind) || FLAT.includes(b.kind)) return FLAT.includes(a.kind) && FLAT.includes(b.kind) && overlap(boxOf(a), boxOf(b), gap)
   if (overlap(boxOf(a, roomOf(a, b.kind)), boxOf(b, roomOf(b, a.kind)), gap)) return true
-  return [[a, b], [b, a]].some(([m, o]) => !UNDER[m.kind]?.includes(o.kind) && !(HIGH.includes(m.kind) && LOW.includes(o.kind)) && reachOf(m).some((r) => [boxOf(o), ...reachOf(o)].some((x) => overlap(r, x, gap))))
+  return [[a, b], [b, a]].some(([m, o]) => !UNDER[m.kind]?.includes(o.kind) && !(HIGH.includes(m.kind) && EDGES.includes(o.kind)) && reachOf(m).some((r) => [boxOf(o), ...reachOf(o)].some((x) => overlap(r, x, gap))))
 }
 
 /** Where to look from one place to see another. */

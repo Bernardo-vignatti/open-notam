@@ -32,7 +32,9 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 </tr>
 </table>
 
-There are also cranes at the position in the notice, as tall as it says, and cones around a hole or a broken-down aircraft. With a flight plan, the objects appear as you get near each airport of it. Without one, it starts with the airport you are at. Everything comes at the hours of the notice and goes away when it is over. What is still in use stays clear.
+There are also cranes at the position in the notice, as tall as it says, and cones around a hole or a broken-down aircraft, with the tug that takes it away. The fire truck comes when something burnt or leaks. Works beside a runway or a taxiway are on the grass, and a tractor mows it when the notice says so.
+
+With a flight plan, the objects appear as you get near each airport of it. Without one, it starts with the airport you are at. Everything comes at the hours of the notice and goes away when it is over. What is still in use stays clear.
 
 ## Simple on purpose
 
@@ -96,7 +98,7 @@ NOTAMs ──> reader ──> planner ──> module ──> objects in MSFS
 
 The reader and the planner run in the panel. The module, also inside the simulator, reads the scenery, creates the objects and removes them. The layout is the one of the scenery you have loaded, so objects follow the runways you see.
 
-The 55 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
+The 66 models and their textures were made for this project, with no brands. To build it or change it, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 </details>
 

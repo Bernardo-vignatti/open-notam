@@ -1,5 +1,6 @@
 // What the panel says about a notice: its signs, a title, when it is active and what it put at the airport.
 import { isPortuguese, t } from '../shared/i18n.ts'
+import { EDGES } from '../shared/notam/works.ts'
 import type { Group, Job, NotamView, ObjectKind, Problem } from '../shared/types.ts'
 
 export type SignKind = 'airport' | 'runway' | 'taxiway' | 'stand' | 'apron' | 'works' | 'crane' | 'blocked' | 'lights'
@@ -86,7 +87,7 @@ export const periodOf = ({ from, to, estimated }: NotamView['notam'], now: numbe
 /** How things look on the map, and how the list says how many there are. */
 export type Paint = 'x' | 'block' | 'crane' | 'machine' | 'crew' | 'dug'
 const PAINTS: [Exclude<Paint, 'machine'>, ObjectKind[]][] = [
-  ['x', ['runway-x']], ['block', ['barrier', 'barricade', 'concrete-barrier', 'fence', 'cone', 'traffic-drum', 'red-cone', 'red-flag']], ['crane', ['crane', 'tower-crane']],
+  ['x', ['runway-x']], ['block', EDGES], ['crane', ['crane', 'tower-crane']],
   ['crew', ['workers', 'workers-survey', 'workers-kneel', 'workers-rake', 'workers-guide', 'workers-talk', 'workers-walk']],
   ['dug', ['cracks', 'pit', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'new-slab', 'trench', 'cable-cut', 'white-line', 'yellow-line']],
 ]

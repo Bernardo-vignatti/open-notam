@@ -1,6 +1,6 @@
 // The regions of the world, by the first letters of an ICAO code. Each will have its own machines, barriers and way of setting up a site.
 
-/** `beta`: its style is made. `next`: being researched, to be made after the beta. `later`: not started. */
+/** `beta`: its style is made. `next`: it has its own cones and barriers (src/shared/notam/styles.ts), and its machines come after the beta. `later`: not started. */
 export type Stage = 'beta' | 'next' | 'later'
 export interface Region { id: string; en: string; pt: string; stage: Stage; icao: string[] }
 

@@ -108,13 +108,13 @@ part("heads_w", "metal_zinc", [m for p in [*BACK, *UNDER] for m in head(p, 1)], 
 part("front_bar", "paint_blue", [cyl(0.024, 1.340, "x", (0, -4.655, 0.385), 12)] + [tube([(0.560 * k, -4.655, 0.385), (0.560 * k, -4.700, 0.392)], 0.022, 8) for k in SIDES] + [tube([(0.300, -4.655, 0.385), (0.300, -4.420, 0.420), (0.300, -4.240, 0.800)], 0.022, 10, 0.06)], detail=0.6)
 part("front_arms", "metal_black", [soft(box(0.050, 0.050, 0.126, (0.400 * k, -4.655, 0.4440)), 0.006) for k in SIDES], detail=0.4)
 part("bar_arms", "metal_black", [soft(box(0.060, 0.120, 0.180, (0.440 * k, 4.085, 0.745)), 0.006) for k in SIDES], detail=0.4)
-for i, (p, way, spread, far_, rise, n) in enumerate([(BACK[0], 118, 104, 3.10, 0.34, 44), (BACK[1], 62, 104, 3.10, 0.34, 44), (UNDER[0], 205, 74, 1.70, 0.10, 20), (UNDER[1], 335, 74, 1.70, 0.10, 20)]):
+for i, (p, way, spread, far_, rise, n) in enumerate([(BACK[0], 118, 104, 3.10, 0.34, 38), (BACK[1], 62, 104, 3.10, 0.34, 38), (UNDER[0], 205, 74, 1.70, 0.10, 20), (UNDER[1], 335, 74, 1.70, 0.10, 20)]):
     part(f"water_{i}", "glass_lens", fan(p, way, spread, far_, rise, n, 11 + i), moves=f"water_{i}", sharp=80, detail=0.35)
 
 # --- On the right, a hose on its reel; on the left, a toolbox
 REEL = (0.930, -0.630, 0.765)
 part("reel", "metal_black", [cyl(0.240, 0.022, "x", (REEL[0] + 0.185 * k, *REEL[1:]), 28, 0.004) for k in SIDES] + [cyl(0.100, 0.370, "x", REEL, 18)])
-part("reel_hose", "plastic_red", cyl(0.1740, 0.3260, "x", REEL, 22), [torus(0.1860, 0.0190, (REEL[0] - 0.155 + 0.0385 * i + 0.002, *REEL[1:]), "x", 24, 6) for i in range(9)], detail=0.9)
+part("reel_hose", "plastic_red", cyl(0.1740, 0.3260, "x", REEL, 18), [torus(0.1860, 0.0190, (REEL[0] - 0.155 + 0.0385 * i + 0.002, *REEL[1:]), "x", 18, 5) for i in range(9)], detail=0.9)
 part("reel_frame", "metal_black", [soft(box(0.030, 0.070, 0.300, (REEL[0] + 0.222 * k, REEL[1], 0.885)), 0.005) for k in SIDES] + [soft(box(0.500, 0.090, 0.040, (REEL[0], REEL[1], 1.050)), 0.006), box(0.300, 0.070, 0.060, (0.600, REEL[1], 0.990)), cyl(0.022, 0.520, "x", REEL, 12)] + [tube([(REEL[0] + 0.256, REEL[1], REEL[2]), (REEL[0] + 0.256, REEL[1] + 0.130, REEL[2] + 0.060), (REEL[0] + 0.300, REEL[1] + 0.130, REEL[2] + 0.060)], 0.010, 7)], detail=0.6)
 part("nozzle", "metal_zinc", [turned([(0, 0), (0, 0.021), (0.090, 0.018), (0.190, 0.012), (0.240, 0.015), (0.240, 0)], 14, "y", (REEL[0] + 0.02, REEL[1] + 0.120, 1.100))], detail=0.5)
 part("nozzle_clip", "rubber_seal", [soft(box(0.060, 0.030, 0.060, (REEL[0] + 0.02, REEL[1] + y, 1.090)), 0.006) for y in (0.150, 0.300)] + [box(0.060, 0.370, 0.020, (REEL[0] + 0.02, REEL[1] + 0.150, 1.075))], detail=0.4)

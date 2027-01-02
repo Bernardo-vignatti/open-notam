@@ -1,6 +1,6 @@
 // Pictures of what the app places for a notice, on a small make-believe airport and with the finished models.
 // Usage: npm run scene -- <out.png> <place> "<notice>" [hours|days|months] [eye x,y,z] [aim x,y,z] [lens]
-// STAGE=1 to 4 is how far the works are. TIMES, as in models/preview.py, has the machines move.
+// ICAO=EGLL shows how that country does it. STAGE=1 to 4 is how far the works are. TIMES, as in models/preview.py, has the machines move.
 // MODELS is the folder they come from: all of the `model`, `model.*` and `texture` folders of the package (npm run objects) in one `model` and one `texture`. Those have the lights, the movement and what goes about.
 // Needs the models in .models/msfs, and PYTHON with bpy (see models/README.md).
 import { execFileSync } from 'node:child_process'
@@ -14,7 +14,7 @@ import { baseOf, doing } from '../src/shared/notam/acts.ts'
 import { planNotices } from '../src/shared/notam/plan.ts'
 import { readSites, worksIn } from '../src/shared/notam/works.ts'
 
-const { PYTHON = 'python3', WIDTH = '1200', HEIGHT = '760', SAMPLES = '24', LIGHT = 'day', STAGE = '2', MODELS = '.models/msfs' } = process.env
+const { PYTHON = 'python3', WIDTH = '1200', HEIGHT = '760', SAMPLES = '24', LIGHT = 'day', STAGE = '2', ICAO = 'SBFL', MODELS = '.models/msfs' } = process.env
 const origin = { lat: 0, lon: 0 }, WIDE = 23
 // Metres east and north. Taxiway A runs east, B leaves it to the north and crosses C, and D ends in the apron at the south.
 // E goes straight over runway 09/27, which is 900 m to the north.
@@ -23,7 +23,7 @@ const STANDS = { 51: [100, -62], 52: [160, -62], 53: [220, -62], 60: [-245, -140
 const LEAD = { 51: [100, 0], 52: [160, 0], 53: [220, 0], 60: [-245, -90], 61: [-200, -90], 62: [-155, -90] }
 const at = ([east, north]) => offset(origin, east, north)
 const airportWith = (names) => ({
-  icao: 'DEMO', name: 'Demo', ...origin, altitude: 0,
+  icao: ICAO, name: 'Demo', ...origin, altitude: 0,
   runways: [{ ...offset(origin, 0, 900), altitude: 0, heading: 90, length: 3000, width: 45, ends: ['09', '27'] }],
   stands: names.map((name) => ({ name, heading: 180, radius: 24, ...at(STANDS[name]) })),
   taxiways: [

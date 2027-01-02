@@ -29,7 +29,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 
 Pieces that are meant to go into each other, like a bolt into a plate, are listed in the source: `# joined: bolt plate`. `# texture: 4096` sets the size of the texture.
 
-`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 55, and the four people for the cabs, take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
+`npm run models` builds them all into `.models/msfs`, `npm run models -- cone fence` only those, and `npm run models -- --changed` only the ones whose files changed. All 66, and the four people for the cabs, take about an hour on four cores. Run only one build at a time: two would write over each other's textures.
 
 `npm run tools` installs what it needs in `.tools/`, as long as there is a Python 3.11: [Blender as a library](https://pypi.org/project/bpy/) 4.5.18 and [Asobo's exporter](https://github.com/AsoboStudio/glTF-Blender-IO-MSFS) v3.3.2. To use your own, set `PYTHON` and `MSFS_EXPORTER`, which is its `addons` folder. They are painted on the graphics card when Blender can use it. `GPU=0` keeps them on the processor.
 
@@ -130,6 +130,6 @@ To see one: `TIMES=0,18,15 python preview.py <folder> out-%04d.png 960 540 12 9,
 
 ## What each country does
 
-A site is planned with what the Americas have. In the end `src/shared/notam/styles.ts` changes some of it for what the country of the airport uses, one for one and in the same place: in Canada the cones are red, and every row of barriers has red flags, because the rules there ask for one or the other. The tests check that nothing touches after that either.
+A site is planned with what the Americas have. In the end `src/shared/notam/styles.ts` changes some of it for what the country of the airport uses, one for one and in the same place: in Canada the cones are red, and every row of barriers has red flags, because the rules there ask for one or the other. Australia has wide white cones with a red band (`white-cone`) and Japan cones with a lamp inside (`lit-cone`) and folding barricades (`a-barricade`). Everyone else outside the Americas follows ICAO: red cones (`red-cone`), boards with upright stripes (`marker-board`) and low barriers in red and white (`striped-barrier`). Those take about the same room as what they stand in for, so nothing moves. Lorries and machines are still those of the Americas everywhere. The tests check that nothing touches after that either.
 
 Everything is drawn here, with one exception: the bare body and the bones of the people come from MakeHuman, which gave them to the public domain. Faces, builds, poses, clothes and gear are set here. Never bring in models or textures taken from the simulator or from other add-ons.

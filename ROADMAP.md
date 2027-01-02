@@ -28,17 +28,25 @@
 <td colspan="2"><img src="docs/night.webp" width="100%" alt="A closed runway at night: the lamps of the X, of the barricades, of the cones and of the vehicles flash, each at its own pace"><br><b>Lights</b><br>Warning lamps work as the real ones do: a mirror that turns, a flash tube, LEDs in turns. Headlights come on at night.</td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron at the end of the day: pickup, airport cart, small loader, small excavator, paint truck, lorries, sweeper, concrete mixer, wheel loader, cranes and people"><br><b>55 models</b><br>All made for this project, with no brands. Others are on the way.</td>
+<td colspan="2"><img src="docs/machines.jpg" width="100%" alt="Models on an apron at the end of the day: pickup, airport cart, small loader, small excavator, paint truck, lorries, sweeper, concrete mixer, wheel loader, cranes and people"><br><b>66 models</b><br>All made for this project, with no brands. Others are on the way.</td>
 </tr>
 </table>
 
 ## Around the world
 
-<img src="docs/world.png" width="100%" alt="World map: only the Americas are in the beta. The United Kingdom and Ireland, Europe, Japan and Oceania are being researched. Africa, the Middle East and the rest of Asia come later.">
+<img src="docs/world.png" width="100%" alt="World map: only the Americas are in the beta. The United Kingdom and Ireland, Europe, Japan and Oceania get their own cones and barriers after it. Africa, the Middle East and the rest of Asia come later.">
 
 **Only the Americas are in the beta.** The other regions come after it, one at a time.
 
-Works do not look the same everywhere: the machines, the barriers and the way a site is set up change from one country to the next, so each region will have its own style. Until theirs is ready, airports in the other regions get the one of the Americas.
+Works do not look the same everywhere: the machines, the barriers and the way a site is set up change from one country to the next, so each region will have its own style.
+
+| Region | Cones and barriers | Machines |
+|---|---|---|
+| Americas | Its own, and red flags and cones in Canada | Its own |
+| UK, Ireland and Europe | Red cones, boards with red and white stripes, red and white barriers | Those of the Americas, for now |
+| Oceania | White cones with a red band in Australia, red and white barriers | Those of the Americas, for now |
+| Japan | Cones lit from inside, folding barricades in yellow and black | Those of the Americas, for now |
+| The others | The international ones, as in Europe | Those of the Americas, for now |
 
 ## What comes in the beta
 
@@ -55,7 +63,16 @@ Works do not look the same everywhere: the machines, the barriers and the way a 
 
 ## After the beta
 
-The style of each region, more vehicles and MSFS 2024.
+**Ready for the next version**
+
+- Cones, boards and barriers of Canada, Europe, Oceania and Japan.
+- Four more vehicles: water truck, mower, aircraft tug and fire truck.
+- Cranes as tall as the notice says.
+- Works beside a runway or a taxiway, grass cutting, and notices about lights that are out.
+- Hands that turn the wheel and move the levers.
+- Real time or the time of your flight, the nearest airport by itself, and today's notices outside their hours.
+
+**Next:** the machines of each region, and MSFS 2024.
 
 <div align="center">
 

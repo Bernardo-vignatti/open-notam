@@ -19,6 +19,7 @@ export const TITLES: Record<ObjectKind, string> = {
   'skid-steer': 'OpenNOTAM_SkidSteer', 'mini-excavator': 'OpenNOTAM_MiniExcavator', 'utility-cart': 'OpenNOTAM_UtilityCart', 'hood-truck': 'OpenNOTAM_HoodTruck', sweeper: 'OpenNOTAM_Sweeper', 'paint-truck': 'OpenNOTAM_PaintTruck',
   'water-truck': 'OpenNOTAM_WaterTruck', mower: 'OpenNOTAM_Mower', tug: 'OpenNOTAM_Tug', 'fire-truck': 'OpenNOTAM_FireTruck',
   'soil-heap': 'OpenNOTAM_SoilHeap', 'gravel-heap': 'OpenNOTAM_GravelHeap', 'traffic-drum': 'OpenNOTAM_TrafficDrum', 'red-cone': 'OpenNOTAM_RedCone', 'red-flag': 'OpenNOTAM_RedFlag',
+  'marker-board': 'OpenNOTAM_MarkerBoard', 'striped-barrier': 'OpenNOTAM_StripedBarrier', 'white-cone': 'OpenNOTAM_WhiteCone', 'lit-cone': 'OpenNOTAM_LitCone', 'a-barricade': 'OpenNOTAM_ABarricade',
   'concrete-barrier': 'OpenNOTAM_ConcreteBarrier', pipes: 'OpenNOTAM_Pipes', pallets: 'OpenNOTAM_Pallets', container: 'OpenNOTAM_Container', 'portable-toilet': 'OpenNOTAM_PortableToilet',
   'cable-drum': 'OpenNOTAM_CableDrum', 'arrow-board': 'OpenNOTAM_ArrowBoard', generator: 'OpenNOTAM_Generator', barricade: 'OpenNOTAM_Barricade',
   cracks: 'OpenNOTAM_Cracks', pit: 'OpenNOTAM_Pit', pothole: 'OpenNOTAM_Pothole', patch: 'OpenNOTAM_Patch', 'milled-strip': 'OpenNOTAM_MilledStrip', 'fresh-asphalt': 'OpenNOTAM_FreshAsphalt', 'white-line': 'OpenNOTAM_WhiteLine', 'yellow-line': 'OpenNOTAM_YellowLine', 'new-slab': 'OpenNOTAM_NewSlab', trench: 'OpenNOTAM_Trench', 'cable-cut': 'OpenNOTAM_CableCut',

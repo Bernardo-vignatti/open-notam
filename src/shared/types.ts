@@ -154,6 +154,7 @@ export interface Site {
 export type ObjectKind =
   | 'runway-x' | 'barrier' | 'cone' | 'fence' | 'excavator' | 'roller' | 'dump-truck' | 'tipping-truck' | 'crane' | 'tower-crane' | 'light-tower' | 'pickup'
   | 'workers' | 'workers-survey' | 'workers-kneel' | 'workers-rake' | 'workers-guide' | 'workers-talk' | 'workers-walk'
+  | 'marker-board' | 'striped-barrier' | 'white-cone' | 'lit-cone' | 'a-barricade'
   | 'traffic-drum' | 'red-cone' | 'red-flag' | 'van' | 'wheel-loader' | 'paver' | 'milling-machine' | 'backhoe-loader' | 'concrete-mixer' | 'crane-lorry' | 'skid-steer' | 'mini-excavator' | 'utility-cart' | 'hood-truck' | 'sweeper' | 'paint-truck' | 'water-truck' | 'mower' | 'tug' | 'fire-truck' | 'soil-heap' | 'gravel-heap' | 'concrete-barrier' | 'pipes' | 'pallets' | 'container' | 'portable-toilet' | 'cable-drum' | 'arrow-board' | 'generator' | 'barricade'
   | 'cracks' | 'pit' | 'pothole' | 'patch' | 'milled-strip' | 'fresh-asphalt' | 'new-slab' | 'trench' | 'cable-cut' | 'white-line' | 'yellow-line'
 /** Who works the machines: the people inside them (scripts/crew.ts). */

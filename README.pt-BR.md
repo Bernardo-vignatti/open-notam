@@ -32,7 +32,9 @@ NOTAMs reais como objetos 3D no Microsoft Flight Simulator 2020. Gratuito e de c
 </tr>
 </table>
 
-Também há guindastes na coordenada do aviso, com a altura que ele diz, e cones em volta de um buraco ou de uma aeronave parada. Com um plano de voo, os objetos aparecem conforme você chega perto de cada aeroporto dele. Sem plano, ele começa pelo aeroporto onde você está. Tudo aparece no horário do aviso e some quando ele acaba. O que continua em uso fica livre.
+Também há guindastes na coordenada do aviso, com a altura que ele diz, e cones em volta de um buraco ou de uma aeronave parada, com o rebocador que vai tirá-la dali. Os bombeiros aparecem em caso de fogo, acidente ou vazamento. Obra ao lado da pista ou da taxiway fica na grama, e um trator corta a grama quando o aviso fala disso.
+
+Com um plano de voo, os objetos aparecem conforme você chega perto de cada aeroporto dele. Sem plano, ele começa pelo aeroporto onde você está. Tudo aparece no horário do aviso e some quando ele acaba. O que continua em uso fica livre.
 
 ## Simples de propósito
 
@@ -96,7 +98,7 @@ NOTAMs ──> leitor ──> planejador ──> módulo ──> objetos no MSFS
 
 O leitor e o planejador rodam no painel. O módulo, também dentro do simulador, lê o cenário, cria os objetos e os remove. O desenho é o do cenário que você tem carregado, então os objetos seguem as pistas que você vê.
 
-Os 55 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
+Os 66 modelos e as texturas foram feitos para este projeto, sem marcas. Para montar ou mudar o add-on, veja o [CONTRIBUTING.md](CONTRIBUTING.md) (em inglês).
 
 </details>
 

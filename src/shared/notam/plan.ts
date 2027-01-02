@@ -8,7 +8,7 @@ import { aroundTower, mowing, standWork, workSite, type Size, type WorkSite } fr
 import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FIGHTS, FLAT, roomOf, SIZE, TOWS, type Prop } from './works.ts'
 
 /** One barrier unit, and the room between units. Metres. */
-export const BARRIER = { length: 3, gap: 1 }
+const BARRIER = { length: 3, gap: 1 }
 /** The low striped barricades, close enough for their lamps to make one line. */
 const BARRICADE = { length: 2.4, gap: 0.9 }
 /** A taxiway for small aircraft. Metres. */

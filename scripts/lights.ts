@@ -33,6 +33,8 @@ function kindOf(object: string, { part, finish, joint }: Lamp): Kind | undefined
   if (finish === 'lamp_beacon') return { colour: AMBER, power: ['cone', 'traffic-drum', 'fence'].includes(object) ? 20 : 80, pace }
   // On a barricade or a barrier. Over something tall they stay on all night.
   if (finish === 'lamp_red') return object.startsWith('barri') ? { colour: RED, power: 20, pace } : { colour: RED, power: 30, night: true }
+  // A cone with its lamp inside is red from top to bottom.
+  if (finish === 'lamp_cone') return { colour: RED, power: 12, night: true }
   if (part === 'bulbs' || part === 'heads') return { colour: WHITE, power: 300, cone: 70, down: 5, night: true }
   if (finish === 'lamp_led') return { colour: COLD, power: 1500, cone: 120, down: 24, night: true }
   if (part.endsWith('_lens')) return { colour: WHITE, power: 200, cone: 100, down: 25, night: true }

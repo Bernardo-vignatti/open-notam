@@ -41,10 +41,9 @@ if LOD:
         part("tail", "lamp_tail", [box(0.16, 0.02, 0.34, (1.28 * k, BACK + 0.008, 1.20)) for k in SIDES])
         part("red_lamps", "lamp_red", [cyl(0.075, 0.18, "z", (1.02 * k, -4.52, 3.19), 7) for k in SIDES] + [cyl(0.065, 0.17, "z", (1.02 * k, 5.30, 3.23), 7) for k in SIDES])
     else:
-        part("red", "paint_red", prism([(-5.50, 0.62), (-5.55, 1.64), (-5.10, 1.64), (-2.4, 1.64), (-2.4, 3.10), (BACK, 3.10), (BACK, 0.62)], "x", -HALF, HALF))
-        part("glass", "glass_dark", prism([(-5.53, 1.64), (-4.96, 2.96), (-4.70, 3.08), (-2.4, 3.10), (-2.4, 1.64)], "x", -1.40, 1.40))
-        part("tyres", "rubber_tyre", [prism([(a - 0.6, 0), (a - 0.6, 0.9), (a, 1.38), (b, 1.38), (b + 0.6, 0.9), (b + 0.6, 0)], "x", -1.49, 1.49) for a, b in ((FA, FA), (R1, R2))])
-        part("turret", "metal_galvanised", box(0.20, 1.50, 0.45, (0, -3.95, 3.35)))
+        part("red", "paint_red", prism([(-5.50, 0.62), (-5.55, 1.64), (-2.4, 1.64), (-2.4, 3.10), (BACK, 3.10), (BACK, 0.62)], "x", -HALF, HALF))
+        part("glass", "glass_dark", prism([(-5.53, 1.64), (-4.90, 3.02), (-2.4, 3.10), (-2.4, 1.64)], "x", -1.40, 1.40))
+        part("tyres", "rubber_tyre", [box(2.98, b - a + 1.15, 1.30, (0, (a + b) / 2, 0.65)) for a, b in ((FA, FA), (R1, R2))])
         part("red_lamps", "lamp_red", box(2.15, 0.14, 0.16, (0, -4.52, 3.18)))
     save()
 
@@ -119,7 +118,9 @@ second = fillet([(-3.740, 1.700, 0.07), (-2.560, 1.700, 0.07), (-2.560, 2.870, 0
 cabin(LOOK, outline, -HALF, HALF, cab_bend, front=panes, left=(door_glass, second), right=(door_glass, second), doors=[(k, door) for k in SIDES], cuts=[*[arch(FA, 0.800, k, 0.870, 2.0) for k in SIDES], prism(hole(-0.700, 0.700, 1.130, 1.420), "y", -6.0, -5.30)],
       wipe=[(*at_(0.62 * k, 0.04, 0), 1.05) for k in SIDES], detail=2.0)
 part("cab_seal", "rubber_seal", [box(0.060, 0.030, 1.700, (1.380 * k, SPLIT - 0.006, 1.850)) for k in SIDES], box(2.300, 0.030, 0.060, (0, SPLIT - 0.006, 3.040)), detail=0.4)
-part("liners_f", "plastic_black", [cut(arch(FA, 0.806, k, 0.845, HALF - 0.060, 0.905), arch(FA, 0.797, k, 0.860, 2.0, -0.3)) for k in SIDES], detail=0.4)
+# A round shell over the wheel, and the wall behind it
+over = lambda k: outwards(loft([[(k * x, FA + r * cos(a), R + 0.05 + 0.93 * r * sin(a)) for x, r in ((0.862, 0.797), (HALF - 0.060, 0.797), (HALF - 0.060, 0.806), (0.862, 0.806))] for a in np.linspace(14, 166, 27)]))  # noqa: E731
+part("liners_f", "plastic_black", [m for k in SIDES for m in (arch(FA, 0.806, k, 0.845, 0.862, 0.905), over(k))], detail=0.4)
 part("grille_f", "plastic_black", cab_bend([box(1.410, 0.008, 0.300, (0, -5.455, 1.275))] + [move(rot(box(1.408, 0.050, 0.010), 35), 0, -5.482, 1.170 + 0.055 * i) for i in range(5)]), detail=0.6)
 part("cab_floor", "plastic_dash", box(2.700, 2.700, 0.040, (0, -3.780, 1.160)), detail=0.5)
 part("lining", "plastic_lining", box(2.560, 0.024, 1.800, (0, SPLIT - 0.0740, 2.080), 0.01), detail=0.4)

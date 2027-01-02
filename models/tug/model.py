@@ -35,9 +35,9 @@ if LOD:
         part("tail", "stripe_red_white", [box(0.34, 0.012, 0.20, (0.98 * k, BACK + 0.135, 0.62)) for k in SIDES])
         part("beacon", "lamp_beacon", cyl(0.060, 0.16, "z", (0, -0.55, 2.29), 7))
     else:
-        part("white", "paint_white", prism([(FRONT, 0.35), (FRONT, 0.90), (-1.95, DECK), (0.12, DECK), (0.23, 1.26), (2.62, 1.20), (2.62, 0.35)], "x", -HALF, HALF), box(1.40, 1.30, 0.09, (0, -0.86, 2.15)))
+        part("white", "paint_white", prism([(FRONT, 0.35), (FRONT, 1.05), (2.62, 1.24), (2.62, 0.35)], "x", -HALF, HALF))
         part("glass", "glass_dark", prism([(-1.75, DECK), (-1.47, 2.10), (-0.14, 2.10), (-0.08, DECK)], "x", -0.71, 0.71))
-        part("tyres", "rubber_tyre", [prism([(y - 0.45, 0), (y - 0.45, 0.75), (y, 1.0), (y + 0.45, 0.75), (y + 0.45, 0)], "x", -1.255, 1.255) for y in (FA, RA)])
+        part("tyres", "rubber_tyre", [box(2.51, 0.90, 0.92, (0, y, 0.46)) for y in (FA, RA)])
         part("towbar", "paint_yellow", prism([(2.64, 0.50), (2.64, 0.63), (TIP, 0.40), (TIP, 0.28)], "x", -0.10, 0.10))
         part("beacon", "lamp_beacon", box(0.13, 0.13, 0.17, (0, -0.55, 2.29)))
     save()

@@ -15,6 +15,7 @@ const airport = (icao: string): Airport => ({
 })
 const plan = (icao: string, text: string, lasts?: Closure['lasts']) =>
   planNotices(airport(icao), readClosures(text).map((c) => ({ ...c, lasts, source: '0' })), readSites(text).map((s) => ({ ...s, source: '0' }))).objects
+const AMERICAN = ['cone', 'traffic-drum', 'barrier', 'barricade'], OTHERS = ['red-cone', 'red-flag', 'marker-board', 'striped-barrier', 'white-cone', 'lit-cone', 'a-barricade']
 const count = (objects: { kind: string }[], ...kinds: string[]) => objects.filter((o) => kinds.includes(o.kind)).length
 
 describe('what is closed in Canada', () => {
@@ -37,8 +38,25 @@ describe('what is closed in Canada', () => {
       expect(here.flatMap((a, i) => here.slice(i + 1).filter((b) => touching(a, b)))).toEqual([])
     }
   })
-  it('does not change any other country', () => {
-    expect(count(['KBOS', 'SBGR', 'EGLL', 'RJTT'].flatMap((icao) => plan(icao, 'TWY B CLSD', 'hours')), 'red-cone', 'red-flag')).toBe(0)
+  it('does not change the rest of the Americas', () => {
+    expect(count(['KBOS', 'SBGR', 'MMMX', 'PHNL'].flatMap((icao) => plan(icao, 'TWY B CLSD', 'hours')), ...OTHERS)).toBe(0)
+  })
+})
+
+describe('what is closed outside the Americas', () => {
+  const kindsAt = (icao: string) => [...new Set((['hours', 'days', 'months'] as const).flatMap((lasts) => plan(icao, 'TWY B CLSD', lasts)).map((o) => o.kind).filter((kind) => OTHERS.includes(kind) || AMERICAN.includes(kind)))].sort()
+  it('has the cones, boards and barriers of its own region', () => {
+    const icao = ['marker-board', 'red-cone', 'striped-barrier']
+    expect(Object.fromEntries(['EGLL', 'EIDW', 'LPPT', 'EDDF', 'NZAA', 'VHHH', 'FAOR', 'YSSY', 'RJTT', 'ROAH'].map((at) => [at, kindsAt(at)]))).toEqual({
+      EGLL: icao, EIDW: icao, LPPT: icao, EDDF: icao, NZAA: icao, VHHH: icao, FAOR: icao, YSSY: ['barricade', 'striped-barrier', 'white-cone'], RJTT: ['a-barricade', 'lit-cone'], ROAH: ['a-barricade', 'lit-cone'],
+    })
+  })
+  it('keeps everything where it was, and nothing touches', () => {
+    for (const icao of ['EGLL', 'YSSY', 'RJTT']) for (const lasts of ['hours', 'days', 'months'] as const) for (const text of ['TWY B CLSD', 'RWY 09/27 CLSD DUE WIP', 'TWY B CLSD DUE WIP']) {
+      const [here, there] = [plan(icao, text, lasts), plan('KBOS', text, lasts)]
+      expect(here.map(({ lat, lon }) => [lat, lon])).toEqual(there.map(({ lat, lon }) => [lat, lon]))
+      expect(here.flatMap((a, i) => here.slice(i + 1).filter((b) => touching(a, b)).map((b) => `${a.kind} ${b.kind}`))).toEqual([])
+    }
   })
 })
 

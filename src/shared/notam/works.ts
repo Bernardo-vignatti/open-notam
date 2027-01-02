@@ -46,7 +46,7 @@ const JOBS: [Job, RegExp][] = [
 /** What people are doing there. */
 const jobIn = (text: string): Job => JOBS.find(([, words]) => words.test(text))?.[0] ?? 'general'
 
-export const hasWorks = (text: string) => { const t = plain(text); return (WORKS.test(t) || REPAIRS.test(t) || PAINTS.test(t) || CLEANS.test(t)) && !GONE.test(t) }
+const hasWorks = (text: string) => { const t = plain(text); return (WORKS.test(t) || REPAIRS.test(t) || PAINTS.test(t) || CLEANS.test(t)) && !GONE.test(t) }
 /** The grass is not on the pavement: who cuts it has a place of their own (readSites). */
 export const worksIn = (text: string): Job | null => { const job = hasWorks(text) ? jobIn(plain(text)) : null; return job === 'mowing' ? null : job }
 
@@ -136,12 +136,13 @@ export const SIZE: Record<ObjectKind | Crew, { front: number; back: number; side
   'workers-survey': { front: 0.95, back: 0.7, side: 1.1 }, 'workers-kneel': { front: 0.85, back: 0.8, side: 1 }, 'workers-rake': { front: 1.4, back: 0.75, side: 1.1 }, 'workers-guide': { front: 0.6, back: 0.25, side: 0.55 },
   'workers-talk': { front: 0.65, back: 0.55, side: 1 }, 'workers-walk': { front: 0.65, back: 0.6, side: 0.5 },
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
-  'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'red-cone': { front: 0.25, back: 0.25, side: 0.25 }, 'red-flag': { front: 0.3, back: 0.65, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
+  'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'red-cone': { front: 0.25, back: 0.25, side: 0.25 }, 'red-flag': { front: 0.3, back: 0.65, side: 0.4 }, 'marker-board': { front: 0.4, back: 0.4, side: 0.8 }, 'striped-barrier': { front: 0.3, back: 0.3, side: 1.55 }, 'white-cone': { front: 0.4, back: 0.4, side: 0.4 }, 'lit-cone': { front: 0.2, back: 0.2, side: 0.2 }, 'a-barricade': { front: 0.4, back: 0.4, side: 1.3 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 }, generator: { front: 2.15, back: 2.95, side: 0.95 }, barricade: { front: 0.33, back: 0.33, side: 1.2 },
   cracks: { front: 2, back: 2, side: 2 }, pit: { front: 2.8, back: 2.8, side: 2.5 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 }, 'white-line': { front: 3, back: 3, side: 0.6 }, 'yellow-line': { front: 3, back: 3, side: 0.45 },
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
   'skid-steer': { front: 2.45, back: 1.55, side: 1 }, 'mini-excavator': { front: 2.15, back: 0.75, side: 0.6 }, 'utility-cart': { front: 1.85, back: 1.95, side: 0.8 }, 'hood-truck': { front: 5, back: 4.3, side: 1.6 }, sweeper: { front: 3.9, back: 4.3, side: 1.6 }, 'paint-truck': { front: 7.2, back: 4.9, side: 1.9 },
-  'water-truck': { front: 5, back: 4.4, side: 1.6 }, mower: { front: 2.45, back: 4.25, side: 1.5 }, tug: { front: 2.95, back: 7.1, side: 1.3 }, 'fire-truck': { front: 6.25, back: 5.85, side: 1.8 },
+  // With its water on.
+  'water-truck': { front: 6.1, back: 7.3, side: 3.6 }, mower: { front: 2.45, back: 4.25, side: 1.5 }, tug: { front: 2.95, back: 7.1, side: 1.3 }, 'fire-truck': { front: 6.25, back: 5.85, side: 1.8 },
   'new-slab': { front: 2.9, back: 2.9, side: 2.3 }, trench: { front: 2.8, back: 2.8, side: 1.85 }, 'cable-cut': { front: 2.3, back: 2.3, side: 0.8 },
   // They never stand on a site by themselves: they are inside a machine.
   'crew-cap': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-bun': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-helmet': { front: 0.85, back: 0.35, side: 0.5 }, 'crew-stand': { front: 0.65, back: 0.35, side: 0.5 },
@@ -153,9 +154,11 @@ const OVER: Partial<Record<ObjectKind, { others: ObjectKind[]; room: { front?: n
   // The body of a lorry goes over the foot of the heap that it tips on, which is round, and its wheels do not.
   'dump-truck': { others: ['soil-heap', 'gravel-heap'], room: { back: 2.4 } }, 'hood-truck': { others: ['soil-heap', 'gravel-heap'], room: { back: 2.4 } }, 'tipping-truck': { others: ['gravel-heap'], room: { back: 2.4 } },
 }
+/** Water touches nothing. People still keep away from it: see SWEPT. */
+const DRY: Partial<typeof SIZE> = { 'water-truck': { front: 5, back: 4.4, side: 1.6 } }
 /** The room an object takes beside another. */
 export function roomOf({ kind, act }: Pick<Prop, 'kind' | 'act'>, other: ObjectKind) {
-  const room = OVER[kind]?.others.includes(other) ? { ...SIZE[kind], ...OVER[kind].room } : SIZE[kind], s = scaleOf(kind, act)
+  const whole = DRY[kind] ?? SIZE[kind], room = OVER[kind]?.others.includes(other) ? { ...whole, ...OVER[kind].room } : whole, s = scaleOf(kind, act)
   return s === 1 ? room : { front: room.front * s, back: room.back * s, side: room.side * s }
 }
 
@@ -172,7 +175,7 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
   'mini-excavator': [...[0, -14, -28, -42, -56, -70].map((turn) => ({ turn, from: 0.5, to: 2.5, side: 0.4 })), { turn: 0, from: -0.85, to: 0.85, side: 0.85 }],
   roller: [{ turn: 0, from: 2, to: 5.6, side: 1.25 }],
   // Nobody stands where its water falls.
-  'water-truck': [{ turn: 180, from: 4.2, to: 7.2, side: 3.8 }],
+  'water-truck': [{ turn: 180, from: 4.2, to: 7.3, side: 3.6 }],
   // Their gates swing out behind, over what they fill.
   'tipping-truck': [{ turn: 180, from: 4, to: 5.8, side: 1.3 }], 'dump-truck': [{ turn: 180, from: 4, to: 6, side: 1.3 }], 'hood-truck': [{ turn: 180, from: 4, to: 6, side: 1.3 }],
   // A shovel, a rake, the light sticks and a hand that points. The last one goes up and down, and round at both ends.
@@ -182,6 +185,8 @@ export const SWEPT: Partial<Record<ObjectKind, Swept[]>> = {
 /** What may be under that: what a bucket digs, where it opens, the heap it takes from, and what somebody stands beside. */
 export const UNDER: Partial<Record<ObjectKind, ObjectKind[]>> = { excavator: ['dump-truck', 'hood-truck', 'trench', 'pit'], 'backhoe-loader': ['soil-heap', 'gravel-heap', 'trench', 'pit'], 'wheel-loader': ['gravel-heap', 'pit'], 'skid-steer': ['soil-heap', 'gravel-heap'], 'mini-excavator': ['trench', 'soil-heap'], 'tipping-truck': ['paver', 'gravel-heap', 'milling-machine'], 'dump-truck': ['soil-heap', 'gravel-heap'], 'hood-truck': ['soil-heap', 'gravel-heap'], workers: ['trench', 'pit'], 'workers-rake': ['pit'], 'workers-guide': ['new-slab', 'trench'] }
 
+/** What marks off a closed place. All of it is low: arms and wings go over it. */
+export const EDGES: ObjectKind[] = ['cone', 'barrier', 'barricade', 'concrete-barrier', 'fence', 'traffic-drum', 'red-cone', 'red-flag', 'marker-board', 'striped-barrier', 'white-cone', 'lit-cone', 'a-barricade']
 /** Pictures on the ground: a machine may stand on them. */
 export const FLAT: ObjectKind[] = ['cracks', 'pothole', 'patch', 'milled-strip', 'fresh-asphalt', 'cable-cut', 'white-line', 'yellow-line']
 
