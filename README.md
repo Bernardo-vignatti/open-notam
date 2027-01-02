@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/open-notam.webp" width="100%" alt="An empty taxiway. A notice is typed over it: TWY D BTN TWY G AND TWY H CLSD DUE WIP. The works it means appear: an excavator loads a lorry, a roller goes by and people work between cones">
+<img src="docs/open-notam.webp" width="100%" alt="An empty taxiway. A notice is typed over it: TWY D BTN TWY G AND TWY H CLSD DUE WIP. The works it means appear: an excavator digs a hole and loads a lorry, another lorry tips on a heap and people work between cones">
 
 # Open-NOTAM
 
@@ -24,11 +24,11 @@ Real NOTAMs as 3D objects in Microsoft Flight Simulator 2020. Free and open sour
 <table>
 <tr>
 <td width="50%" valign="top"><img src="docs/see-runway.jpg" alt="A lighted X in front of the threshold of a closed runway, late in the afternoon"><br><b>Closed runways</b><br>The lighted X at each end, as in real life.</td>
-<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A paver, tippers, a sweeper and a milling machine resurface a runway, behind a line of cones"><br><b>Works, at work</b><br>Lorries are filled, drive off, tip and come back. Machines dig, pave, sweep and paint. The scene follows what the notice says.</td>
+<td width="50%" valign="top"><img src="docs/see-works.jpg" alt="A tipper raises its body into the paver that resurfaces a runway, while the next lorry waits for its turn"><br><b>Works, at work</b><br>Lorries are filled, drive off, tip and come back. Machines dig, pave, sweep and paint. The scene follows what the notice says.</td>
 </tr>
 <tr>
 <td valign="top"><img src="docs/see-stand.jpg" alt="A stand under repair beside the terminal: a fence, a backhoe loader, a van, a utility cart, a generator and workers, with an airliner at the next gate"><br><b>Closed stands and taxiways</b><br>Fences, barriers or cones, depending on how long it lasts.</td>
-<td valign="top"><img src="docs/see-night.jpg" alt="The same resurfacing at night, under light towers, with the lamps of the cones lit"><br><b>Nights too</b><br>Light towers, headlights, and warning lamps that work as the real ones do: mirrors that turn, flash tubes, LEDs in turns.</td>
+<td valign="top"><img src="docs/see-night.jpg" alt="The same resurfacing at night, under light towers, with the lamps of the drums and of the vehicles lit"><br><b>Nights too</b><br>Light towers, headlights, and warning lamps that work as the real ones do: mirrors that turn, flash tubes, LEDs in turns.</td>
 </tr>
 </table>
 

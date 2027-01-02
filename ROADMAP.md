@@ -10,14 +10,14 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="A runway being resurfaced: a tipper raises its body into the paver, a sweeper cleans the strip, a milling machine fills the next lorry, a roller goes back and forth and people work around them"><br><b>A site at work</b><br>The excavator fills a lorry while the other one tips, and then they swap. Rollers go back and forth, people dig, measure, signal and walk about, and what is not in use is parked with its lamps off.</td>
+<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Works on a taxiway: an excavator digs a hole, the full lorry drives off, the empty one backs in to take its place, and the first one tips on a heap while people work and walk about"><br><b>A site at work</b><br>The excavator fills a lorry while the other one tips, and then they swap. Rollers go back and forth, people dig, measure, signal and walk about, and what is not in use is parked with its lamps off. Here it goes a little over twice as fast.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones around a hole in a taxiway, with the operations car beside them"><br><b>Something in the way</b><br>A hole, cones around it and the airport's crew.</td>
 <td width="50%" valign="top"><img src="docs/works.jpg" alt="Drainage works on a closed taxiway, with a trench, pipes, an excavator and workers"><br><b>Works that follow the notice</b><br>Each kind has its own scene, and it moves on with the days.</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/cleaning.jpg" alt="Three sweepers, one behind the other, clean a closed runway"><br><b>Cleaning</b><br>Sweepers go along the runway when the notice speaks of cleaning or rubber.</td>
+<td valign="top"><img src="docs/cleaning.jpg" alt="Three sweepers go up and down a closed runway, behind a fence and cones"><br><b>Cleaning</b><br>Sweepers go along the runway when the notice speaks of cleaning or rubber.</td>
 <td valign="top"><img src="docs/painting.jpg" alt="A line-marking truck on a closed runway, with the white line it has just painted behind it, cones and people who measure"><br><b>Fresh lines</b><br>The paint truck leaves them behind it: white on runways, yellow on taxiways.</td>
 </tr>
 <tr>

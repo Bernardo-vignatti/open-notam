@@ -21,7 +21,7 @@ export interface Act {
 }
 /** Switched off, with its lamps out, as it is at this second of its movement. */
 export interface Parked { parked: number }
-/** The same, only smaller. */
+/** The same thing in another size, or so much darker. */
 export interface Scaled { size: number; dark?: number }
 
 /** How a vehicle turns: metres from its origin back to the axle that does not steer, from there to the one that does, and its wheels: their joints, and how large each is. */

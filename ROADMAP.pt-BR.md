@@ -10,14 +10,14 @@
 
 <table>
 <tr>
-<td colspan="2"><img src="docs/resurfacing.webp" width="100%" alt="Uma pista em recapeamento: um basculante levanta a caçamba na vibroacabadora, uma varredora limpa a faixa, uma fresadora enche o próximo caminhão, um rolo vai e volta e pessoas trabalham em volta"><br><b>Canteiro trabalhando</b><br>A escavadeira enche um caminhão enquanto o outro descarrega, e depois eles trocam. Rolos vão e voltam, as pessoas cavam, medem, sinalizam e andam pela obra, e o que não está em uso fica estacionado, com as luzes apagadas.</td>
+<td colspan="2"><img src="docs/at-work.webp" width="100%" alt="Obra numa taxiway: uma escavadeira cava um buraco, o caminhão cheio sai, o vazio encosta de ré no lugar dele, e o primeiro descarrega num monte enquanto pessoas trabalham e andam em volta"><br><b>Canteiro trabalhando</b><br>A escavadeira enche um caminhão enquanto o outro descarrega, e depois eles trocam. Rolos vão e voltam, as pessoas cavam, medem, sinalizam e andam pela obra, e o que não está em uso fica estacionado, com as luzes apagadas. Aqui está um pouco mais de duas vezes mais rápido.</td>
 </tr>
 <tr>
 <td width="50%" valign="top"><img src="docs/scene.jpg" alt="Cones em volta de um buraco numa taxiway, com a caminhonete de operações ao lado"><br><b>Algo no caminho</b><br>Um buraco, cones em volta e a equipe do aeroporto.</td>
 <td width="50%" valign="top"><img src="docs/works.jpg" alt="Obra de drenagem numa taxiway fechada, com vala, tubos, escavadeira e trabalhadores"><br><b>Obras que seguem o aviso</b><br>Cada tipo tem a sua cena, e ela avança com os dias.</td>
 </tr>
 <tr>
-<td valign="top"><img src="docs/cleaning.jpg" alt="Três varredoras, uma atrás da outra, limpam uma pista fechada"><br><b>Limpeza</b><br>As varredoras passam pela pista quando o aviso fala de limpeza ou de borracha.</td>
+<td valign="top"><img src="docs/cleaning.jpg" alt="Três varredoras vão e voltam por uma pista fechada, atrás de um tapume e de cones"><br><b>Limpeza</b><br>As varredoras passam pela pista quando o aviso fala de limpeza ou de borracha.</td>
 <td valign="top"><img src="docs/painting.jpg" alt="Um caminhão de pintura numa pista fechada, com a faixa branca que acabou de pintar atrás dele, cones e pessoas medindo"><br><b>Faixas novas</b><br>O caminhão de pintura deixa a faixa pronta para trás: branca na pista, amarela na taxiway.</td>
 </tr>
 <tr>
