@@ -9,9 +9,10 @@ const filesOf = (path) => (statSync(path).isDirectory() ? readdirSync(path).filt
 /** Of these files and folders, and of what else is given. Git may change the ends of the lines on Windows, and that makes no difference. */
 export function stampOf(paths, ...more) {
   const hash = createHash('sha256').update(JSON.stringify(more))
-  for (const file of paths.flatMap(filesOf)) {
+  // In the same order everywhere: on Windows a \ would put some of them after the others.
+  for (const file of paths.flatMap(filesOf).map((f) => f.replaceAll('\\', '/')).sort()) {
     const bytes = readFileSync(file)
-    hash.update(`\n${file.replaceAll('\\', '/')}\n`).update(TEXT.test(file) ? bytes.toString('utf8').replaceAll('\r\n', '\n') : bytes)
+    hash.update(`\n${file}\n`).update(TEXT.test(file) ? bytes.toString('utf8').replaceAll('\r\n', '\n') : bytes)
   }
   return hash.digest('hex').slice(0, 24)
 }

@@ -1,0 +1,33 @@
+name: Windows try
+on:
+  push:
+    branches: ["claude/windows-*"]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: npm ci
+      - run: npm run tools
+      - shell: pwsh
+        run: |
+          $py = "$PWD\.tools\python\Scripts\python.exe"
+          New-Item -ItemType Directory .models/glb -Force | Out-Null
+          foreach ($k in '', 'models') {
+            $env:PYTHONPATH = $k
+            if (!$k) { $env:PYTHONPATH = "$PWD\none"; New-Item -ItemType Directory none -Force | Out-Null; Copy-Item models/*.py none; Remove-Item none/sitecustomize.py }
+            & $py models/pallets/model.py .models/glb/pallets-lod0.glb 0 2>&1 | Select-Object -Last 4; echo "MODEL, PYTHONPATH '$env:PYTHONPATH': exit $LASTEXITCODE"
+            & $py models/check.py models/pallets/model.py .models/glb/pallets-lod0.glb 2>&1 | Select-Object -Last 4; echo "CHECK, PYTHONPATH '$env:PYTHONPATH': exit $LASTEXITCODE"
+          }
+          exit 0
+      - run: npm run models -- cone pallets
