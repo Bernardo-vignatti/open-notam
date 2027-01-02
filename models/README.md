@@ -51,6 +51,8 @@ The panel keeps models apart by the sizes in `src/shared/notam/works.ts`. The bu
 | 4% and 2% | `lod2`, in plain colours as dusty as the real paint |
 | less than that | `lod3`, at most 150 vertices |
 
+The simulator hides what takes less than 0.5% of the height of the screen, which for the X is two kilometres away. So it has a speck too small to see on each side of it, for the simulator to take it as five times larger (`AFAR` in `scripts/build-objects.mjs`): whoever comes in to land sees it some five miles out.
+
 There are several ways to take triangles out. `scripts/looks.ts` looks at each result from nine sides and keeps the one most like the original.
 
 Lamps have a clear coloured lens (`glass_amber`, `glass_red`) over what shines. `beacons` in `kit.py` makes those of vehicles, in four kinds, `light_bar` in `bar.py` the long ones on roofs, in three kinds, `flasher` the ones of barriers, and `facing` in `shape.py` says which way a lamp looks. The ribs, the rings and the LEDs are painted from that, as light and as relief, so they cost no triangles. All the glass of a model is one piece with one material.

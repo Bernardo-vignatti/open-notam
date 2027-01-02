@@ -36,6 +36,7 @@ npm run test:module # builds the module and runs it next to a make-believe MSFS
 npm run test:panel # uses the panel as the game would (needs Playwright)
 npm run models     # 3D models, see models/README.md
 npm run objects    # puts the finished models in the package in .package\, after npm run panel
+npm run weigh      # what each scene costs the simulator, by the rules in its documentation, after npm run objects
 ```
 
 There is also a Windows window with the same panel, to talk to a simulator from outside it. It is only for development and will not be released.
@@ -48,7 +49,7 @@ npm run test:e2e   # drives the window next to the fake MSFS (needs Playwright)
 
 The panel is in `src/panel/`. The browser inside MSFS 2020 is from 2016, so `npm run typecheck` and `npm run panel` refuse anything newer than it knows, and CSS has no grid and no gap. `package/` is the project for the package tool of the MSFS SDK, see below.
 
-The module is in `src/module/`, in C++. It reads the airport from the scenery, creates the objects and removes them, and the panel decides everything else. How they talk is at the top of `src/panel/module.ts`. It builds without the MSFS SDK, as `msfs.h` has the little it uses, written from the public documentation. Never copy files from the SDK into this repository. On Ubuntu 24.04 it needs:
+The module is in `src/module/`, in C++. It reads the airport from the scenery and where the aircraft is, creates the objects and removes them, and the panel decides everything else. How they talk is at the top of `src/panel/module.ts`. It builds without the MSFS SDK, as `msfs.h` has the little it uses, written from the public documentation. Never copy files from the SDK into this repository. On Ubuntu 24.04 it needs:
 
 ```bash
 sudo apt install clang lld wasi-libc libc++-dev-wasm32 libclang-rt-dev-wasm32

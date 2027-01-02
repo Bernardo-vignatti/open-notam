@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path'
 import sharp from 'sharp'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Lamp } from '../scripts/lamps.ts'
-import { mostDraws, mostVertices, readModel, simplify, smallestSize, verticesOf, writeModel, type Model } from '../scripts/lods.ts'
+import { mostDraws, mostVertices, readModel, seenFromFar, simplify, smallestSize, verticesOf, writeModel, type Model } from '../scripts/lods.ts'
 import { ballOf, difference, look, weather } from '../scripts/looks.ts'
 import type { Moves } from '../scripts/moves.ts'
 import { fill, shrink, used } from '../scripts/pictures.ts'
@@ -54,6 +54,15 @@ describe('simpler versions', () => {
     const again = readModel(join(dir, 'X.gltf'))
     expect(again.pieces).toEqual(model.pieces)
     expect(again.gltf.accessors[0]).toMatchObject({ count: 441, type: 'VEC3', min: [-2, expect.any(Number), -2], max: [2, expect.any(Number), 2] })
+  })
+
+  it('can be seen from further away, with nothing else to see', () => {
+    const model = hill(20, 'X'), far = seenFromFar(model, 50), { indices, attributes } = far.pieces[0]
+    save(far, 'FAR')
+    expect(readModel(join(dir, 'FAR.gltf')).gltf.accessors[0]).toMatchObject({ count: 447, min: [-50, expect.any(Number), expect.any(Number)], max: [expect.closeTo(50, 2), expect.any(Number), expect.any(Number)] })
+    expect([...indices.subarray(0, -6)]).toEqual([...model.pieces[0].indices])
+    expect([...attributes.POSITION.subarray(0, 441 * 3)]).toEqual([...model.pieces[0].attributes.POSITION])
+    expect(far.pieces[1]).toBe(model.pieces[1])
   })
 
   it('have no more vertices than asked, and keep the shape', async () => {

@@ -92,6 +92,22 @@ export async function simplify(model: Model, vertices: number, paint = 2, bent =
   return best
 }
 
+/**
+ * The same model with a speck this far to each side of it, too small to see. The simulator hides what takes less than 0.5% of the screen, going by the sphere around all of it,
+ * and an X of four metres would be gone two kilometres away. The documentation suggests something larger around the object for this.
+ */
+export function seenFromFar(model: Model, metres: number): Model {
+  const which = model.pieces.findIndex((p) => { const { joint, name } = model.gltf.nodes[p.node]; return !joint && !name?.startsWith('flash_') }), piece = model.pieces[which], count = countOf(piece)
+  const at = piece.attributes.POSITION, middle = [0, 1, 2].map((k) => { let low = Infinity, high = -Infinity; for (let i = k; i < at.length; i += 3) { low = Math.min(low, at[i]); high = Math.max(high, at[i]) } return (low + high) / 2 })
+  const attributes = Object.fromEntries(Object.entries(piece.attributes).map(([name, values]) => {
+    const width = values.length / count, out = new (values.constructor as Float32ArrayConstructor)(values.length + 6 * width)
+    out.set(values)
+    for (let i = 0; i < 6; i++) out.set(name === 'POSITION' ? [middle[0] + (i < 3 ? -metres : metres) + (i % 3 === 1 ? 1e-3 : 0), middle[1] + (i % 3 === 2 ? 1e-3 : 0), middle[2]] : values.subarray(0, width), values.length + i * width)
+    return [name, out]
+  }))
+  return { ...model, pieces: model.pieces.map((p, i) => (i === which ? { ...p, attributes, indices: Uint32Array.from([...p.indices, ...[0, 1, 2, 3, 4, 5].map((n) => count + n)]) } : p)) }
+}
+
 /** Back to a .gltf and its .bin. `address` says where each picture is. */
 export function writeModel({ gltf, pieces: given }: Model, name: string, address = (uri: string) => uri, moves?: Moves): Record<string, string | Buffer> {
   const pieces = moves?.bends ? given.map(onBones) : given

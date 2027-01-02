@@ -8,7 +8,7 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 import sharp from 'sharp'
 import { TITLES } from '../src/shared/engine.ts'
 import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, withSpecks } from './lights.ts'
-import { mostDraws, mostVertices, readModel, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
+import { mostDraws, mostVertices, readModel, seenFromFar, simplify, smallestSize, trianglesOf, verticesOf, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
 import { fewer, WORK } from './moves.ts'
 import { open, save, shrink, used } from './pictures.ts'
@@ -23,6 +23,8 @@ const lines = (...all) => `${all.join('\r\n')}\r\n`
 // The simulator changes version by size on the screen, and hides one with too much detail for its size.
 // From the largest to the smallest: the real paint with fewer and fewer triangles, then a few plain colours, and in the end a box.
 const SIZES = [0.18, 0.09, 0.04, 0.02], ROOM = 0.92
+// How many times further away something can be seen than the simulator allows for its size. Whoever comes in to land has to see the X some five miles out.
+const AFAR = { 'runway-x': 5 }
 /** The material that uses each picture. */
 const usesOf = ({ materials = [], textures = [], images = [] }) => new Map(materials.flatMap((m, i) => [m.pbrMetallicRoughness?.baseColorTexture, m.pbrMetallicRoughness?.metallicRoughnessTexture, m.normalTexture, m.occlusionTexture, m.emissiveTexture].filter(Boolean).map((t) => [images[textures[t.index].source].uri, i])))
 const albedoOf = ({ textures, images }, material) => images?.[textures?.[material.pbrMetallicRoughness?.baseColorTexture?.index]?.source]?.uri
@@ -87,6 +89,8 @@ async function versionsOf(title, lights, afar) {
   return { small, versions: all.map((v, i) => ({ ...v, size: i === all.length - 1 ? 0 : Math.max(0.01, smallestSize(verticesOf(v.model) / ROOM)) })) }
 }
 
+/** From its middle to its corners, in metres. */
+const sizeOf = ({ pieces }) => Math.hypot(...[0, 1, 2].map((k) => { let low = Infinity, high = -Infinity; for (const { attributes: { POSITION: p } } of pieces) for (let i = k; i < p.length; i += 3) { low = Math.min(low, p[i]); high = Math.max(high, p[i]) } return (high - low) / 2 }))
 const given = (title, what) => { const file = join(MODELS, `${title}_${what}.json`); return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : undefined }
 const guidOf = (name) => { const h = createHash('md5').update(name).digest('hex'); return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20)].join('-') }
 const same = (from, to) => { try { linkSync(from, to) } catch { copyFileSync(from, to) } }
@@ -96,6 +100,11 @@ async function build(kind) {
   const afar = fromAfar(lights, (joint) => moves?.joints.find((j) => j.name === joint)?.parent ?? undefined)
   const dir = join(OBJECTS, title), { versions, small } = await versionsOf(title, lights, afar), pictures = new Map(), glow = glowOf(turnsOf(afar))
   if (moves) for (const v of versions) v.model = fewer(v.model, moves, mostDraws(v.size))
+  const times = AFAR[kind]
+  if (times) {
+    const reach = times * sizeOf(versions[0].model)
+    for (const v of versions) { v.model = seenFromFar(v.model, reach); v.size *= times }
+  }
   rmSync(dir, { recursive: true, force: true })
   for (const part of ['model', 'texture']) mkdirSync(join(dir, part), { recursive: true })
   for (const [i, { model, paint }] of versions.entries()) {

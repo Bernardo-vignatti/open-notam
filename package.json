@@ -27,6 +27,7 @@
     "objects": "node --experimental-strip-types --no-warnings scripts/build-objects.mjs",
     "tools": "node scripts/tools.mjs",
     "play": "node scripts/play.mjs",
+    "weigh": "node --experimental-strip-types --no-warnings scripts/weigh.mjs",
     "scene": "node --experimental-strip-types --no-warnings scripts/preview-scene.mjs",
     "dist": "npm run build && electron-builder --win --publish never"
   },
