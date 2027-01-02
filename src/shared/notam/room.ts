@@ -1,6 +1,6 @@
 // Scenes seen from above: what touches what, what a machine reaches as it works, and the small disorder of a real place.
 import type { ObjectKind } from '../types.ts'
-import { actOf, doing, spotAt, stopsOf, wayOf, type Spot } from './acts.ts'
+import { doing, isStill, spotAt, stopsOf, wayOf, type Spot } from './acts.ts'
 import { FLAT, roomOf, SWEPT, UNDER, type Prop } from './works.ts'
 
 /** A rectangle on the ground: metres ahead of its point, behind it and to each side. */
@@ -27,7 +27,7 @@ export const propAt = (p: Prop, clock: number): Prop => { const act = doing(p.ki
 /** All that it goes over: with its arms, and with the whole of it where it goes about. */
 function reachOf(p: Prop): Box[] {
   const act = doing(p.kind, p.act)
-  if (!act) return actOf(p.kind, p.act) ? [] : swept(p)
+  if (!act) return isStill(p.kind, p.act) ? [] : swept(p)
   return [...wayOf(p.kind, act).map((s) => boxOf(moved(p, s))), ...stopsOf(p.kind, act).flatMap((s) => swept(moved(p, s)))]
 }
 const far = new Map<string, number>()
@@ -44,7 +44,7 @@ function farOf(p: Prop) {
 export const spanOf = (p: Prop) => shadow(boxOf(p), Math.PI / 2)
 
 /** What closes a site is low, and the bucket of a hoe passes over it. */
-const LOW: ObjectKind[] = ['cone', 'barrier', 'concrete-barrier', 'fence', 'traffic-drum'], HIGH: ObjectKind[] = ['excavator', 'backhoe-loader']
+const LOW: ObjectKind[] = ['cone', 'barrier', 'concrete-barrier', 'fence', 'traffic-drum', 'red-cone', 'red-flag'], HIGH: ObjectKind[] = ['excavator', 'backhoe-loader']
 /** Whether two things are in the way of each other, at rest or at any moment of what they do. Machines may stand on what is flat. */
 export function collide(a: Prop, b: Prop, gap: number) {
   if (Math.hypot(a.ahead - b.ahead, a.right - b.right) > farOf(a) + farOf(b) + gap) return false

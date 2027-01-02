@@ -48,7 +48,8 @@ def tips(wheels=None):
         return tipping(t, a, left, MIDDLE if t < 12 else LIP, float(smooth(np.float64(a), 20, 27)) * (left > 0.06) * (t < 23.5))
 
     if not LOD:
-        moving(every, MOVES | wheels, pose, spins=wheels, under=[f"run{k}" for k in range(RUNS)])
+        # The walls of an empty body do not keep the shadow of its load.
+        moving(every, MOVES | wheels, pose, spins=[*wheels, "load"], under=[f"run{k}" for k in range(RUNS)])
 
 
 def runs(look, wide=0.66):
@@ -76,8 +77,8 @@ def tipper_far(what="earth_rubble", load_on=None):
         part("load", what, prism([(-1.0, 2.44), (0.4, 2.76), (2.4, 2.76), (3.9, 2.44)], "x", -0.95, 0.95), moves=load_on)
 
 
-def tipper(gate_on=None):
-    """Folded sheet that leans out, pressed ribs, top rail, canopy over the cab, and the gate. gate_on: the joint that one swings on."""
+def tipper(gate_on=None, roll_on=None):
+    """Folded sheet that leans out, pressed ribs, top rail, canopy over the cab, and the gate. gate_on: the joint that one swings on. roll_on: the joint of the rolled up tarp on its side."""
     section = lambda d=0.0: fillet([(-0.86 + d * 0.5, 1.20 + d), (0.86 - d * 0.5, 1.20 + d), (1.135 - d, 1.50 + d * 0.4, 0.10), (1.175 - d, 2.42), (-1.175 + d, 2.42), (-1.135 + d, 1.50 + d * 0.4, 0.10)], segs=4)  # noqa: E731
     leaning = lambda y0, y1: prism([(y0, 1.0), (y1, 1.0), (y1 + 0.16, 2.8), (y0, 2.8)], "x", -2, 2)  # noqa: E731
     sheet = cut(common(prism(section(), "y", FRONT, REAR + 0.3), leaning(FRONT, REAR)), prism(HOLD, "y", FRONT + 0.02, REAR + 1))
@@ -100,7 +101,31 @@ def tipper(gate_on=None):
     across = lambda z, h, w: bevel(prism([(bar_y(z - h, 0.026), z - h), (bar_y(z + h, 0.026), z + h), (bar_y(z + h, 0.085), z + h), (bar_y(z - h, 0.085), z - h)], "x", -w, w), (lambda p, d: p.y > lean(p.z) + 0.05, 0.014), segs=2)  # noqa: E731
     part("gate", "paint_orange", [gate] + [upright(x) for x in (-0.42, 0.42)] + [across(2.36, 0.055, 1.165), across(1.27, 0.050, 0.88), across(1.80, 0.040, 1.135)], detail=1.4, moves=gate_on)
     part("gate_pins", "metal_zinc", [cyl(0.032, 0.17, "x", (1.215 * k, lean(2.45) + 0.05, 2.515), 16) for k in SIDES] + [box(0.055, 0.20, 0.12, (1.235 * k, lean(2.45) - 0.02, 2.51), 0.012) for k in SIDES] + [box(0.035, 0.14, 0.14, (1.155 * k, lean(2.45) + 0.055, 2.46), 0.010) for k in SIDES] + [box(0.05, 0.22, 0.05, (0.92 * k, lean(1.2) + 0.02, 1.215), 0.010) for k in SIDES])
-    part("tarp", "fabric_tarp", [cyl(0.055, 5.10, "y", (1.215, 1.40, 2.535), 12)] + [torus(0.056, 0.007, (1.215, y, 2.535), "y", 12, 4) for y in (-0.7, 0.7, 2.1, 3.5)], detail=0.6)
+    part("tarp", "fabric_tarp", [cyl(0.055, 5.10, "y", (1.215, 1.40, 2.535), 12)] + [torus(0.056, 0.007, (1.215, y, 2.535), "y", 12, 4) for y in (-0.7, 0.7, 2.1, 3.5)], detail=0.6, moves=roll_on)
+
+
+ROLL = (1.215, 1.40, 2.535)  # where the tarp waits, rolled up
+SPAN = [(1.215, 2.535), (1.06, 2.700), (0.86, 2.845), (0.60, 2.950), (0.30, 3.005), (0.0, 3.020), (-0.30, 3.005), (-0.60, 2.950), (-0.86, 2.845), (-1.06, 2.700), (-1.215, 2.545)]  # its way over the load
+
+
+def spanned(u):
+    """A point of that way, u from 0 to 1, and how far along it that is in metres."""
+    long = np.concatenate([[0], np.cumsum([math.dist(a, b) for a, b in zip(SPAN, SPAN[1:])])])
+    s = u * long[-1]
+    return float(np.interp(s, long, [p[0] for p in SPAN])), float(np.interp(s, long, [p[1] for p in SPAN])), s
+
+
+def cover(on):
+    """The tarp over the load, tight on its bows and a little slack between them. scripts/hands.ts rolls it out."""
+    ys = np.linspace(-1.20, 4.00, 27)
+    bow = lambda y: abs(math.sin((y + 1.20) / 5.20 * 5 * math.pi))  # noqa: E731
+    rows = []
+    for u in np.linspace(0, 1, 13):
+        x, z, _ = spanned(u)
+        slack = math.sin(u * math.pi) ** 0.5
+        top = [Vector((x, y, z - 0.030 * bow(y) * slack + 0.008 * noise.noise(Vector((x * 2.2, y * 1.7, 3))) * slack)) for y in ys]
+        rows.append([tuple(v) for v in top] + [tuple(v - Vector((0, 0, 0.006))) for v in reversed(top)])
+    part("cover", "fabric_tarp", outwards(loft(rows)), sharp=40, moves=on)
 
 
 def rams():

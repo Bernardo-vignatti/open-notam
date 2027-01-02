@@ -1,10 +1,11 @@
 """Who sits in the cabs. Each of them is painted once, in the first of their SEATS, and has the pose for all the others: the hands on the wheel or the
-levers that are there, the feet on its floor. scripts/crew.ts puts them in the machines that work, and in none that is switched off."""
+levers that are there, the feet on its floor. scripts/hands.ts moves those, and the arms with them. scripts/crew.ts puts them in the machines that work, and in none that is switched off."""
 import json
 
 from acts import *
 
 # In metres, as the vehicle has them. seat: the middle of its cushion, or where somebody stands. kind: how that seat is made, a driver_seat() unless it says so. back: it looks behind.
+# stick: how long a lever is, from where it turns to the hand.
 # wheel: the middle of the steering wheel, how far it is from lying flat and its radius. right, left: what each hand does, see hand_on(). feet: for the right and the left, across and
 # ahead (below zero) of the seat, and how far the toes are up. lean: of the trunk, ahead. size: of somebody smaller. on: the joint of the machine that carries the seat.
 SEATS = dict(
@@ -15,7 +16,7 @@ SEATS = dict(
     cart=dict(who="helmet", seat=(0.27, 0.17, 0.85), floor=0.481, wheel=(0.27, -0.255, 1.13, 45, 0.172), right=("rim", 98), left=("rim", -86), feet=((-0.1, -0.5, -30), (0.15, -0.44, -14)), lean=-2),
     loader=dict(who="cap", seat=(0, 0.3, 2.1), floor=1.687, wheel=(0, -0.16, 2.4, 34, 0.195), right=("knob", -0.315, 0.038, 2.315), left=("rim", -96), feet=((-0.16, -0.42, -26), (0.16, -0.38, -14)), lean=-2, on="machine"),
     roller=dict(who="bun", seat=(0, 0.27, 1.78), floor=1.367, wheel=(0, -0.16, 2.12, 32, 0.19), right=("grip", -0.34, 0.005, 2.02), left=("rim", -104), feet=((-0.15, -0.4, -22), (0.16, -0.38, -14)), lean=0, on="machine"),
-    backhoe=dict(who="cap", seat=(0, 0.48, 1.6), back=True, floor=1.14, right=("knob", 0.2, 0.898, 1.855), left=("knob", -0.2, 0.898, 1.855), feet=((-0.07, -0.36, 0), (0.07, -0.36, 0)), nod=12, lean=-2),
+    backhoe=dict(who="cap", seat=(0, 0.48, 1.6), back=True, floor=1.14, right=("knob", 0.2, 0.898, 1.855), left=("knob", -0.2, 0.898, 1.855), stick=0.255, feet=((-0.07, -0.36, 0), (0.07, -0.36, 0)), nod=12, lean=-2),
     excavator=dict(who="cap", seat=(0.94, -0.42, 1.6), kind="seat", floor=1.2, right=("grip", 0.595, -0.765, 1.855), left=("grip", 1.285, -0.765, 1.855), feet=((-0.1, -0.62, -20), (0.1, -0.6, -20)), nod=10, lean=-4, on="house"),
     crane=dict(who="cap", seat=(1.08, -0.42, 2.1), kind="seat", floor=1.72, right=("grip", 0.78, -0.685, 2.345), left=("grip", 1.38, -0.685, 2.345), feet=((-0.12, -0.5, -16), (0.12, -0.46, -12)), nod=-14, on="top"),
     skid=dict(who="bun", seat=(0, 0.04, 1.04), floor=0.815, right=("grip", -0.299, -0.16, 1.32), left=("grip", 0.299, -0.16, 1.32), feet=((-0.22, -0.64, -30), (0.22, -0.64, -30)), lean=-12, on="machine"),
@@ -138,6 +139,16 @@ class Driver(Worker):
         super().far()
 
 
+def held(s):
+    """The steering wheel, its middle and where its axis points, and the levers under each hand, from where they turn to where they are held: in the axes of glTF."""
+    way, made = (lambda *p: [round(v, 5) for v in moves.WAY @ Vector(p)]), {}
+    if "wheel" in s:
+        x, y, z, tilt, r = s["wheel"]
+        made["wheel"] = dict(at=way(x, y, z), up=way(*(Matrix.Rotation(math.pi, 3, "Z") @ Matrix.Rotation(rad(tilt), 3, "X") @ Vector((0, 0, 1)))), r=r)
+    made["levers"] = {side: dict(at=way(*s[side][1:]), foot=way(*s[side][1:3], s[side][3] - s.get("stick", 0.175))) for side in ("right", "left") if s[side][0] in ("grip", "knob")}
+    return made
+
+
 def takes(worker, names):
     """Every second of the movement of this model is the pose for another seat."""
     joints, place_ = {}, worker.at[0]
@@ -150,7 +161,7 @@ def takes(worker, names):
         moves.moving(len(names), joints, lambda now: poses[round(now) % len(poses)], bends=True)
         # And where each of those seats is, for the one who puts them there: in the axes of glTF.
         file = Path(sys.argv[1].replace(".glb", ".moves.json"))
-        seats = [dict(name=n, at=list(moves.WAY @ Vector(s["seat"])), middle=list(moves.WAY @ middle_of(s)), size=s.get("size", 1), back=s.get("back", False), on=s.get("on"), drives="wheel" in s) for n, s in ((n, SEATS[n]) for n in names)]
+        seats = [dict(name=n, at=list(moves.WAY @ Vector(s["seat"])), middle=list(moves.WAY @ middle_of(s)), size=s.get("size", 1), back=s.get("back", False), on=s.get("on"), **held(s)) for n, s in ((n, SEATS[n]) for n in names)]
         file.write_text(json.dumps(json.loads(file.read_text()) | dict(seats=seats)))
 
 

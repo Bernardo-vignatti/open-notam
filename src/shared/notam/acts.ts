@@ -24,6 +24,9 @@ export interface Parked { parked: number }
 /** The same thing in another size, or so much darker. */
 export interface Scaled { size: number; dark?: number }
 
+/** The same crane with so many metres of mast more, or fewer when below zero. */
+export interface Stacked { taller: number }
+
 /** How a vehicle turns: metres from its origin back to the axle that does not steer, from there to the one that does, and its wheels: their joints, and how large each is. */
 export interface Gear { back: number; base: number; steers: string[]; rolls: string[]; radius: number | Record<string, number> }
 const LORRY: Gear = { back: 2.035, base: 4.385, radius: 0.535, steers: ['wheel_l', 'wheel_r'], rolls: ['wheels_1', 'wheels_2'] }, SMALL = { steers: ['wheel_l', 'wheel_r'], rolls: ['wheels_1'] }, FOUR = { back: 0, base: 0, steers: [], rolls: ['wheels_f', 'wheels_r'] }
@@ -46,17 +49,17 @@ const turns = (side: number, seconds: number, ahead: number, work: Act['work']):
 const rounds = (metres: number, going: number, there: number, back: number, here: number, ahead = 0): Act => ({ ahead, way: [[here], [going, [metres]], [there], [back, [-metres]]] })
 const OFF: Parked = { parked: 0 }
 
-export const ACTS: Partial<Record<ObjectKind, Record<string, Act | Parked | Scaled>>> = {
+export const ACTS: Partial<Record<ObjectKind, Record<string, Act | Parked | Scaled | Stacked>>> = {
   // Three times from the ground to the lorry, and then it clears the bottom of the hole until the next one is there.
   excavator: { loads: { way: [[72]], work: [[0, 54, 0, 54], [54, 58.5, 0, 2.3], [58.5, 63, 2.3, 0], [63, 67.5, 0, 2.3], [67.5, 72, 2.3, 0]] } },
   'dump-truck': { haul: haul(1), far: haul(1, 0, 12), off: OFF },
   'hood-truck': { haul: haul(-1, 72), off: OFF },
   'milling-machine': { loads: { way: [[124]], work: [[0, 60, 0, 60]], hides: 'drop' } },
-  // It fills the hopper of the paver, and waits for its next turn. In that time there is asphalt in it again.
+  // It fills the hopper of the paver, and waits for its next turn. Meanwhile a tarp keeps its asphalt warm, and under that it is full again.
   'tipping-truck': {
     // Under the conveyor of the milling machine, and then to a heap of what that took off.
     mill: { way: [[60], [12, [8], [9, -28], [9, 28]], [1], [9, [-9.6, -50], [-2.4]], [20], [7, [2.4], [9.6, 50]], [1], [14, [-9, -28], [-9, 28], [-8]]], work: [[1, 57, 30, 58], [82.5, 101.5, 0, 28]] },
-    left: turns(-1, 180, 90, [[2, 48, 0, 28], [70, 140, 28, 60]]), right: turns(1, 180, 0, [[2, 48, 0, 28], [70, 140, 28, 60]]), feeds: { way: [[96]], work: [[2, 48, 0, 28], [50, 94, 28, 60]] },
+    left: turns(-1, 180, 90, [[2, 48, 0, 28], [78, 148, 62, 90]]), right: turns(1, 180, 0, [[2, 48, 0, 28], [78, 148, 62, 90]]), feeds: { way: [[96]], work: [[2, 48, 0, 28], [51, 93, 62, 90]] },
   },
   'concrete-mixer': { left: { ...turns(-1, 180, 90, undefined), always: true }, right: { ...turns(1, 180, 0, undefined), always: true } },
   // From a heap on its right to a hole ahead, with the bucket low on the way.
@@ -74,6 +77,8 @@ export const ACTS: Partial<Record<ObjectKind, Record<string, Act | Parked | Scal
   sweeper: { sweeps: { way: [[5], [24, [22]], [5], [20, [-22]]], always: true }, off: OFF },
   'paint-truck': { lines: { way: [[16], [34, [24]], [10], [24, [-24]]] } },
   pickup: { rounds: rounds(18, 11, 36, 14, 47, 30), off: OFF }, van: { rounds: rounds(14, 10, 44, 12, 50), off: OFF }, 'utility-cart': { rounds: rounds(16, 11, 24, 13, 30, 15), off: OFF },
+  // As tall as the notice says, more or less: every section of its mast is three metres.
+  'tower-crane': { low: { taller: -12 }, tall: { taller: 12 }, taller: { taller: 27 }, tallest: { taller: 42 } },
   // What the small excavator has dug so far.
   'soil-heap': { small: { size: 0.4 } },
   // What the milling machine takes off is old asphalt.
@@ -85,6 +90,15 @@ export const ALWAYS: ObjectKind[] = ['excavator', 'roller', 'dump-truck', 'hood-
 export const actOf = (kind: ObjectKind, name?: string) => (name ? ACTS[kind]?.[name] : undefined)
 /** What it does on its way, for what has one or keeps to the clock. */
 export const doing = (kind: ObjectKind, name?: string): Act | undefined => { const act = actOf(kind, name); return act && 'way' in act ? act : undefined }
+/** Whether it stands there with nothing of it moving. */
+export const isStill = (kind: ObjectKind, name?: string) => { const act = actOf(kind, name); return !!act && !('way' in act) && !('taller' in act) }
+/** From the ground to the top of the tower crane as it was made, in metres. */
+const TOWER = 48.2
+/** The one that comes closest to a height. */
+export const towerOf = (height?: number): string | undefined => {
+  const all = [[undefined, 0] as const, ...Object.entries(ACTS['tower-crane']!).map(([name, act]) => [name, (act as Stacked).taller] as const)], off = (more: number) => Math.abs(TOWER + more - (height ?? TOWER))
+  return all.reduce((a, b) => (off(b[1]) < off(a[1]) ? b : a))[0]
+}
 export const scaleOf = (kind: ObjectKind, name?: string) => { const act = actOf(kind, name); return act && 'size' in act ? act.size : 1 }
 export const secondsOf = ({ way }: Act) => way.reduce((sum, [s]) => sum + s, 0)
 

@@ -16,8 +16,8 @@ const along = (a: number[], b: number[], s: number) => { const v = a.map((x, k) 
 /** How far two values are from one another: radians for a turn, or else the unit of the value. */
 const off = (a: number[], b: number[]) => (a.length === 4 ? 2 * Math.min(Math.hypot(...less(a, b)), Math.hypot(...a.map((v, k) => v + b[k]))) : Math.hypot(...less(a, b)))
 
-type Key = [at: number, value: number[]]
-const keysOf = ({ times, values }: Track): Key[] => { const width = values.length / times.length; return times.map((t, i) => [t, values.slice(i * width, (i + 1) * width)]) }
+export type Key = [at: number, value: number[]]
+export const keysOf = ({ times, values }: Track): Key[] => { const width = values.length / times.length; return times.map((t, i) => [t, values.slice(i * width, (i + 1) * width)]) }
 /** Turns go the short way from each key to the next, and no moment has two of them. */
 function trackOf(keys: Key[]): Track {
   const kept: Key[] = []
@@ -42,6 +42,9 @@ function thin(keys: Key[], loss: number): Key[] {
   }
   return keys.filter((_, i) => keep.has(i))
 }
+
+/** A value at every moment of so many seconds that come again and again, without what a straight line says as well. */
+export const sampled = (of: (clock: number) => number[], total: number, loss: number) => trackOf(thin(Array.from({ length: Math.round(total * FPS) + 1 }, (_, i): Key => { const t = Math.min(total, i / FPS); return [t, of(t % total)] }), loss))
 
 /** What a joint does by itself, as often as it fits in the time of the act. */
 function over(track: Track, seconds: number, total: number): Track {
@@ -72,7 +75,6 @@ function during(track: Track, seconds: number, { work = [], ahead = 0 }: Act, to
 /** The moves of a model as it does this. In the axes of glTF it looks along Z, its left is X, and something that goes ahead turns its wheels about X. */
 export function acted(kind: ObjectKind, act: Act, moves: Moves): Moves {
   const total = secondsOf(act), { joints, seconds } = moves, gear = GEAR[kind], middle = middleOf(kind, act), goes = act.way.some(([, ...legs]) => legs.length)
-  const sampled = (of: (clock: number) => number[], loss: number) => trackOf(thin(Array.from({ length: Math.round(total * FPS) + 1 }, (_, i): Key => { const t = Math.min(total, i / FPS); return [t, of(t % total)] }), loss))
   const clip = (track: Track, name: string, what: string) => (act.always || /^(?:spin|look)_/.test(name) ? over(track, seconds, total) : during(track, seconds, act, total, what === 'size' && !!act.hides && name.startsWith(act.hides)))
   /** Nothing at all, if that is where it is at rest. */
   const ever = (track: Track | undefined, rest: number[]) => (track && keysOf(track).some(([, v]) => off(v, rest) > 1e-3) ? track : undefined)
@@ -83,14 +85,14 @@ export function acted(kind: ObjectKind, act: Act, moves: Moves): Moves {
       const { gone, bend } = spotAt(kind, act, t), radius = typeof gear.radius === 'number' ? gear.radius : gear.radius[joint.name], round = gone / radius / 2, aside = steers ? -Math.atan(gear.base * bend) / 2 : 0
       const own = times4([0, Math.sin(aside), 0, Math.cos(aside)], [Math.sin(round), 0, 0, Math.cos(round)])
       return turn ? times4(own, valueAt(turn, t)) : own
-    }, 0.01)
+    }, total, 0.01)
     return { name: joint.name, parent: joint.parent ?? (goes ? WAY : null), at: joint.at, ...((wheel || turn) && { turn: wheel || turn }), ...(slide && { slide }), ...(size && { size }) }
   })
   if (!goes) return { seconds: total, joints: made }
   const way: Joint = {
     name: WAY, parent: null, at: [0, 0, 0], stays: true,
-    turn: ever(sampled((t) => { const half = (-spotAt(kind, act, t).heading * Math.PI) / 360; return [0, Math.sin(half), 0, Math.cos(half)] }, TURN), [0, 0, 0, 1]),
-    slide: sampled((t) => { const s = spotAt(kind, act, t); return [middle.right - s.right, 0, s.ahead - middle.ahead] }, SLIDE),
+    turn: ever(sampled((t) => { const half = (-spotAt(kind, act, t).heading * Math.PI) / 360; return [0, Math.sin(half), 0, Math.cos(half)] }, total, TURN), [0, 0, 0, 1]),
+    slide: sampled((t) => { const s = spotAt(kind, act, t); return [middle.right - s.right, 0, s.ahead - middle.ahead] }, total, SLIDE),
   }
   return { seconds: total, joints: [way, ...made] }
 }

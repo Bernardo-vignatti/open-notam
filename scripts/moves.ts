@@ -3,7 +3,7 @@ import type { Gltf, Model, Numbers, Piece } from './lods.ts'
 
 /** Values at some moments, in the axes of glTF and next to the joint that carries it. Between two of them, a straight line. */
 export interface Track { times: number[]; values: number[] }
-/** `at` is the point it turns about, in the model at rest. What it does not have, it does not do. */
+/** `at` is the point it turns about, in the model at rest. What it does not have, it does not do. `stays`: no version may go without it. */
 export interface Joint { name: string; parent: string | null; at: number[]; turn?: Track; slide?: Track; size?: Track; stays?: true }
 /** `bends`: the joints are bones, and each point of what is drawn follows up to four of them. */
 export interface Moves { seconds: number; joints: Joint[]; bends?: boolean }
@@ -65,7 +65,7 @@ function fuse(pieces: Piece[]): Piece {
 export function gathered(model: Model): Model {
   const { nodes } = model.gltf, groups = new Map<string, Piece[]>()
   for (const p of model.pieces) {
-    const { joint, name = '' } = nodes[p.node], key = [joint, p.material, name.startsWith('flash_') && name, Object.keys(p.attributes)].join()
+    const { joint, bones, name = '' } = nodes[p.node], key = [joint, bones, p.material, name.startsWith('flash_') && name, Object.keys(p.attributes)].join()
     groups.set(key, [...(groups.get(key) ?? []), p])
   }
   return groups.size < model.pieces.length ? { ...model, pieces: [...groups.values()].map((g) => (g.length > 1 ? fuse(g) : g[0])) } : model
@@ -73,7 +73,7 @@ export function gathered(model: Model): Model {
 
 /** Without the joints that do nothing: what they have goes with what carries them. */
 export function busy(model: Model, moves: Moves): { model: Model; moves: Moves } {
-  const idle = new Map(moves.joints.filter((j) => !j.turn && !j.slide && !j.size).map((j) => [j.name, j.parent]))
+  const idle = new Map(moves.joints.filter((j) => !j.turn && !j.slide && !j.size && !j.stays).map((j) => [j.name, j.parent]))
   // The points of a skin say which bone they follow by its number.
   if (!idle.size || moves.bends) return { model, moves }
   const on = (name?: string | null): string | null => { let at = name ?? null; while (at !== null && idle.has(at)) at = idle.get(at)!; return at }
@@ -97,7 +97,8 @@ export function fewer(model: Model, moves: Moves, most: number): Model {
     pieces = gathered({ gltf: { ...model.gltf, nodes }, pieces }).pieces
     if (pieces.length < before) continue
     // The first one may be the way of the whole thing, and then it stays: without it that would be somewhere else.
-    const ends = [...left].filter((j) => !j.stays).filter((j) => ![...left].some((o) => o.parent === j.name)).map((joint) => ({ joint, ...measure(moves, joint, ofJoint(joint)) }))
+    // Bones with no skin here are in nobody's way.
+    const ends = [...left].filter((j) => !j.stays).filter((j) => ![...left].some((o) => o.parent === j.name && !(o.stays && !ofJoint(o).length))).map((joint) => ({ joint, ...measure(moves, joint, ofJoint(joint)) }))
     // Of a skin nothing stays behind: there is no more to gain.
     if (!ends.length || moves.bends) break
     const { joint, far, area } = ends.reduce((a, b) => (b.far * b.size < a.far * a.size ? b : a))
@@ -134,7 +135,14 @@ export function rig(nodes: Gltf['nodes'], roots: number[], moves: Moves, add: (v
     const children = within(joint.name)
     return { name: joint.name, translation: restOf(moves, joint), ...(children.length && { children }), extensions: { ASOBO_unique_id: { id: joint.name } } }
   })
-  const kept = nodes.map(({ joint, ...node }) => {
+  // A skin for each part that has bones of its own. At rest every bone is where its node is, with no turn. MSFS wants all of a skin under one node, and that is the joint that carries it.
+  const skins: object[] = [], skinOf = (joint: string, bones: string[]) => {
+    const all = bones.map((name) => moves.joints.findIndex((j) => j.name === name))
+    if (all.includes(-1)) throw new Error(`A skin follows ${bones[all.indexOf(-1)]}, and there is no such joint`)
+    return skins.push({ name: `skin_${joint}`, skeleton: number(joint), joints: all.map((i) => first + i), inverseBindMatrices: add(Float32Array.from(all.flatMap((i) => { const [x, y, z] = moves.joints[i].at; return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1] })), 16) }) - 1
+  }
+  const kept = nodes.map(({ joint, bones, ...node }) => {
+    if (bones && joint && node.mesh !== undefined) return { ...node, skin: skinOf(joint, bones) }
     const at = moves.joints.find((j) => j.name === joint)?.at
     return at && node.translation ? { ...node, translation: away(node.translation, at) } : node
   })
@@ -157,5 +165,5 @@ export function rig(nodes: Gltf['nodes'], roots: number[], moves: Moves, add: (v
       skins: [{ name: 'people', skeleton: people, joints: moves.joints.map((_, i) => first + i), inverseBindMatrices: add(Float32Array.from(turned), 16) }],
     }
   }
-  return { nodes: [...kept, ...made], roots: [...roots.filter((n) => !nodes[n].joint), ...moves.joints.flatMap((j, i) => (j.parent ? [] : [first + i]))], animations }
+  return { nodes: [...kept, ...made], roots: [...roots.filter((n) => !nodes[n].joint), ...moves.joints.flatMap((j, i) => (j.parent ? [] : [first + i]))], animations, ...(skins.length && { skins }) }
 }

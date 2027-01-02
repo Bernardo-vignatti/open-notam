@@ -1,7 +1,8 @@
 // Decides which objects show a closure, and where each one stands on the airport the simulator has loaded.
 import { alongRunway, delta, distance, offset, outside, within } from '../geo.ts'
 import type { Airport, Closure, ObjectKind, PlannedObject, Point, Problem, Reference, Runway, Site, Stand, TaxiSegment } from '../types.ts'
-import { placesOf } from './acts.ts'
+import { placesOf, towerOf } from './acts.ts'
+import { inStyle } from './styles.ts'
 import { loosen } from './room.ts'
 import { aroundTower, standWork, workSite, type Size, type WorkSite } from './site.ts'
 import { AROUND_AIRCRAFT, AROUND_HOLE, AROUND_SPOT, FLAT, roomOf, SIZE, type Prop } from './works.ts'
@@ -523,7 +524,8 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     else if (site) { add(build(site.isolation, s.at, heading), s.source, 2); add(build(site.front, s.at, heading), s.source, 3) } else {
       // One that stays for months is a tower crane, unless the notice says another kind.
       const tower = s.tower ?? s.lasts === 'months', roomy = tower && free(s.at, TOWER_ROOM, 10)
-      add([{ kind: tower ? 'tower-crane' : 'crane', heading: (heading + away) % 360, lat: s.at.lat, lon: s.at.lon }], s.source)
+      const act = tower ? towerOf(s.height) : undefined
+      add([{ kind: tower ? 'tower-crane' : 'crane', ...(act && { act }), heading: (heading + away) % 360, lat: s.at.lat, lon: s.at.lon }], s.source)
       if (roomy) add(build(aroundTower(wordsOf(s.at)), s.at, (heading + away) % 360), s.source, 5)
     }
   }
@@ -598,7 +600,7 @@ export function planNotices(airport: Airport, closures: Closure[], sites: Site[]
     }
     for (const o of fresh) { seen.add(objectKey(o)); objects.push(o) }
   }
-  return { objects, problems }
+  return { objects: inStyle(airport, objects), problems }
 }
 
 /** The same object, planned twice, has the same key: to the decimetre or so. */

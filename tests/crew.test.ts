@@ -13,7 +13,7 @@ const acts = (Object.keys(CREW) as ObjectKind[]).flatMap((kind) => [...(ALWAYS.i
 
 describe('who is in the machines', () => {
   it('is there while they work or drive, and not when they are parked or switched off', () => {
-    for (const { kind, act } of acts) expect(manned(kind, act), `${kind} ${act}`).toBe(act ? !!doing(kind, act) : kind !== 'pickup' && kind !== 'utility-cart')
+    for (const { kind, act } of acts) expect(manned(kind, act), `${kind} ${act}`).toBe(act ? !!doing(kind, act) || kind === 'tower-crane' : kind !== 'pickup' && kind !== 'utility-cart')
     expect(acts.filter(({ kind, act }) => !manned(kind, act)).map(({ kind, act }) => `${kind} ${act ?? ''}`).sort()).toEqual(['dump-truck off', 'hood-truck off', 'pickup ', 'pickup off', 'roller off', 'sweeper off', 'utility-cart ', 'utility-cart off', 'van off', 'wheel-loader off'])
     for (const kind of ['cone', 'generator', 'workers', 'light-tower', 'soil-heap'] as ObjectKind[]) expect(manned(kind)).toBe(false)
   })

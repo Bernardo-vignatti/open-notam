@@ -36,9 +36,10 @@ export function somebody(title: string): Model {
 }
 
 const Q = Math.SQRT1_2
+const arm = (side: string, x: number) => [{ name: `a_arm_${side}`, parent: 'a_hips', at: [x, 0.9, 0] }, { name: `a_forearm_${side}`, parent: `a_arm_${side}`, at: [x, 0.65, 0] }, { name: `a_hand_${side}`, parent: `a_forearm_${side}`, at: [x, 0.65, 0.25] }]
 /** Two seats: one as they were made, and one with the head bent ahead, looking behind and half as large. */
-export const POSES: Moves & { seats: { name: string; at: number[]; middle: number[]; size: number; back: boolean; on: string | null; drives: boolean }[] } = {
+export const POSES: Moves & { seats: { name: string; at: number[]; middle: number[]; size: number; back: boolean; on: string | null; levers: object }[] } = {
   seconds: 2, bends: true,
-  joints: [{ name: 'a_hips', parent: null, at: [0, 0, 0] }, { name: 'a_head', parent: 'a_hips', at: [0, 1, 0], turn: { times: [0, 0.5, 0.6, 2], values: [0, 0, 0, 1, 0, 0, 0, 1, Q, 0, 0, Q, Q, 0, 0, Q] } }],
-  seats: [{ name: 'pickup', at: [3, 2, 4], middle: [0, 0.4, 0], size: 1, back: false, on: null, drives: true }, { name: 'paver', at: [0, 0, 0], middle: [0, 0, 0], size: 0.5, back: true, on: null, drives: false }],
+  joints: [{ name: 'a_hips', parent: null, at: [0, 0, 0] }, { name: 'a_head', parent: 'a_hips', at: [0, 1, 0], turn: { times: [0, 0.5, 0.6, 2], values: [0, 0, 0, 1, 0, 0, 0, 1, Q, 0, 0, Q, Q, 0, 0, Q] } }, ...arm('r', -0.2), ...arm('l', 0.2)],
+  seats: [{ name: 'pickup', at: [3, 2, 4], middle: [0, 0.4, 0], size: 1, back: false, on: null, levers: {} }, { name: 'paver', at: [0, 0, 0], middle: [0, 0, 0], size: 0.5, back: true, on: null, levers: {} }],
 }

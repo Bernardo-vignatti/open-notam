@@ -9,10 +9,12 @@ import sharp from 'sharp'
 import { modelOf, TITLES } from '../src/shared/engine.ts'
 import { ACTS, ALWAYS, secondsOf } from '../src/shared/notam/acts.ts'
 import { acted, carriedBy, crooked, darker, reachOf, scaled, still, unlit } from './acts.ts'
+import { foldsOf, unrolled } from './cover.ts'
 import { cleared, CREW, crewOf, manned, titleOf, whoIn } from './crew.ts'
 import { apart, atOnce, fromAfar, glowOf, lightsOf, turnsOf, withLights, withSpecks } from './lights.ts'
 import { boxOf, mostDraws, mostVertices, readModel, seenFromFar, simplify, smallestSize, trianglesOf, verticesOf, withDust, writeModel } from './lods.ts'
 import { ballOf, difference, look, weather } from './looks.ts'
+import { stacked } from './mast.ts'
 import { busy, fewer, gathered, WORK } from './moves.ts'
 import { open, save, shrink, used } from './pictures.ts'
 import { stampOf } from './stamp.mjs'
@@ -107,13 +109,25 @@ function moving(versions, moves) {
   return { versions: made, moves: left.joints.length ? left : undefined }
 }
 
+/** The versions with somebody inside, and the moves with what their hands do, and with the tarp of a lorry. */
+async function peopled(crew, act, versions, moves) {
+  const folds = foldsOf(versions[0].model, moves), hands = crew?.hands(act, moves) ?? [], all = { ...moves, joints: [...moves.joints, ...hands, ...(folds?.joints ?? [])] }
+  return [await Promise.all(versions.map(async (v) => { const model = folds ? unrolled(v.model, folds, v.size) : v.model; return { ...v, model: crew ? await crew.add(model, v.size, hands) : model } })), all]
+}
+
 /** The model as an object does something of its own: on its way with the clock of the simulator, switched off, or of another size. */
-async function doing(kind, act, versions, moves, glow) {
+async function doing(kind, act, versions, moves, glow, crew) {
   if (act.size) return { versions: versions.map((v) => ({ ...v, model: darker(scaled(v.model, act.size), act.dark ?? 1) })), glow: [] }
   if ('parked' in act) return { versions: versions.map((v) => ({ ...v, model: unlit(moves ? still(v.model, moves, act.parked) : v.model) })), glow: [] }
   const wrong = act.way && moves?.joints.some((j) => !j.name.startsWith('look_')) ? crooked(kind, versions[0].model, moves) : []
   if (wrong.length) throw new Error(`${kind}: ${wrong.join(', ')}`)
-  const all = acted(kind, act, moves ?? { seconds: 1, joints: [] }), made = moving(versions.map((v) => ({ ...v, model: carriedBy(v.model, all) })), all)
+  if ('taller' in act) {
+    const [inside, all] = await peopled(crew, undefined, versions, moves), high = inside.map((v) => ({ ...v, ...stacked(v.model, all, act.taller) }))
+    // With more of it there may be too much for its size, and then it comes a little nearer before the simulator takes the next one.
+    for (const v of high) if (v.size && verticesOf(v.model) > ROOM * mostVertices(v.size)) v.size = smallestSize(verticesOf(v.model) / ROOM)
+    return { ...moving(high, high[0].moves), glow }
+  }
+  const own = acted(kind, act, moves ?? { seconds: 1, joints: [] }), [inside, all] = await peopled(crew, act, versions, own), made = moving(inside.map((v) => ({ ...v, model: carriedBy(v.model, all) })), all)
   // The simulator looks at the room an object takes at rest, to hide it and to choose its version. Here that is all of its way.
   if (all.joints[0].stays) {
     const room = reachOf(versions[0].model, kind, act), times = half(room) / sizeOf(versions[0].model)
@@ -132,18 +146,18 @@ async function build(kind) {
   const dir = join(OBJECTS, title), { versions, small, glass } = await versionsOf(title, lights, afar, CREW[kind]), pictures = new Map(), glow = glowOf(turnsOf(afar)), times = AFAR[kind]
   const lit = versions.map((v) => ({ ...v, model: withLights(v.model, lights) })), variants = []
   // The same with somebody in it, and what their heads do.
-  const crew = await crewOf(kind, MODELS), withPeople = await Promise.all(lit.map(async (v) => ({ ...v, model: await crew.add(v.model, v.size) }))), heads = { ...(moves ?? { seconds: 12 }), joints: [...(moves?.joints ?? []), ...crew.joints(moves?.seconds ?? 12)] }
-  const ready = (name) => (manned(kind, name) ? [withPeople, heads] : [lit, moves])
+  const crew = await crewOf(kind, MODELS), heads = { ...(moves ?? { seconds: 12 }), joints: [...(moves?.joints ?? []), ...crew.joints(moves?.seconds ?? 12)] }
+  const inside = (name) => (manned(kind, name) ? crew : undefined), movesOf = (name) => (manned(kind, name) ? heads : moves)
   // What it does by itself.
   if (!ALWAYS.includes(kind)) {
-    const [all, joints] = ready(), own = joints ? moving(all, joints) : { versions: all }
+    const [all, joints] = movesOf() ? await peopled(inside(), undefined, lit, movesOf()) : [lit], own = joints ? moving(all, joints) : { versions: all }
     if (times) {
       const reach = times * sizeOf(versions[0].model)
       for (const v of own.versions) { v.model = seenFromFar(v.model, reach); v.seen = v.size; v.size *= times }
     }
     variants.push({ name: title, folder: 'model', ...own, glow })
   }
-  for (const [name, act] of Object.entries(ACTS[kind] ?? {})) variants.push({ name: modelOf({ kind, act: name }), folder: `model.${name}`, ...await doing(kind, act, ...('parked' in act ? [versions, moves] : ready(name)), glow) })
+  for (const [name, act] of Object.entries(ACTS[kind] ?? {})) variants.push({ name: modelOf({ kind, act: name }), folder: `model.${name}`, ...await doing(kind, act, ...('parked' in act ? [versions, moves] : [lit, movesOf(name)]), glow, inside(name)) })
 
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(join(dir, 'texture'), { recursive: true })
@@ -196,7 +210,7 @@ else parentPort.postMessage(await build(workerData))
 async function main() {
   // Of the scripts here, and of the model itself, which has a stamp of its own. Next to the objects, where the package tool does not look.
   const NOTES = join(OBJECTS, '../made.json'), before = process.argv.includes('--changed') && existsSync(NOTES) ? JSON.parse(readFileSync(NOTES, 'utf8')) : {}, notes = {}
-  const scripts = stampOf(['build-objects.mjs', 'acts.ts', 'crew.ts', 'lights.ts', 'lods.ts', 'looks.ts', 'moves.ts', 'pictures.ts', '../src/shared/notam/acts.ts'].map((file) => join('scripts', file)))
+  const scripts = stampOf(['build-objects.mjs', 'acts.ts', 'cover.ts', 'crew.ts', 'hands.ts', 'lights.ts', 'lods.ts', 'looks.ts', 'mast.ts', 'moves.ts', 'pictures.ts', '../src/shared/notam/acts.ts'].map((file) => join('scripts', file)))
   const stampFor = (kind) => { const files = [TITLES[kind], ...whoIn(MODELS, kind).map(titleOf)].map((title) => join(MODELS, `${title}_STAMP.txt`)); return files.every(existsSync) ? [scripts, ...files.map((file) => readFileSync(file, 'utf8'))].join(' ') : undefined }
   const done = new Set(kinds.filter((kind) => before[kind] && before[kind] === stampFor(kind) && existsSync(join(OBJECTS, TITLES[kind], 'sim.cfg'))))
   if (existsSync(OBJECTS)) for (const title of readdirSync(OBJECTS)) if (!kinds.some((kind) => done.has(kind) && TITLES[kind] === title)) rmSync(join(OBJECTS, title), { recursive: true, force: true })

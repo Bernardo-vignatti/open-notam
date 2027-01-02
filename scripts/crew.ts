@@ -2,11 +2,12 @@
 // Each of them is painted once (models/seats.py), and here they take the pose for a seat and become a piece of the machine, and one more for the head, which looks around.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { actOf } from '../src/shared/notam/acts.ts'
+import { type Act, actOf } from '../src/shared/notam/acts.ts'
 import type { Crew, ObjectKind } from '../src/shared/types.ts'
 import { taken } from './acts.ts'
+import { type Arms, asSkin, bonesOf, freed, handling, HANDS, type Held } from './hands.ts'
 import { compact, mostDraws, mostVertices, readModel, simplify, verticesOf, type Gltf, type Model, type Numbers, type Piece } from './lods.ts'
-import { type Joint, type Moves, type Track } from './moves.ts'
+import type { Joint, Moves, Track } from './moves.ts'
 import { open, shrink, used, type Raw } from './pictures.ts'
 
 /** The seats that are taken in each of them, by their names in models/seats.py. */
@@ -23,7 +24,7 @@ const STANDS: ObjectKind[] = ['pickup', 'utility-cart']
 /** Whether it works, and so has somebody in it. */
 export function manned(kind: ObjectKind, name?: string): boolean {
   const act = actOf(kind, name)
-  return !!CREW[kind] && (name ? !!act && 'way' in act : !STANDS.includes(kind))
+  return !!CREW[kind] && (name ? !!act && ('way' in act || 'taller' in act) : !STANDS.includes(kind))
 }
 
 const WHO: Crew[] = ['crew-cap', 'crew-bun', 'crew-helmet', 'crew-stand']
@@ -33,7 +34,7 @@ export const titleOf = (who: Crew) => `OpenNOTAM_${who.split('-').map((w) => w[0
 /** Those that are in some machine of this kind. */
 export const whoIn = (models: string, kind: ObjectKind): Crew[] => (CREW[kind] ? WHO.filter((who) => posesOf(models, who).seats.some((s) => CREW[kind]!.includes(s.name))) : [])
 
-interface Seat { name: string; at: number[]; middle: number[]; size: number; back: boolean; on: string | null; drives: boolean }
+interface Seat extends Held { name: string; at: number[]; middle: number[]; size: number; back: boolean; on: string | null }
 const posesOf = (models: string, who: Crew): Moves & { seats: Seat[] } => JSON.parse(readFileSync(join(models, `${titleOf(who)}_MOVES.json`), 'utf8'))
 
 const BONES = ['_BONE_A', '_BONE_B', '_BONE_C']
@@ -41,7 +42,7 @@ const BONES = ['_BONE_A', '_BONE_B', '_BONE_C']
 const bonesAt = ({ attributes }: Piece, i: number) => { const nine = BONES.flatMap((b) => [...attributes[b].subarray(i * 3, i * 3 + 3)]); return { bones: nine.slice(0, 4).map(Math.round), shares: nine.slice(4, 8) } }
 
 /** For each point of a piece, one that stands for all of the part it is in: what hangs together, also where the paint is cut. */
-function parts({ indices, attributes: { POSITION: p } }: Piece): Int32Array {
+export function parts({ indices, attributes: { POSITION: p } }: Piece): Int32Array {
   const count = p.length / 3, first = new Map<string, number>(), of = Int32Array.from({ length: count }, (_, i) => i)
   const root = (i: number): number => { while (of[i] !== i) i = of[i] = of[of[i]]; return i }
   for (let i = 0; i < count; i++) { const key = `${p[i * 3].toFixed(4)} ${p[i * 3 + 1].toFixed(4)} ${p[i * 3 + 2].toFixed(4)}`, same = first.get(key); if (same === undefined) first.set(key, i); else of[root(i)] = root(same) }
@@ -78,8 +79,16 @@ export function beheaded(model: Model, joints: Joint[]): Model {
   return { pieces, gltf: { ...model.gltf, nodes, scenes: [{ ...model.gltf.scenes[0], nodes: nodes.map((_, i) => i) }] } }
 }
 
-/** Somebody with the pose for a seat, and in it: every point where its bones take it, and then to the vehicle. */
-export function seated(model: Model, poses: Moves & { seats: Seat[] }, name: string): Model {
+/** Where the shoulders, the elbows and the wrists of somebody are in a seat. */
+export function armsIn(poses: Moves & { seats: Seat[] }, name: string): Arms {
+  const second = poses.seats.findIndex((s) => s.name === name), { at, middle, size, back } = poses.seats[second], sign = back ? -1 : 1
+  const there = (bone: string) => { const { name: own, at: rest } = poses.joints.find((j) => j.name.endsWith(`_${bone}`))!, [x, y, z] = taken(poses, own, rest, second).map((v, k) => (v - middle[k]) * size); return [at[0] + sign * x, at[1] + y, at[2] + sign * z] }
+  const arm = (k: string): Arms['right'] => [there(`arm_${k}`), there(`forearm_${k}`), there(`hand_${k}`)]
+  return { right: arm('r'), left: arm('l') }
+}
+
+/** Somebody with the pose for a seat, and in it: every point where its bones take it, and then to the vehicle. `arms`: as a skin that still follows its arms. */
+export function seated(model: Model, poses: Moves & { seats: Seat[] }, name: string, arms = false): Model {
   const second = poses.seats.findIndex((s) => s.name === name), { at, middle, size, back } = poses.seats[second], sign = back ? -1 : 1
   const frames = poses.joints.map((j) => { const origin = taken(poses, j.name, [0, 0, 0], second); return { origin, axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((a) => taken(poses, j.name, a, second).map((v, k) => v - origin[k])) } })
   const pieces = model.pieces.map((piece): Piece => {
@@ -94,7 +103,7 @@ export function seated(model: Model, poses: Moves & { seats: Seat[] }, name: str
       tangent?.set(one(turned(TANGENT, 4)), i * 4)
     }
     const rest = Object.fromEntries(Object.entries(piece.attributes).filter(([key]) => !BONES.includes(key)))
-    return { ...piece, attributes: { ...rest, POSITION: place, NORMAL: normal, ...(tangent && { TANGENT: tangent }) } }
+    return { ...piece, attributes: { ...rest, POSITION: place, NORMAL: normal, ...(tangent && { TANGENT: tangent }), ...(arms && asSkin(count, poses.joints.map((j) => j.name), (i) => bonesAt(piece, i))) } }
   })
   return { ...model, pieces }
 }
@@ -156,16 +165,22 @@ export async function crewOf(kind: ObjectKind, models: string) {
   }
   return {
     pictures,
-    joints: (seconds: number): Joint[] => seats.map(({ seat, joint }, i) => ({ name: joint, parent: seat.on, at: pivots[i], turn: looks(seconds, seat.drives, i * 2 + kind.length, seat.back) })),
-    /** A version of the machine with them inside, if it is large enough on the screen for anybody to see them. */
-    async add(model: Model, size: number): Promise<Model> {
+    joints: (seconds: number): Joint[] => seats.map(({ seat, joint }, i) => ({ name: joint, parent: seat.on, at: pivots[i], turn: looks(seconds, !!seat.wheel, i * 2 + kind.length, seat.back) })),
+    /** What they hold and how their arms go with it, for moves that are ready. */
+    hands: (act: Act | undefined, moves: Moves): Joint[] => seats.flatMap(({ name, person, seat }, i) => handling(kind, act, moves, seat, armsIn(person.poses, name), i, seat.on)),
+    /** A version of the machine with them inside, if it is large enough on the screen for anybody to see them. `hands`: what they do there. */
+    async add(model: Model, size: number, hands: Joint[] = []): Promise<Model> {
       if (size < LEAST) return model
       // Two specks may still come to it: see reachOf.
       const room = Math.min(wanted(size), Math.floor((mostVertices(size) - verticesOf(model) - 12) / seats.length)), turns = size > TURNS && model.pieces.length + 2 * seats.length <= mostDraws(size)
       if (room < 60 || model.pieces.length + seats.length > mostDraws(size)) return model
-      for (const { name, person, seat, joint } of seats) {
-        const one = seated(await fewerOf(person, room), person.poses, name), named = (n: Gltf['nodes'][number]) => `${n.name}_${joint}`
-        model = together(model, { ...one, gltf: { ...one.gltf, nodes: one.gltf.nodes.map((n) => ({ ...n, name: named(n), joint: turns && n.name === 'head' ? joint : seat.on ?? undefined, extensions: { ASOBO_unique_id: { id: named(n) } } })) } })
+      for (const [i, { name, person, seat, joint }] of seats.entries()) {
+        const near = size > HANDS && turns, bones = near && hands.some((j) => j.name === bonesOf(i)[0]) ? bonesOf(i) : undefined
+        if (near) model = freed(model, hands, seat, i, size < 0.3)
+        const whole = seated(await fewerOf(person, room), person.poses, name, !!bones), isHead = (n: number) => whole.gltf.nodes[n].name === 'head'
+        // The head turns as one piece, and has no arms.
+        const one = bones ? { ...whole, pieces: whole.pieces.map((p) => { const { JOINTS_0: _, WEIGHTS_0: __, ...rest } = p.attributes; return isHead(p.node) ? { ...p, attributes: rest } : p }) } : whole, named = (n: Gltf['nodes'][number]) => `${n.name}_${joint}`
+        model = together(model, { ...one, gltf: { ...one.gltf, nodes: one.gltf.nodes.map((n) => ({ ...n, name: named(n), ...(bones && n.name !== 'head' ? { bones, joint: bones[0] } : { joint: turns && n.name === 'head' ? joint : seat.on ?? undefined }), extensions: { ASOBO_unique_id: { id: named(n) } } })) } })
       }
       return model
     },

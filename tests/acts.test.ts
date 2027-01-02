@@ -4,7 +4,7 @@ import { writeModel, type Model } from '../scripts/lods.ts'
 import { busy, type Joint, type Moves } from '../scripts/moves.ts'
 import { MODELS, modelOf } from '../src/shared/engine.ts'
 import { delta } from '../src/shared/geo.ts'
-import { ACTS, baseOf, doing, GEAR, middleOf, objectAt, secondsOf, spotAt, type Act } from '../src/shared/notam/acts.ts'
+import { ACTS, baseOf, doing, GEAR, middleOf, objectAt, secondsOf, spotAt, type Act, towerOf } from '../src/shared/notam/acts.ts'
 import { propAt } from '../src/shared/notam/room.ts'
 import { aroundTower, standWork, workSite } from '../src/shared/notam/site.ts'
 import { AROUND_AIRCRAFT, prop, type Prop } from '../src/shared/notam/works.ts'
@@ -37,6 +37,7 @@ describe('the ways of what goes about', () => {
       const s = workSite(job, size, width, 'days', stage)
       for (const p of [...s.isolation, ...s.front, ...s.stock, ...s.support, ...[12, 24].flatMap((radius) => standWork(radius, 'days', job)), ...aroundTower(), ...AROUND_AIRCRAFT.props]) { expect(MODELS).toContain(modelOf(p)); if (p.act) used.add(modelOf(p)) }
     }
+    for (const height of [30, 60, 75, 95]) used.add(modelOf({ kind: 'tower-crane', act: towerOf(height) }))
     expect([...used].sort()).toEqual(all.map((a) => modelOf({ kind: a.kind, act: a.name })).sort())
     expect(new Set(MODELS).size).toBe(MODELS.length)
     expect([modelOf({ kind: 'dump-truck' }), modelOf({ kind: 'dump-truck', act: 'haul' })]).toEqual(['OpenNOTAM_DumpTruck', 'OpenNOTAM_DumpTruck_Haul'])

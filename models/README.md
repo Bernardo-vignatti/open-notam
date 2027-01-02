@@ -19,6 +19,7 @@ Each folder is one object. The first ones are written in [Sculta](https://github
 | `acts.py` | What people do: poses at some moments, how one becomes the next, what the hands hold on the way, breathing, and how somebody walks. |
 | `seats.py`, `crew-*/` | The four people who drive, and how each one sits in every seat. They are not placed alone: see [In the cabs](#in-the-cabs). |
 | `human/` | The body they all start from, `base.npz`: a selection of [MakeHuman](https://github.com/makehumancommunity/makehuman)'s free human (CC0), packed by `pack.py`. |
+| `tower-crane/` | One model for five heights: `scripts/mast.ts` puts in or takes out whole sections of its mast, for it to be as tall as the notice says. |
 | `ground.py` | Damage to a pavement, repairs, and lines just painted. Each is carved as a relief, and the relief becomes the picture on a thin sheet over the simulator's ground, with real stones and earth on top. |
 | `lib.sculta` | Finishes and parts the Sculta ones share: paints, tyres, bolts, lamps. |
 | `check.py`, `pieces.py` | Fails when a piece goes through another, is hidden inside it, or floats without touching anything. What moves is checked at 24 moments of its movement, and people three times a second. |
@@ -103,6 +104,10 @@ Each act is one more model of the same object, in a folder of its own (`model.ha
 
 The tests go through every kind of works, size, width and stage, at thirty moments of each. They fail when two things touch, when somebody is where a vehicle will pass, or when earth falls anywhere but in a lorry, on a heap or in a hole.
 
+### The tarp of a lorry
+
+A lorry with asphalt is not filled by magic. Once the paver has emptied it, its tarp rolls out from the front, it is loaded under it, and the tarp rolls back. `scripts/cover.ts` makes that cloth a skin over some rows that turn one after the other.
+
 ### People
 
 People bend, so they are not pieces but a skin over 24 bones each. Every point of the body and of the clothes follows up to four bones, and a shovel or a clipboard is a bone of its own, which the hands follow. A `model.py` says what somebody does with `Act(worker, seconds, *keys, tools=..., holds=...)`: a pose at each of some moments, made like the one at rest, and where the tools are then. The build fails when an arm does not reach or a wrist would have to do what nobody can. `Walk` adds the feet: each one stays where it was put down until it is its turn again. `alive(...)` writes it all, for everybody in the model.
@@ -117,8 +122,14 @@ Four people do it all: `crew-cap`, `crew-bun`, `crew-helmet` and `crew-stand`, w
 
 `npm run objects` takes the pose of a seat, bends the body to it and puts it in the versions of the machine that are at work (`scripts/crew.ts`). In that way nobody needs bones in the simulator: a driver is one thing more to draw, and a second one up close, the head, which looks ahead, in the mirrors and at the work. From afar they are simpler, and below 5% of the screen they are not there. The glass of the cabs is made clearer at the same time, or nobody would be seen behind the dust.
 
+Their hands work too (`scripts/hands.ts`). On the way of a vehicle the steering wheel turns with the front wheels, and the hands go round with it, let go and take it again. In a machine each lever moves when the arm, the bucket or the cab does, and the hand goes with it. The arms are a small skin of their own for that, and only up close: from afar they rest. `npm run models -- crew-cap` also notes where the wheel and the levers of each seat are, so a new machine gets all this from `SEATS`.
+
 To change who is in a machine, or to give a new one a driver, see `CREW` in `scripts/crew.ts` and `SEATS`.
 
 To see one: `TIMES=0,18,15 python preview.py <folder> out-%04d.png 960 540 12 9,13,6 0,-2.5,1.6 30 day Excavator`, 15 pictures for each of its 18 seconds.
+
+## What each country does
+
+A site is planned with what the Americas have. In the end `src/shared/notam/styles.ts` changes some of it for what the country of the airport uses, one for one and in the same place: in Canada the cones are red, and every row of barriers has red flags, because the rules there ask for one or the other. The tests check that nothing touches after that either.
 
 Everything is drawn here, with one exception: the bare body and the bones of the people come from MakeHuman, which gave them to the public domain. Faces, builds, poses, clothes and gear are set here. Never bring in models or textures taken from the simulator or from other add-ons.

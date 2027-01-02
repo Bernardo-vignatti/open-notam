@@ -16,8 +16,8 @@ export const smallestSize = (vertices: number) => (vertices <= 150 ? 0 : 0.01 + 
 
 export type Numbers = Uint8Array | Uint16Array | Uint32Array | Float32Array
 export interface Gltf {
-  /** `joint`: what carries it, for the parts of a machine that move. It is not part of glTF, and is gone once it is written. */
-  nodes: { mesh?: number; skin?: number; name?: string; joint?: string; translation?: number[]; extensions?: object }[]
+  /** `joint`: what carries it, for the parts of a machine that move. `bones`: the joints that a skin follows, by the numbers in its JOINTS_0. Neither is part of glTF, and both are gone once it is written. */
+  nodes: { mesh?: number; skin?: number; name?: string; joint?: string; bones?: string[]; translation?: number[]; extensions?: object }[]
   meshes: { primitives: { material: number; indices: number; attributes: Record<string, number> }[] }[]
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }[]
   bufferViews: { byteOffset?: number; byteStride?: number }[]
@@ -140,7 +140,7 @@ export function writeModel({ gltf, pieces: given }: Model, name: string, address
   }
   // The parts of a joint are measured from the point it turns about.
   const placed = ({ node, attributes }: Piece) => {
-    const at = moves?.joints.find((j) => j.name === gltf.nodes[node].joint)?.at
+    const { joint, bones } = gltf.nodes[node], at = bones ? undefined : moves?.joints.find((j) => j.name === joint)?.at
     return Object.entries(at ? { ...attributes, POSITION: attributes.POSITION.map((v: number, i: number) => v - at[i % 3]) } : attributes)
   }
   const meshes: object[] = [], gone = new Set<number>()

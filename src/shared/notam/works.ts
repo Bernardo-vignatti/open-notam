@@ -18,7 +18,8 @@ function heightIn(t: string): number | null {
   return m && Number(m[1]) * (/^(?:F|P)/.test(m[2]) ? 0.3048 : 1)
 }
 /** Whether it is a tower crane: what the notice calls it, or else how tall it is. "Grúa" is any crane in Spanish. */
-const towerIn = (t: string): { tower?: boolean } => (MOBILE.test(t) ? { tower: false } : (TOWER.test(t) && !(/\bGRUAS?\b/.test(t) && !/\b(?:TORRE|TOWER)\b/.test(t) && (isSpanish(t) || /\b(?:EN|DEL|EL|LA|AL|CENTRADO|COSTADO)\b/.test(t)))) || (heightIn(t) ?? 0) > TALL ? { tower: true } : {})
+const towerIn = (t: string): { tower?: boolean; height?: number } => ({ ...(heightIn(t) && { height: Math.round(heightIn(t)!) }), ...kindIn(t) })
+const kindIn = (t: string): { tower?: boolean } => (MOBILE.test(t) ? { tower: false } : (TOWER.test(t) && !(/\bGRUAS?\b/.test(t) && !/\b(?:TORRE|TOWER)\b/.test(t) && (isSpanish(t) || /\b(?:EN|DEL|EL|LA|AL|CENTRADO|COSTADO)\b/.test(t)))) || (heightIn(t) ?? 0) > TALL ? { tower: true } : {})
 const GONE = /\b(?:REMOVED|WITHDRAWN|DISMANTLED|COMPLETED|CONCLUID[AO]S?|RETIRAD[AO]S?|REMOVID[AO]S?|DESMONTAD[AO]S?|FINALIZAD[AO]S?|TERMINAD[AO]S?)\b/
 const plain = (text: string) => text.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 
@@ -124,7 +125,7 @@ export const SIZE: Record<ObjectKind | Crew, { front: number; back: number; side
   'workers-survey': { front: 0.95, back: 0.7, side: 1.1 }, 'workers-kneel': { front: 0.85, back: 0.8, side: 1 }, 'workers-rake': { front: 1.4, back: 0.75, side: 1.1 }, 'workers-guide': { front: 0.6, back: 0.25, side: 0.55 },
   'workers-talk': { front: 0.65, back: 0.55, side: 1 }, 'workers-walk': { front: 0.65, back: 0.6, side: 0.5 },
   van: { front: 2.8, back: 3, side: 1.3 }, 'wheel-loader': { front: 4.4, back: 3.45, side: 1.4 }, 'soil-heap': { front: 2.6, back: 2.8, side: 3.4 }, 'gravel-heap': { front: 2.7, back: 2.7, side: 3 },
-  'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
+  'traffic-drum': { front: 0.4, back: 0.4, side: 0.4 }, 'red-cone': { front: 0.25, back: 0.25, side: 0.25 }, 'red-flag': { front: 0.3, back: 0.65, side: 0.4 }, 'concrete-barrier': { front: 0.3, back: 0.3, side: 1.6 }, pipes: { front: 1.25, back: 1.25, side: 1 }, pallets: { front: 0.45, back: 0.5, side: 1.35 },
   container: { front: 3.15, back: 3.05, side: 1.35 }, 'portable-toilet': { front: 0.65, back: 0.65, side: 0.6 }, 'cable-drum': { front: 1.25, back: 0.75, side: 0.5 }, 'arrow-board': { front: 0.75, back: 2.7, side: 1.25 }, generator: { front: 2.15, back: 2.95, side: 0.95 }, barricade: { front: 0.33, back: 0.33, side: 1.2 },
   cracks: { front: 2, back: 2, side: 2 }, pit: { front: 2.8, back: 2.8, side: 2.5 }, pothole: { front: 1.6, back: 1.6, side: 1.6 }, patch: { front: 1.9, back: 1.9, side: 1.4 }, 'milled-strip': { front: 3, back: 3, side: 1.04 }, 'fresh-asphalt': { front: 3, back: 3, side: 2.4 }, 'white-line': { front: 3, back: 3, side: 0.6 }, 'yellow-line': { front: 3, back: 3, side: 0.45 },
   paver: { front: 3.4, back: 3.4, side: 2.15 }, 'milling-machine': { front: 10.1, back: 3.8, side: 1.4 }, 'backhoe-loader': { front: 4.1, back: 4.4, side: 1.25 }, 'concrete-mixer': { front: 3.9, back: 5.8, side: 1.6 }, 'crane-lorry': { front: 3.9, back: 4.15, side: 2.35 },
